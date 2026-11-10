@@ -38,10 +38,11 @@ Do not include original messages, full identifiers, OTPs, signing keys, device l
 secrets or the non-exportable Android Keystore fingerprint key. Disable restored
 source enrollment until it is reviewed on a new device. The old keyed fingerprints
 remain historical identifiers, not recomputable new-device keys.
-Logical schemaVersion 2 includes `account.openingAt`, the exact current-balance
-snapshot time. The reader accepts schemaVersion 1 and derives midnight from each
-account's `openingDate`; it rejects future versions. Encrypted envelope version 1
-is unchanged. Older APKs may reject a version-2 backup.
+Logical schemaVersion 4 includes `account.openingAt` and `debitCards` aliases.
+The reader accepts schemaVersion 1 and derives midnight from each account's
+`openingDate`; versions 1 and 2 have no card mapping. Version 3 moves the single
+`account.debitCardLast4` suffix into an alias row. Future versions are rejected.
+Encrypted envelope version 1 is unchanged. Older APKs may reject a version-4 backup.
 Rehearse restore with the installed version before relying on imported history.
 
 ## Consistent export
@@ -62,7 +63,8 @@ prefixes in free-text cells and document the CSV encoding/column format [S12].
 4. Decode a versioned JSON model with strict required fields and resource limits.
 5. Validate UUID uniqueness, references, currency, amounts, enums, transfer constraints,
    dates, text lengths, privacy invariants and version migration rules.
-   Privacy validation accepts only canonical sanitized Bancolombia transfer/payment
+   Privacy validation accepts only canonical sanitized Bancolombia transfer/payment,
+   debit-purchase and scheduled-bill
    and the two documented Nu/Nequi notification evidence forms. Canonical local
    transaction times may include seconds; old minute-only backups remain valid.
 6. Build and validate a staging database, or equivalent validated in-memory model.

@@ -87,9 +87,11 @@ fun Destination(
             if (list == null) {
                 LoadingContent()
             } else {
-                val existing = list.firstOrNull { it.account.id == route.arg }?.account
+                val view = list.firstOrNull { it.account.id == route.arg }
+                val existing = view?.account
                 AccountFormScreen(
                     existing = existing,
+                    existingCards = view?.debitCardLast4s.orEmpty(),
                     errorCode = errorCode,
                     onSave = { ledgerVm.saveAccount(existing?.id, it) },
                     onArchive = { archived ->

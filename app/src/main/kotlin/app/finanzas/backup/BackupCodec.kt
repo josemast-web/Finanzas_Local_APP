@@ -16,6 +16,7 @@ object BackupCodec {
             "zoneId" to JsonPrimitive(s.zoneId),
             "currency" to JsonPrimitive(s.currency),
             "accounts" to JsonArray(s.accounts.map(EntityJson::account)),
+            "debitCards" to JsonArray(s.debitCards.map(EntityJson::debitCard)),
             "categories" to JsonArray(s.categories.map(EntityJson::category)),
             "rawMessages" to JsonArray(s.rawMessages.map(EntityJson::raw)),
             "aliases" to JsonArray(s.aliases.map(EntityJson::alias)),
@@ -46,22 +47,33 @@ object BackupCodec {
         }
     }
 
-    private fun snapshot(root: JsonObject, version: Int) = BackupSnapshot(
-        schemaVersion = BackupSnapshot.SCHEMA_VERSION,
-        createdAtMs = root.long("createdAtMs"),
-        appVersion = root.str("appVersion"),
-        zoneId = root.str("zoneId"),
-        currency = root.str("currency"),
-        accounts = root.list("accounts") { EntityJson.toAccount(it, version) },
-        categories = root.list("categories", EntityJson::toCategory),
-        rawMessages = root.list("rawMessages", EntityJson::toRaw),
-        aliases = root.list("aliases", EntityJson::toAlias),
-        parseAttempts = root.list("parseAttempts", EntityJson::toAttempt),
-        transactions = root.list("transactions", EntityJson::toTransaction),
-        evidence = root.list("evidence", EntityJson::toEvidence),
-        overrides = root.list("overrides", EntityJson::toOverride),
-        decisions = root.list("decisions", EntityJson::toDecision),
-        transferGroups = root.list("transferGroups", EntityJson::toGroup),
-        keyEpochs = root.list("keyEpochs", EntityJson::toEpoch)
-    )
+    private fun snapshot(root: JsonObject, version: Int): BackupSnapshot {
+        val accounts = root.list("accounts") { EntityJson.toAccount(it, version) }
+        val cards = if (version < MULTI_CARD_SCHEMA_VERSION) {
+            accounts.mapNotNull { a -> a.debitCardLast4?.let { app.finanzas.data.db.AccountDebitCardEntity(a.id, it) } }
+        } else {
+            root.list("debitCards", EntityJson::toDebitCard)
+        }
+        return BackupSnapshot(
+            schemaVersion = BackupSnapshot.SCHEMA_VERSION,
+            createdAtMs = root.long("createdAtMs"),
+            appVersion = root.str("appVersion"),
+            zoneId = root.str("zoneId"),
+            currency = root.str("currency"),
+            accounts = accounts.map { it.copy(debitCardLast4 = null) },
+            categories = root.list("categories", EntityJson::toCategory),
+            rawMessages = root.list("rawMessages", EntityJson::toRaw),
+            aliases = root.list("aliases", EntityJson::toAlias),
+            parseAttempts = root.list("parseAttempts", EntityJson::toAttempt),
+            transactions = root.list("transactions", EntityJson::toTransaction),
+            evidence = root.list("evidence", EntityJson::toEvidence),
+            overrides = root.list("overrides", EntityJson::toOverride),
+            decisions = root.list("decisions", EntityJson::toDecision),
+            transferGroups = root.list("transferGroups", EntityJson::toGroup),
+            keyEpochs = root.list("keyEpochs", EntityJson::toEpoch),
+            debitCards = cards
+        )
+    }
+
+    private const val MULTI_CARD_SCHEMA_VERSION = 4
 }

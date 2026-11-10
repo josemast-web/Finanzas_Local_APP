@@ -8,7 +8,9 @@ import app.finanzas.parser.AmountFormat
 object InstalledBankApps {
     val observedSms = listOf(
         EnrolledSource(CaptureRoute.SMS, "85540", "Bancolombia", SupportedBanks.BANCOLOMBIA, AmountFormat.US),
-        EnrolledSource(CaptureRoute.SMS, "85784", "Bancolombia", SupportedBanks.BANCOLOMBIA, AmountFormat.US)
+        EnrolledSource(CaptureRoute.SMS, "85784", "Bancolombia", SupportedBanks.BANCOLOMBIA, AmountFormat.US),
+        EnrolledSource(CaptureRoute.SMS, "87400", "Bancolombia", SupportedBanks.BANCOLOMBIA, AmountFormat.US),
+        EnrolledSource(CaptureRoute.SMS, "85286", "Bancolombia", SupportedBanks.BANCOLOMBIA, AmountFormat.US)
     )
 
     val known = listOf(

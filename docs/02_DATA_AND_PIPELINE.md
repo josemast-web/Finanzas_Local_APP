@@ -1,5 +1,5 @@
 # Data contract and processing pipeline
-Status: Room schema v2 is implemented; in-memory transfer, restore and exact
+Status: Room schema v4 is implemented; in-memory transfer, restore and exact
 capture-deduplication tests passed on the owner phone. Broader reconciliation and
 reprocessing device tests remain open (docs/15).
 
@@ -9,7 +9,7 @@ unique identities. Use foreign keys, explicit unique indexes and transactions.
 
 | Entity | Required content / invariant |
 |---|---|
-| account | id, owner flag, bank ID, account type, label, optional last4, currency, current balance and balance-snapshot date/time (`openingAt`); last4 is not unique. |
+| account / account_debit_card | Owned account and current-balance snapshot; zero or more explicit debit-card last4 aliases per account. A card suffix shared by accounts resolves to Pending. The legacy v3 account column is retained as null after migration. |
 | raw_message | id, source kind, enrolled source key, sanitized body or null, source timestamp, captured timestamp, sanitizer version, parse version, trust state, parse state, reason code. No original body. |
 | event_alias | source namespace/key epoch, stable alias, raw_message_id; UNIQUE(namespace, alias). Native IDs are installation-scoped. |
 | parse_attempt | message_id, parser version, result/reason, derived candidate; no original input or secret-bearing exception. |
@@ -29,10 +29,10 @@ all evidence; a proposed merge must be reversible.
   evidence policy; it does not certify the bank's identity.
 - Parse: NOT_RUN, SUCCESS, NOT_TRANSACTION, FAILURE, UNSAFE_TO_STORE, REDACTED.
 - Ledger: PENDING, CONFIRMED, IGNORED, DELETED. Only CONFIRMED records affect totals.
-- Origin: MANUAL, CAPTURED, IMPORTED. An imported, valid Bancolombia `Transferiste`
-  or `Pagaste` with a uniquely resolved account and no similar movement starts
+- Origin: MANUAL, CAPTURED, IMPORTED. An imported, valid Bancolombia `Transferiste`,
+  `Pagaste`, `Compraste` or `Factura Programada` with a uniquely resolved account and no similar movement starts
   CONFIRMED as EXPENSE. It has no category and carries the note "Falta asignar categoría".
-  Recognized income starts PENDING with INCOME_REVIEW. Other imported candidates
+  `Compraste` resolves through a separately registered debit-card suffix. Recognized income starts PENDING with INCOME_REVIEW. Other imported candidates
   remain PENDING until owner confirmation.
 - Own transfer: NONE, PROPOSED, CONFIRMED, REJECTED.
 
@@ -78,8 +78,11 @@ are IMPORTED/CONFIRMED. Recognized income and uncertain candidates remain
 IMPORTED/PENDING. Historical expenses before the current-balance snapshot remain in
 Movements and historical reports, but are excluded from the estimated balance.
 Room v1 to v2 adds `account.openingAt`, initialized to midnight on the old opening
-date. New accounts snapshot the current date and time. Logical backup schema v2
-includes this field; the v1 reader derives midnight from `openingDate`.
+date. Room v2 to v3 added nullable `account.debitCardLast4`; Room v3 to v4 copies
+that explicit suffix into `account_debit_card` and clears the old column. New
+accounts can link several cards. New accounts snapshot the current date and time.
+Logical backup schema v4 stores card aliases; the v3 reader migrates its single
+explicit card without inferring any others.
 
 Use UNIQUE constraints and atomic inserts to make concurrent retries safe. Distinct
 native IDs must preserve two legitimate identical purchases. Fallback collisions
@@ -147,6 +150,13 @@ enrolled, resolved, non-duplicate example is confirmed on first import or live
 capture, with a category reminder note. Assigning a category removes that generated
 note. Stored transaction time accepts the
 existing minute form and the new canonical seconds form; no Room column changes.
+The owner-supplied `Compraste` structure uses CO amounts and the debit card suffix;
+several cards can belong to one Bancolombia account, but each card must resolve to
+one owned account to confirm automatically. Adding a card mapping reclassifies
+untouched Pending expenses. `Factura Programada` uses CO amounts and the savings suffix, preserving the bank date and
+falling back to the source clock for time. Merchants and references are discarded.
+Reviewed two-number help footers and the Bre-b/llaves transfer footers are removed
+by the sanitizer; they never enter the transaction or backup.
 Never use device locale or travel time zone silently. Two-digit years map to 2000-2099
 only for the documented template. Validate plausible historical bounds in the app.
 

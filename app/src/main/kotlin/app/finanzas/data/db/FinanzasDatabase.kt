@@ -10,6 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         AccountEntity::class,
+        AccountDebitCardEntity::class,
         CategoryEntity::class,
         RawMessageEntity::class,
         EventAliasEntity::class,
@@ -21,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TransferGroupEntity::class,
         KeyEpochEntity::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = true
 )
 abstract class FinanzasDatabase : RoomDatabase() {
@@ -39,7 +40,7 @@ abstract class FinanzasDatabase : RoomDatabase() {
         /** No destructive migration fallback (CLAUDE.md): a missing migration fails loudly. */
         fun build(context: Context): FinanzasDatabase =
             Room.databaseBuilder(context, FinanzasDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(SeedCallback)
                 .build()
     }
@@ -50,6 +51,31 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE account ADD COLUMN openingAt TEXT NOT NULL DEFAULT ''")
         db.execSQL("UPDATE account SET openingAt = openingDate || 'T00:00:00'")
+    }
+}
+
+/** Card aliases require explicit owner enrollment; existing accounts remain unresolved. */
+internal val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE account ADD COLUMN debitCardLast4 TEXT")
+        db.execSQL("CREATE INDEX index_account_debitCardLast4 ON account (debitCardLast4)")
+    }
+}
+
+/** Preserve explicitly enrolled v3 card suffixes in the normalized many-card mapping. */
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS account_debit_card (accountId TEXT NOT NULL, last4 TEXT NOT NULL, " +
+                "PRIMARY KEY(accountId, last4), FOREIGN KEY(accountId) REFERENCES account(id) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE)"
+        )
+        db.execSQL("CREATE INDEX index_account_debit_card_last4 ON account_debit_card (last4)")
+        db.execSQL(
+            "INSERT INTO account_debit_card (accountId, last4) " +
+                "SELECT id, debitCardLast4 FROM account WHERE debitCardLast4 IS NOT NULL"
+        )
+        db.execSQL("UPDATE account SET debitCardLast4 = NULL")
     }
 }
 

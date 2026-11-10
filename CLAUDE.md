@@ -1,5 +1,5 @@
 # Personal Finance Tracker (Android)
-Revision 1.10 - 2026-11-10. Base package: `app.finanzas`.
+Revision 1.12 - 2026-11-10. Base package: `app.finanzas`.
 
 ## Purpose and current status
 Build a personal COP expense tracker that runs on one Android phone without
@@ -59,7 +59,7 @@ Do not silently weaken privacy, drop evidence or change totals.
 Body prefixes select a parser; they do not authenticate a sender. Enroll real SMS
 sender codes and app package names from the user's device. Never ship invented
 allowlist entries. The example sender in an emulator command is not a trusted bank.
-First launch may enroll only the two sender codes observed on the owner's phone
+First launch may enroll only the four sender codes observed on the owner's phone
 and exact bank app packages installed on the device. Android listener access still
 requires the owner's system approval. Sender allowlisting reduces accidental ingestion; it is not cryptographic proof
 that an SMS came from a bank. Pending/suspicious input does not affect confirmed totals.
@@ -96,10 +96,13 @@ not a direct bank balance. See `docs/02_DATA_AND_PIPELINE.md`.
   full unmasked identifiers at the parser boundary.
 - A Success means structurally valid parsed content, not authenticated or confirmed money.
 - Run `:parser:test` for the active parser and fixture tests.
-- The Bancolombia parser covers the supplied `Transferiste`, `Pagaste`, `recibiste`
+- The Bancolombia parser covers the supplied `Transferiste`, `Pagaste`, `Compraste`,
+  `Factura Programada`, `recibiste`
   with amount and owned-account suffix, and amount-free international deposit notice
   structures. Valid outgoing SMS with a resolved account and no possible duplicate
-  become confirmed expenses, including on history import; recognized income stays
+  become confirmed expenses, including on history import; debit purchases require an
+  explicit unique card-suffix-to-account mapping; several cards may map to one
+  owned account, but a card shared by accounts stays unresolved; recognized income stays
   Pending for owner confirmation. Withdrawals and arbitrary bank messages are not
   implemented; Nu/Nequi notification coverage is limited to the two documented structures.
 

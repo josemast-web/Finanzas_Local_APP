@@ -22,6 +22,7 @@ General rules:
 | FS-04 | Message from an unenrolled sender | Pending UNKNOWN_SOURCE; totals unchanged. | Pending item with reason. | CAP-05 |
 | FS-05 | Sanitizer cannot prove the body is safe | Persist metadata and reason only. | Pending metadata-only item. | SAN-02, SAN-03 |
 | FS-05A | Bancolombia `Pagaste` SMS has an unsupported footer, extra security text, unsupported merchant form, or invalid stated time | Persist only safe evidence when the full structure matches; otherwise metadata-only, with invalid date/amount marked parse failure. Never use source time to repair invalid bank time. | Pending review; confirmed totals unchanged. | CAP-08, SAN-05, PAR-08 |
+| FS-05B | `Compraste` card suffix has no unique owned-account mapping, or `Factura Programada` has invalid amount/date | Keep the transaction Pending for unresolved account; invalid parsed fields do not create a confirmed movement. | Owner can link the card or review the metadata. | CAP-09, SMS-R1 |
 | FS-06 | Parser failure (amount, date, currency, overflow) | Store parse_attempt with reason; no transaction. | Pending with parse reason. | PAR-02..04 |
 | FS-07 | Same event delivered twice or concurrently | Unique constraint wins; one evidence row and one transaction. | Nothing duplicated. | DED-01, DED-05 |
 | FS-08 | Process death during ingestion | Evidence insert is atomic; worker retries from database IDs only. | No partial transaction. | DED-05 |

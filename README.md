@@ -7,11 +7,13 @@ Internet. El código tiene dos módulos: `:app` (captura, base local e interfaz)
 ## Estado actual
 
 La importación de SMS históricos reconoce los formatos documentados de
-Bancolombia: `Transferiste` y `Pagaste` se confirman como gastos cuando la cuenta
-propia coincide y no hay duplicado posible. Quedan sin categoría con un
-recordatorio. Los ingresos reconocidos quedan pendientes de confirmación. Se
-pueden seleccionar varios pendientes para confirmarlos y varios movimientos
-para asignarles una categoría.
+Bancolombia: `Transferiste`, `Pagaste`, `Compraste` con tarjeta débito y
+`Factura Programada`. Se confirman como gastos cuando la cuenta propia coincide
+y no hay duplicado posible. Se pueden vincular varias terminaciones de tarjeta
+débito a una cuenta. Los gastos quedan sin categoría con un recordatorio; los
+ingresos reconocidos quedan pendientes de confirmación. Se pueden seleccionar
+varios pendientes para confirmarlos y varios movimientos para asignarles una
+categoría.
 
 Resumen muestra el saldo estimado de las cuentas con opción de ocultar cifras,
 ingresos y gastos del mes, una gráfica de línea de gastos diarios y una torta de

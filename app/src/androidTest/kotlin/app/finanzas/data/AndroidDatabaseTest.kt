@@ -16,6 +16,7 @@ import app.finanzas.capture.IngestOutcome
 import app.finanzas.capture.IngestionPipeline
 import app.finanzas.capture.PendingReclassifier
 import app.finanzas.capture.SupportedBanks
+import app.finanzas.data.db.AccountDebitCardEntity
 import app.finanzas.data.db.AccountEntity
 import app.finanzas.data.db.AccountType
 import app.finanzas.data.db.CategoryEntity
@@ -290,7 +291,7 @@ class AndroidDatabaseTest {
         assertTrue(raw.sanitizedBody?.contains("COMERCIO") == false)
         assertTrue(raw.sanitizedBody?.contains("6000000000") == false)
         assertEquals(TxType.EXPENSE, tx.type)
-        assertEquals(4, raw.parserVersion)
+        assertEquals(5, raw.parserVersion)
         assertEquals(123_400L, tx.amountMinor)
         assertEquals("payment-account", tx.accountId)
         assertEquals("2026-10-28T07:33:11", tx.occurredAt)
@@ -453,6 +454,111 @@ class AndroidDatabaseTest {
                 listOf(TimedMovement(tx.occurredAt, tx.type, tx.amountMinor))
             )
         )
+    }
+
+    @Test
+    fun fourHistoricalExpenseStructuresEnterMovementsWithExplicitCardMapping() = runBlocking {
+        val owned = account("a1").copy(
+            bankId = SupportedBanks.BANCOLOMBIA,
+            last4 = "1234",
+            openingBalanceMinor = 8_000_000,
+            openingDate = "2026-11-09",
+            openingAt = "2026-11-09T12:30:00"
+        )
+        db.accounts().insert(owned)
+        db.accounts().insertDebitCards(
+            listOf(AccountDebitCardEntity(owned.id, "5678"), AccountDebitCardEntity(owned.id, "8765"))
+        )
+        val pipeline =
+            IngestionPipeline(db, FingerprintKeys(db.keyEpochs(), aliasPrefix = TEST_KEY_PREFIX), restoreLock)
+        val source = EnrolledSource(
+            CaptureRoute.SMS,
+            "SYNTHBANK",
+            "Synthetic",
+            SupportedBanks.BANCOLOMBIA,
+            AmountFormat.US
+        )
+        val messages = listOf(
+            "Bancolombia: Pagaste \$164,019.00 a COMERCIO PRUEBA desde tu producto 1234 " +
+                "el 09/11/2026 09:08:34. ¿Dudas? Llamanos al 6000000000 o 018000000000. Estamos cerca.",
+            "Bancolombia: Compraste \$125.000,00 en COMERCIO PRUEBA " +
+                "con tu T.Deb *5678, el 08/09/2026 a las 22:40. " +
+                "Si tienes dudas, encuentranos aqui: 6000000000 o 018000000000. Estamos cerca.",
+            "Bancolombia: Compraste \$42.000,00 en COMERCIO PRUEBA " +
+                "con tu T.Deb *8765, el 12/09/2026 a las 15:40.",
+            "Bancolombia: Transferiste \$25,000.00 desde tu cuenta *1234 " +
+                "a la cuenta *9000004321 el 07/09/26 a las 17:07. " +
+                "Con Bre-b es de una y gratis. Dudas al 018000000000.",
+            "Bancolombia informa pago Factura Programada EMPRESA PRUEBA Ref 9000000000 " +
+                "por \$96.990,00 desde Aho*1234. 18/10/2026. Inquietudes 6000000000/018000000000."
+        )
+        messages.forEachIndexed { index, body ->
+            val at = Instant.parse("2026-11-09T15:00:00Z").toEpochMilli() + index * 60_000L
+            val input = CaptureInput(
+                CaptureRoute.SMS,
+                source.key,
+                body,
+                at,
+                at,
+                CaptureNative("", "", imported = true)
+            )
+            assertEquals(IngestOutcome.STORED_CONFIRMED, pipeline.ingest(input, source))
+            assertEquals(IngestOutcome.DUPLICATE, pipeline.ingest(input, source))
+        }
+        val snapshot = backup.snapshot()
+        assertEquals(5, snapshot.transactions.size)
+        assertEquals(2, snapshot.debitCards.size)
+        assertTrue(
+            snapshot.transactions.all {
+                it.status == LedgerStatus.CONFIRMED &&
+                    it.type == TxType.EXPENSE &&
+                    it.accountId == owned.id &&
+                    it.note == ExpenseCategoryNote.TEXT &&
+                    it.categoryId == null &&
+                    it.origin == Origin.IMPORTED &&
+                    it.derivedAccountLast4 == "1234"
+            }
+        )
+        assertEquals(emptyList<String>(), db.transactions().observePending().first().map { it.tx.id })
+        assertTrue(snapshot.rawMessages.all { it.sanitizedBody?.contains("COMERCIO") == false })
+        assertTrue(snapshot.rawMessages.all { it.sanitizedBody?.contains("EMPRESA") == false })
+        assertTrue(snapshot.rawMessages.all { it.sanitizedBody?.contains("9000000000") == false })
+        assertEquals(null, BackupValidator.validate(snapshot))
+        assertTrue(
+            snapshot.transactions.all { tx ->
+                AccountBalance.estimate(
+                    owned.openingBalanceMinor,
+                    owned.openingAt,
+                    listOf(TimedMovement(tx.occurredAt, tx.type, tx.amountMinor))
+                ) == owned.openingBalanceMinor
+            }
+        )
+    }
+
+    @Test
+    fun debitCardWithoutUniqueMappingStaysPending() = runBlocking {
+        db.accounts().insert(account("a1").copy(bankId = SupportedBanks.BANCOLOMBIA, last4 = "1234"))
+        val source =
+            EnrolledSource(CaptureRoute.SMS, "SYNTHBANK", "Synthetic", SupportedBanks.BANCOLOMBIA, AmountFormat.US)
+        val pipeline =
+            IngestionPipeline(db, FingerprintKeys(db.keyEpochs(), aliasPrefix = TEST_KEY_PREFIX), restoreLock)
+        val body = "Bancolombia: Compraste \$125.000,00 en COMERCIO PRUEBA " +
+            "con tu T.Deb *5678, el 08/09/2026 a las 22:40."
+        val at = Instant.parse("2026-09-09T03:40:00Z").toEpochMilli()
+        assertEquals(
+            IngestOutcome.STORED_PENDING,
+            pipeline.ingest(
+                CaptureInput(CaptureRoute.SMS, source.key, body, at, at, CaptureNative("", "", imported = true)),
+                source
+            )
+        )
+        assertEquals(PendingReason.UNRESOLVED_ACCOUNT, backup.snapshot().transactions.single().pendingReason)
+        db.accounts().insertDebitCards(listOf(AccountDebitCardEntity("a1", "5678")))
+        assertEquals(1, PendingReclassifier(db, restoreLock).run(listOf(source)))
+        val confirmed = backup.snapshot().transactions.single()
+        assertEquals(LedgerStatus.CONFIRMED, confirmed.status)
+        assertEquals("a1", confirmed.accountId)
+        assertEquals(ExpenseCategoryNote.TEXT, confirmed.note)
     }
 
     private fun account(id: String) = AccountEntity(

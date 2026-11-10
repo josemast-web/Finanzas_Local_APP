@@ -8,7 +8,8 @@ internal object BancolombiaPaymentTemplate {
     private const val merchant = "[\\p{L}0-9][\\p{L}0-9 .,&'()/#*:+_-]{0,119}"
 
     // Footer is optional; accent and opening question mark vary between devices.
-    private const val footer = "(?:\\.[ \\t]+\\u00bf?Dudas\\?[ \\t]+Ll[a\\u00e1]manos al[ \\t]+[0-9 ]{7,20}\\." +
+    private const val footer = "(?:\\.[ \\t]+\\u00bf?Dudas\\?[ \\t]+Ll[a\\u00e1]manos al[ \\t]+[0-9 ]{7,20}" +
+        "(?:[ \\t]+o[ \\t]+[0-9 ]{7,20})?\\." +
         "[ \\t]+Estamos cerca\\.?|\\.)?"
 
     val raw = Regex(

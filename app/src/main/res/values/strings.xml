@@ -60,7 +60,7 @@
     <string name="capture_history_read_ready">Lectura de bandeja SMS: concedida.</string>
     <string name="capture_history_read_missing">La importación de SMS antiguos requiere el permiso de lectura.</string>
     <string name="capture_history_preview">Vista previa de SMS antiguos</string>
-    <string name="capture_history_confirm_body">Hay %1$d SMS de fuentes registradas entre %2$s y %3$s. Se leen desde %4$s (máximo 6 meses). Los gastos válidos de Transferiste y Pagaste se confirmarán y aparecerán en Movimientos con una nota para asignarles categoría. Los anteriores al saldo actual registrado aparecerán en el historial sin descontarse de ese saldo. Los ingresos quedarán en Pendientes para confirmar. Solo se recuperan SMS que siguen en la bandeja. Después de la primera importación, cada vez que abras la app se revisan los últimos días para recuperar SMS que se hayan perdido.</string>
+    <string name="capture_history_confirm_body">Hay %1$d SMS de fuentes registradas entre %2$s y %3$s. Se leen desde %4$s (máximo 6 meses). Los gastos válidos de Transferiste, Pagaste, Compraste con tarjeta vinculada y Factura Programada se confirmarán y aparecerán en Movimientos con una nota para asignarles categoría. Los anteriores al saldo actual registrado aparecerán en el historial sin descontarse de ese saldo. Los ingresos quedarán en Pendientes para confirmar. Solo se recuperan SMS que siguen en la bandeja. Después de la primera importación, cada vez que abras la app se revisan los últimos días para recuperar SMS que se hayan perdido.</string>
     <string name="capture_history_no_cutoff">el inicio de la bandeja</string>
     <string name="capture_history_period">Periodo a leer de la bandeja</string>
     <string name="capture_history_m1">1 mes</string>
@@ -283,6 +283,9 @@
     <string name="account_form_title">Cuenta</string>
     <string name="account_label">Nombre (obligatorio)</string>
     <string name="account_last4">Últimos 4 dígitos (opcional)</string>
+    <string name="account_debit_card_last4">Terminaciones de tarjetas débito (opcional)</string>
+    <string name="account_debit_card_hint">Separa varias tarjetas con comas, por ejemplo 1234, 5678.</string>
+    <string name="error_debit_cards">Usa terminaciones de 4 dígitos separadas por comas, sin repetirlas.</string>
     <string name="account_opening">Saldo inicial</string>
     <string name="account_opening_date">Fecha del saldo inicial</string>
     <string name="account_bank_bancolombia">Bancolombia</string>
@@ -294,7 +297,7 @@
     <string name="account_archived">Archivada</string>
     <string name="account_archive">Archivar</string>
     <string name="account_unarchive">Reactivar</string>
-    <string name="account_shared_last4">Guardada. Otra cuenta tiene los mismos 4 dígitos: las capturas de esa terminación irán a Pendientes.</string>
+    <string name="account_shared_last4">Guardada. Otra cuenta comparte una terminación de cuenta o tarjeta: esas capturas irán a Pendientes.</string>
     <string name="error_label">Escribe un nombre de hasta 40 caracteres.</string>
     <string name="error_last4">Usa exactamente 4 dígitos.</string>
     <string name="error_opening">Escribe un saldo válido (0 o más).</string>

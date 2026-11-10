@@ -32,7 +32,9 @@ data class ParsedTransaction(
     val timeFromSource: Boolean = false,
     val requiresReview: Boolean = false,
     /** Owner-confirmed template: the movement type is certain and may be booked directly. */
-    val deterministic: Boolean = false
+    val deterministic: Boolean = false,
+    /** Debit card suffix is distinct from the account suffix and needs an explicit owner mapping. */
+    val sourceCardLast4: String? = null
 )
 
 enum class ParseFailure {

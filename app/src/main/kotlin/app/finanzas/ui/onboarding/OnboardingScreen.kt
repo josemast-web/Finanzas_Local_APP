@@ -125,6 +125,7 @@ private fun FirstRunAccountForm(errorCode: String?, saving: Boolean, onSave: (Ac
     var label by rememberSaveable { mutableStateOf("") }
     var bank by rememberSaveable { mutableStateOf(SupportedBanks.BANCOLOMBIA) }
     var last4 by rememberSaveable { mutableStateOf("") }
+    var debitCards by rememberSaveable { mutableStateOf("") }
     var balance by rememberSaveable { mutableStateOf("") }
     val minor = ManualAmount.toMinorUnits(balance)
     Text(stringResource(R.string.onboarding_account), style = MaterialTheme.typography.titleMedium)
@@ -161,6 +162,17 @@ private fun FirstRunAccountForm(errorCode: String?, saving: Boolean, onSave: (Ac
             modifier = Modifier.fillMaxWidth()
         )
     }
+    if (bank == SupportedBanks.BANCOLOMBIA) {
+        OutlinedTextField(
+            value = debitCards,
+            onValueChange = { debitCards = it.filter { ch -> ch.isDigit() || ch == ',' || ch == ' ' }.take(60) },
+            label = { Text(stringResource(R.string.account_debit_card_last4)) },
+            supportingText = { Text(stringResource(R.string.account_debit_card_hint)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
     OutlinedTextField(
         value = balance,
         onValueChange = { balance = it.take(24) },
@@ -190,7 +202,12 @@ private fun FirstRunAccountForm(errorCode: String?, saving: Boolean, onSave: (Ac
                     last4 = last4.takeIf { bank in setOf(SupportedBanks.BANCOLOMBIA, "other") && it.isNotEmpty() },
                     openingBalanceMinor = minor ?: 0L,
                     openingDate = now.toLocalDate(),
-                    openingAt = now
+                    openingAt = now,
+                    debitCardLast4s = if (bank == SupportedBanks.BANCOLOMBIA) {
+                        debitCards.split(',').map(String::trim).filter(String::isNotEmpty)
+                    } else {
+                        emptyList()
+                    }
                 )
             )
         },

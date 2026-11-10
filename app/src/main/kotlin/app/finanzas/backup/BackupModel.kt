@@ -1,5 +1,6 @@
 package app.finanzas.backup
 
+import app.finanzas.data.db.AccountDebitCardEntity
 import app.finanzas.data.db.AccountEntity
 import app.finanzas.data.db.CategoryEntity
 import app.finanzas.data.db.DecisionEntity
@@ -32,10 +33,11 @@ data class BackupSnapshot(
     val overrides: List<UserOverrideEntity>,
     val decisions: List<DecisionEntity>,
     val transferGroups: List<TransferGroupEntity>,
-    val keyEpochs: List<KeyEpochEntity>
+    val keyEpochs: List<KeyEpochEntity>,
+    val debitCards: List<AccountDebitCardEntity> = emptyList()
 ) {
     companion object {
-        const val SCHEMA_VERSION = 2
+        const val SCHEMA_VERSION = 4
     }
 }
 

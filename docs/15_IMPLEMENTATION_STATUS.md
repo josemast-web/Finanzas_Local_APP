@@ -1,4 +1,13 @@
 # Implementation status after the first owner-phone trial
+2026-11-10 SMS update: `Pagaste`, `Compraste` with debit card,
+`Transferiste` and `Factura Programada` have strict outgoing templates with
+observed support footers. Room schema v4 stores multiple debit-card endings per
+account and migrates the former single ending; logical backup schema v4 carries
+the mapping. On the owner phone, saving the second enrolled card moved 22
+untouched captured purchases to confirmed expenses with category reminders.
+The isolated phone suite passed 11 database and two migration tests; the final
+debug APK was installed without clearing owner data or permissions (docs/10).
+
 2026-11-10 visual update: Resumen now has an estimated balance card with a local
 figure-visibility switch, monthly flow pills, a confirmed-expense daily line and
 category pie. Movement rows use semantic color and review swipes; only eligible
@@ -76,9 +85,9 @@ until the device trial (docs/14) and the restore rehearsal (BAK-02, REL-02) pass
 | Phase | Delivered in code | Verified locally | Still open (needs phone or later work) |
 |---|---|---|---|
 | 1 Parser | reference/core moved into `:parser` (parser + `app.finanzas.security` EventIdentity/BackupCrypto); `ManualAmount` strict input; fixtures loaded from `fixtures/` as test resources | All reference cases ported to JUnit 5 (data-driven fixtures, amounts, sanitizer, dates, registry, HMAC identity, backup crypto); detekt baseline for imported reference style only | 30-50 reviewed real messages (Phase 1 step 4); new templates only from reviewed examples |
-| 2 Persistence | Room schema v2 with v1 migration and exported schemas; account balance-snapshot timestamp; pipeline, overrides, decisions and tombstones; F04 accounts, F05 manual entry incl. own-transfer pairs | Domain logic tests; Room migration and historical expense/balance tests on Android 16 | Cross-channel reconciliation, REP-01/02 and KEY-01 remain |
+| 2 Persistence | Room schema v4 with v1→v4 and v3→v4 migrations and exported schemas; account balance-snapshot timestamp and multiple debit-card mappings; pipeline, overrides, decisions and tombstones; F04 accounts, F05 manual entry incl. own-transfer pairs | Domain logic tests; Room migrations and historical expense/balance tests on Android 16 | Cross-channel reconciliation, REP-01/02 and KEY-01 remain |
 | 3 UI and lock | Bottom navigation (Resumen, Movimientos, Pendientes, Ajustes); list/search/detail/edit; F06 review (confirm, edit and confirm, ignore, metadata-only items); F08 summary with Pending separate; F12 diagnostics with copyable codes; F13 lock (biometric or device credential, 5-minute background relock, D17 warning); FLAG_SECURE; es-CO money; TalkBack amount text | Compile, Lint, ktlint, detekt; route/lock tests; synthetic account, manual entry, transfer and totals smoke on owner phone | Rest of UI-01..04 on the phone (edit, search, delete, TalkBack, 200% font, states, timeout); biometric fallback across Android versions |
-| 4 Backup | Logical JSON schemaVersion 2, v1 reader; encrypted export via SAF; validated restore and CSV export | Codec/crypto/validation JVM tests, v1 decoder test, in-memory Room rollback and valid replace on owner phone | SAF export/restore and provider/interruption tests (BAK-02/04/05); restore-write concurrency test; signed update not tested |
+| 4 Backup | Logical JSON schemaVersion 4, v1–v3 readers; encrypted export via SAF; validated restore and CSV export | Codec/crypto/validation JVM tests, prior-version decoder tests, in-memory Room rollback and valid replace on owner phone | SAF export/restore and provider/interruption tests (BAK-02/04/05); restore-write concurrency test; signed update not tested |
 | 5 Reconciliation | Possible-duplicate flag and NEEDS_CLASSIFICATION for captured transfers; manual transfer pairs; captured unpaired transfer can be classified as expense/income or paired with an explicitly selected owned account using a manual counter-leg; direct unpaired confirmation blocked | Transfer-pair planning JVM tests; emulator edit-to-transfer smoke; owner-phone manual pair UI and in-memory Room guard (docs/10) | Pair proposals between two captured legs (F07), captured counter-leg device test, fees/refunds linking, category rules |
 | 6 Release | Signing not configured | Unsigned `assembleRelease` and `lintRelease` pass; unsigned APK passes the no-network and exported-component checks | Owner-controlled signing key, signed release APK, update and recovery tests |
 

@@ -16,9 +16,10 @@ internal object TransferTemplate {
             """[ \t]+a las[ \t]+(?<time>[0-9]{1,2}:[0-9]{2})"""
     val sanitizedPattern = Regex(core + "$", RegexOption.IGNORE_CASE)
     val pattern = Regex(
-        core + """\.?""" +
+        core + """(?:\.?""" +
             """(?:[ \t]+\u00bf?Dudas\?[ \t]+Ll[a\u00e1]manos al[ \t]+[0-9 +()-]{5,25}\.""" +
-            """[ \t]+Estamos cerca\.)?$""",
+            """[ \t]+Estamos cerca\.)?|\.[ \t]+Con[ \t]+(?:Bre-b|llaves)[ \t]+es de una y gratis\.""" +
+            """[ \t]+Dudas al[ \t]+[0-9]{7,20}\.)$""",
         RegexOption.IGNORE_CASE
     )
     val safeIdentifier = Regex("""^(?:[0-9]{4}|X{1,30}[0-9]{4})$""")
@@ -38,6 +39,7 @@ object MessageMasker {
         if (knownOtp.matches(input)) return SanitizationResult.Dropped("SECURITY_ONLY")
         BancolombiaIncomeTemplate.sanitize(input)?.let { return it }
         payment(input)?.let { return it }
+        additionalExpense(input)?.let { return it }
         val match = TransferTemplate.pattern.matchEntire(input)
             ?: return SanitizationResult.MetadataOnly("UNSUPPORTED_SANITIZER")
         val src = match.groups["src"]?.value
@@ -62,6 +64,9 @@ object MessageMasker {
 
     private fun mask(value: String): String = "X".repeat(value.length - 4) + value.takeLast(4)
 
+    private fun additionalExpense(input: String): SanitizationResult.Sanitized? =
+        debitPurchase(input) ?: scheduledBill(input)
+
     private fun payment(input: String): SanitizationResult.Sanitized? {
         val match = BancolombiaPaymentTemplate.raw.matchEntire(input)
             ?: BancolombiaPaymentTemplate.sanitized.matchEntire(input)
@@ -72,6 +77,31 @@ object MessageMasker {
         val time = match.groups["time"]?.value.orEmpty()
         return SanitizationResult.Sanitized(
             "Bancolombia: Pagaste $amount desde tu producto *$src el $date $time"
+        )
+    }
+
+    private fun debitPurchase(input: String): SanitizationResult.Sanitized? {
+        val match = BancolombiaDebitPurchaseTemplate.raw.matchEntire(input)
+            ?: BancolombiaDebitPurchaseTemplate.sanitized.matchEntire(input)
+            ?: return null
+        val amount = match.groups["amount"]?.value.orEmpty()
+        val card = match.groups["card"]?.value.orEmpty()
+        val date = match.groups["date"]?.value.orEmpty()
+        val time = match.groups["time"]?.value.orEmpty()
+        return SanitizationResult.Sanitized(
+            "Bancolombia: Compraste $amount con tu T.Deb *$card el $date a las $time"
+        )
+    }
+
+    private fun scheduledBill(input: String): SanitizationResult.Sanitized? {
+        val match = BancolombiaScheduledBillTemplate.raw.matchEntire(input)
+            ?: BancolombiaScheduledBillTemplate.sanitized.matchEntire(input)
+            ?: return null
+        val amount = match.groups["amount"]?.value.orEmpty()
+        val src = match.groups["src"]?.value.orEmpty()
+        val date = match.groups["date"]?.value.orEmpty()
+        return SanitizationResult.Sanitized(
+            "Bancolombia: Factura Programada $amount desde Aho*$src el $date"
         )
     }
 }

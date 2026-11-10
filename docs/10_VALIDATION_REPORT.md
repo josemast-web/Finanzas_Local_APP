@@ -204,6 +204,29 @@ Debug APK SHA-256: `972FE5DCB4F8467E6D2688FB788E0D3465662BC590ACE9A26B61D39D7977
 | Home content on owner phone | PASS for visible labels | The UI hierarchy showed the new balance-card label and chart section on the installed build. FLAG_SECURE prevents an ordinary screen capture; no chart plot or large-font visual audit was performed. |
 | Swipe gestures on owner financial rows | NOT RUN | No real movement was confirmed or ignored for testing. JVM policy tests and Compose compilation passed; a synthetic touch trial remains open. |
 
+## Four Bancolombia expense formats and multiple debit cards — 2026-11-10
+
+The owner confirmed that two debit cards belong to one Bancolombia savings
+account. Database schema v4 preserves the previous card enrollment and permits
+multiple card endings per account. Saving the additional ending reclassifies
+untouched captured Pending expenses.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Parser and app JVM tests | PASS | 94 parser tests and 53 app tests. The four outgoing SMS forms, both decimal conventions and year lengths have synthetic coverage. |
+| Format, static analysis, Lint, builds | PASS | `ktlintCheck detekt :app:lintDebug :app:assembleDebug :app:assembleProbe :app:assembleProbeAndroidTest` completed offline. |
+| Isolated phone database tests | PASS | 11 `AndroidDatabaseTest` methods and 2 `RoomMigrationTest` methods, including v1→v4 and v3→v4. |
+| Owner phone account mapping | PASS | The v4 update preserved the app data. Both enrolled card endings are attached to the same account in the account screen and the Room table. |
+| Pending card purchases | PASS | Read-only aggregate database check: all 22 captured purchases with the newly enrolled card are `CONFIRMED` `EXPENSE`, have no category and have the category reminder. None remain as a Pending movement. |
+| Other requested outgoing forms | PASS for currently stored captures | Read-only aggregate check shows confirmed `Pagaste` (19), `Compraste` (25), `Transferiste` (55) and `Factura Programada` (10). Counts include movements confirmed before this update. |
+| Prior incomes | PRESERVED | Nine previously confirmed captured incomes have owner revision 2. The new account-save reclassification did not alter them; no Pending movements remained in this owner dataset. |
+| Phone permissions and autostart | PASS at final check | READ_SMS, RECEIVE_SMS and notification-listener access were enabled; the listener was bound. HyperOS showed Finanzas enabled in its auto-start screen, which was left open. The debug APK had no forbidden network permission and passed `apksigner verify`. |
+
+The phone update used `adb install --no-streaming -r`; no app data or permissions
+were cleared. Real bank notification delivery remains unverified by this SMS
+test. Debug APK SHA-256:
+`FDCC2E4516454F07604C252F00FA1A411CE7B054B2F0B45D75AEF2CF69430062`.
+
 ## Not run or not established
 
 | Check | Status |

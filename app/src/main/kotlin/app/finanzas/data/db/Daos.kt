@@ -24,6 +24,24 @@ interface AccountDao {
     @Query("SELECT * FROM account WHERE owned = 1 AND archived = 0 AND last4 = :last4")
     suspend fun findOwnedByLast4(last4: String): List<AccountEntity>
 
+    @Query(
+        "SELECT account.* FROM account INNER JOIN account_debit_card ON account.id = account_debit_card.accountId " +
+            "WHERE account.owned = 1 AND account.archived = 0 AND account_debit_card.last4 = :last4"
+    )
+    suspend fun findOwnedByDebitCardLast4(last4: String): List<AccountEntity>
+
+    @Query("SELECT * FROM account_debit_card")
+    fun observeDebitCards(): Flow<List<AccountDebitCardEntity>>
+
+    @Query("SELECT * FROM account_debit_card WHERE accountId = :accountId ORDER BY last4")
+    suspend fun debitCardsFor(accountId: String): List<AccountDebitCardEntity>
+
+    @Query("DELETE FROM account_debit_card WHERE accountId = :accountId")
+    suspend fun clearDebitCardsFor(accountId: String)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertDebitCards(cards: List<AccountDebitCardEntity>)
+
     @Query("SELECT * FROM account WHERE owned = 1 AND archived = 0 AND bankId = :bankId")
     suspend fun findOwnedByBank(bankId: String): List<AccountEntity>
 

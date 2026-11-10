@@ -10,7 +10,7 @@ import app.finanzas.parser.TxType
 
 // Durable identities are UUID strings. Amounts are Long COP minor units, always positive.
 
-@Entity(tableName = "account", indices = [Index("last4")])
+@Entity(tableName = "account", indices = [Index("last4"), Index("debitCardLast4")])
 data class AccountEntity(
     @PrimaryKey val id: String,
     val label: String,
@@ -23,8 +23,25 @@ data class AccountEntity(
     val openingDate: String,
     val archived: Boolean,
     val createdAtMs: Long,
-    @ColumnInfo(defaultValue = "''") val openingAt: String = "${openingDate}T00:00:00"
+    @ColumnInfo(defaultValue = "''") val openingAt: String = "${openingDate}T00:00:00",
+    /** Legacy v3 column, copied into account_debit_card by v3-to-v4 migration. */
+    val debitCardLast4: String? = null
 )
+
+@Entity(
+    tableName = "account_debit_card",
+    primaryKeys = ["accountId", "last4"],
+    foreignKeys = [
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["accountId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("last4")]
+)
+data class AccountDebitCardEntity(val accountId: String, val last4: String)
 
 @Entity(tableName = "category")
 data class CategoryEntity(

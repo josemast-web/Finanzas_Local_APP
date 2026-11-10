@@ -42,7 +42,7 @@ data class PendingState(val transactions: List<TransactionRow>, val rawMessages:
     val count: Int get() = transactions.size + rawMessages.size
 }
 
-data class AccountView(val account: AccountEntity, val balanceMinor: Long?)
+data class AccountView(val account: AccountEntity, val balanceMinor: Long?, val debitCardLast4s: List<String>)
 
 /** One-shot result shown by the screen that triggered it, then cleared. */
 sealed interface ActionResult {
@@ -77,9 +77,11 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
 
     val accounts: StateFlow<List<AccountView>?> = combine(
         c.accounts.accounts,
-        c.database.transactions().observeConfirmedWithAccount()
-    ) { accounts, txs ->
+        c.database.transactions().observeConfirmedWithAccount(),
+        c.database.accounts().observeDebitCards()
+    ) { accounts, txs, cards ->
         val byAccount = txs.groupBy { it.accountId }
+        val cardsByAccount = cards.groupBy { it.accountId }
         accounts.map { a ->
             AccountView(
                 a,
@@ -89,7 +91,8 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
                     byAccount[a.id].orEmpty().map {
                         TimedMovement(it.occurredAt, it.type, it.amountMinor)
                     }
-                )
+                ),
+                cardsByAccount[a.id].orEmpty().map { it.last4 }.sorted()
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null)
@@ -127,7 +130,10 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
     fun saveAccount(id: String?, input: AccountInput) {
         viewModelScope.launch {
             _result.value = when (val r = c.accounts.save(id, input)) {
-                is AccountSaveResult.Saved -> if (r.sharedLast4) ActionResult.SavedSharedLast4 else ActionResult.Saved
+                is AccountSaveResult.Saved -> {
+                    c.smsHistory.reclassifyPending()
+                    if (r.sharedLast4) ActionResult.SavedSharedLast4 else ActionResult.Saved
+                }
                 is AccountSaveResult.Invalid -> ActionResult.Failed(r.code)
             }
         }

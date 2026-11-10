@@ -1,11 +1,12 @@
 package app.finanzas.parser
 
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
     override val bankId = "bancolombia"
-    override val version = 4
+    override val version = 5
 
     override fun canHandle(message: SanitizedMessage): Boolean =
         message.bankId == bankId && message.body.startsWith("Bancolombia:", ignoreCase = true)
@@ -22,6 +23,14 @@ class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
             } else {
                 ParseResult.Failure(ParseFailure.UNSUPPORTED_BANK)
             }
+        } else if (BancolombiaDebitPurchaseTemplate.sanitized.matches(message.body) &&
+            message.source == CaptureSource.SMS
+        ) {
+            parseDebitPurchase(message.body)
+        } else if (BancolombiaScheduledBillTemplate.sanitized.matches(message.body) &&
+            message.source == CaptureSource.SMS
+        ) {
+            parseScheduledBill(message)
         } else {
             parseTransfer(message.body)
         }
@@ -90,6 +99,50 @@ class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
                 occurredAt = occurredAt,
                 parserVersion = version,
                 deterministic = true
+            )
+        )
+    }
+
+    private fun parseDebitPurchase(body: String): ParseResult {
+        val match = BancolombiaDebitPurchaseTemplate.sanitized.matchEntire(body)
+            ?: return ParseResult.Failure(ParseFailure.UNMATCHED_PATTERN)
+        val amount = match.groups["amount"]?.value?.let { AmountNormalizer.toMinorUnits(it, AmountFormat.CO) }
+            ?: return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        if (amount <= 0) return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        val card = match.groups["card"]?.value ?: return ParseResult.Failure(ParseFailure.UNSAFE_IDENTIFIER)
+        val date = match.groups["date"]?.value ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        val time = match.groups["time"]?.value ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        val occurredAt = DateNormalizer.parse(date, time)
+            ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        return ParseResult.Success(
+            ParsedTransaction(
+                bank = "Bancolombia", type = TxType.EXPENSE, amountMinor = amount,
+                sourceAccountLast4 = null, counterpartyLast4 = null,
+                counterpartyKind = CounterpartyKind.MERCHANT, occurredAt = occurredAt,
+                parserVersion = version, deterministic = true, sourceCardLast4 = card
+            )
+        )
+    }
+
+    private fun parseScheduledBill(message: SanitizedMessage): ParseResult {
+        val match = BancolombiaScheduledBillTemplate.sanitized.matchEntire(message.body)
+            ?: return ParseResult.Failure(ParseFailure.UNMATCHED_PATTERN)
+        val amount = match.groups["amount"]?.value?.let { AmountNormalizer.toMinorUnits(it, AmountFormat.CO) }
+            ?: return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        if (amount <= 0) return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        val src = match.groups["src"]?.value ?: return ParseResult.Failure(ParseFailure.UNSAFE_IDENTIFIER)
+        val date = match.groups["date"]?.value ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        val bankDate = DateNormalizer.parse(date, "0:00")?.toLocalDate()
+            ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        val sourceTime = Instant.ofEpochMilli(message.sourceTimestampMillis)
+            .atZone(ZoneId.of("America/Bogota")).toLocalTime().withNano(0)
+        return ParseResult.Success(
+            ParsedTransaction(
+                bank = "Bancolombia", type = TxType.EXPENSE, amountMinor = amount,
+                sourceAccountLast4 = src, counterpartyLast4 = null,
+                counterpartyKind = CounterpartyKind.MERCHANT,
+                occurredAt = LocalDateTime.of(bankDate, sourceTime),
+                parserVersion = version, timeFromSource = true, deterministic = true
             )
         )
     }

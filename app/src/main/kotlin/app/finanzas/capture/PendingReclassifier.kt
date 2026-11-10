@@ -72,7 +72,11 @@ class PendingReclassifier(
                 derivedAmountMinor = parsed.amountMinor,
                 derivedType = parsed.type,
                 derivedOccurredAt = occurredAt,
-                derivedAccountLast4 = parsed.sourceAccountLast4,
+                derivedAccountLast4 = parsed.sourceAccountLast4 ?: if (parsed.sourceCardLast4 != null) {
+                    db.accounts().get(accountId)?.last4
+                } else {
+                    null
+                },
                 updatedAtMs = clock()
             )
         )
@@ -80,10 +84,16 @@ class PendingReclassifier(
     }
 
     private suspend fun resolveAccount(parsed: ParsedTransaction, bankId: String?): String? {
-        val last4 = parsed.sourceAccountLast4 ?: return null
-        return db.accounts().findOwnedByLast4(last4)
-            .filter { it.bankId == null || it.bankId == bankId }
-            .singleOrNull()?.id
+        val cardLast4 = parsed.sourceCardLast4
+        val accountLast4 = parsed.sourceAccountLast4
+        val candidates = when {
+            cardLast4 != null -> db.accounts().findOwnedByDebitCardLast4(cardLast4)
+                .filter { it.bankId == bankId }
+            accountLast4 != null -> db.accounts().findOwnedByLast4(accountLast4)
+                .filter { it.bankId == null || it.bankId == bankId }
+            else -> emptyList()
+        }
+        return candidates.singleOrNull()?.id
     }
 
     private suspend fun hasSimilar(excludeId: String, accountId: String, parsed: ParsedTransaction): Boolean =

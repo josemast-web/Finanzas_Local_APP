@@ -45,6 +45,7 @@ class BackupService(
             zoneId = LedgerTime.ZONE_ID,
             currency = "COP",
             accounts = b.accounts(),
+            debitCards = b.debitCards(),
             categories = b.categories(),
             rawMessages = b.rawMessages(),
             aliases = b.aliases(),
@@ -136,9 +137,11 @@ class BackupService(
                 b.clearTransactions()
                 b.clearRawMessages()
                 b.clearCategories()
+                b.clearDebitCards()
                 b.clearAccounts()
                 b.clearKeyEpochs()
                 b.insertAccounts(snapshot.accounts)
+                b.insertDebitCards(snapshot.debitCards)
                 b.insertCategories(snapshot.categories)
                 b.insertRawMessages(snapshot.rawMessages)
                 b.insertAliases(snapshot.aliases)

@@ -28,6 +28,7 @@ object BackupValidator {
         { sizes(s) },
         { uniqueness(s) },
         { accounts(s) },
+        { debitCards(s) },
         { transactions(s) },
         { references(s) },
         { transfers(s) },
@@ -43,7 +44,7 @@ object BackupValidator {
 
     private fun sizes(s: BackupSnapshot): String? {
         val lists = listOf(
-            s.accounts, s.categories, s.rawMessages, s.aliases, s.parseAttempts, s.transactions,
+            s.accounts, s.debitCards, s.categories, s.rawMessages, s.aliases, s.parseAttempts, s.transactions,
             s.evidence, s.overrides, s.decisions, s.transferGroups, s.keyEpochs
         )
         return "TOO_MANY_ROWS".takeIf { lists.any { it.size > MAX_ROWS } }
@@ -51,6 +52,7 @@ object BackupValidator {
 
     private fun uniqueness(s: BackupSnapshot): String? = when {
         dup(s.accounts.map { it.id }) -> "DUP_ACCOUNT"
+        dup(s.debitCards.map { it.accountId + "\u0000" + it.last4 }) -> "DUP_CARD"
         dup(s.categories.map { it.id }) -> "DUP_CATEGORY"
         dup(s.rawMessages.map { it.id }) -> "DUP_RAW"
         dup(s.aliases.map { it.namespace + "\u0000" + it.alias }) -> "DUP_ALIAS"
@@ -68,6 +70,7 @@ object BackupValidator {
         when {
             a.label.isBlank() || a.label.length > MAX_LABEL -> "ACCOUNT_LABEL"
             a.last4 != null && !last4.matches(a.last4) -> "ACCOUNT_LAST4"
+            a.debitCardLast4 != null -> "ACCOUNT_LEGACY_CARD"
             a.currency != "COP" -> "ACCOUNT_CURRENCY"
             a.openingBalanceMinor < 0 -> "ACCOUNT_OPENING"
             !isDate(a.openingDate) -> "ACCOUNT_DATE"
@@ -75,6 +78,11 @@ object BackupValidator {
                 .getOrDefault(false).not() -> "ACCOUNT_ANCHOR"
             else -> null
         }
+    }
+
+    private fun debitCards(s: BackupSnapshot): String? = when {
+        s.debitCards.any { !last4.matches(it.last4) } -> "CARD_LAST4"
+        else -> null
     }
 
     private fun transactions(s: BackupSnapshot): String? = s.transactions.firstNotNullOfOrNull { t ->
@@ -94,6 +102,7 @@ object BackupValidator {
         val txs = s.transactions.map { it.id }.toSet()
         return when {
             s.transactions.any { it.accountId != null && it.accountId !in accounts } -> "REF_ACCOUNT"
+            s.debitCards.any { it.accountId !in accounts } -> "REF_CARD"
             s.transactions.any { it.categoryId != null && it.categoryId !in categories } -> "REF_CATEGORY"
             s.aliases.any { it.rawMessageId !in raws } -> "REF_ALIAS"
             s.parseAttempts.any { it.rawMessageId !in raws } -> "REF_ATTEMPT"

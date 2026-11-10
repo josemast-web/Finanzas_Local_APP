@@ -71,6 +71,8 @@ fun AccountsScreen(accounts: List<AccountView>?, onOpen: (String?) -> Unit, modi
                         listOfNotNull(
                             stringResource(Labels.accountType(a.type)),
                             a.last4?.let { "*$it" },
+                            view.debitCardLast4s.takeIf { it.isNotEmpty() }
+                                ?.joinToString(", ") { "T.Deb *$it" },
                             stringResource(R.string.account_archived).takeIf { a.archived }
                         ).joinToString(" - ") + "\n" + balance
                     )
@@ -90,6 +92,7 @@ fun AccountsScreen(accounts: List<AccountView>?, onOpen: (String?) -> Unit, modi
 @Composable
 fun AccountFormScreen(
     existing: AccountEntity?,
+    existingCards: List<String>,
     errorCode: String?,
     onSave: (AccountInput) -> Unit,
     onArchive: (Boolean) -> Unit,
@@ -100,6 +103,7 @@ fun AccountFormScreen(
     var type by rememberSaveable { mutableStateOf(existing?.type ?: AccountType.SAVINGS) }
     var bank by rememberSaveable { mutableStateOf(existing?.bankId) }
     var last4 by rememberSaveable { mutableStateOf(existing?.last4.orEmpty()) }
+    var debitCards by rememberSaveable { mutableStateOf(existingCards.joinToString(", ")) }
     var opening by rememberSaveable {
         mutableStateOf(
             existing?.openingBalanceMinor?.takeIf { it > 0 }?.let(Money::editable) ?: ""
@@ -168,6 +172,30 @@ fun AccountFormScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+        if (bank == SupportedBanks.BANCOLOMBIA) {
+            OutlinedTextField(
+                value = debitCards,
+                onValueChange = { debitCards = it.filter { ch -> ch.isDigit() || ch == ',' || ch == ' ' }.take(60) },
+                label = { Text(stringResource(R.string.account_debit_card_last4)) },
+                isError = errorCode == "CARD_LAST4",
+                supportingText = {
+                    Text(
+                        stringResource(
+                            if (errorCode ==
+                                "CARD_LAST4"
+                            ) {
+                                R.string.error_debit_cards
+                            } else {
+                                R.string.account_debit_card_hint
+                            }
+                        )
+                    )
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         OutlinedTextField(
             value = opening,
             onValueChange = { opening = it.take(MAX_AMOUNT_INPUT) },
@@ -186,7 +214,7 @@ fun AccountFormScreen(
         ) {
             picking = true
         }
-        errorCode?.takeIf { it !in setOf("LABEL", "LAST4") }?.let {
+        errorCode?.takeIf { it !in setOf("LABEL", "LAST4", "CARD_LAST4") }?.let {
             Text(stringResource(R.string.error_save, it), color = MaterialTheme.colorScheme.error)
         }
         Button(
@@ -201,7 +229,12 @@ fun AccountFormScreen(
                             null
                         },
                         openingMinor ?: 0L,
-                        LocalDate.parse(date)
+                        LocalDate.parse(date),
+                        debitCardLast4s = if (bank == SupportedBanks.BANCOLOMBIA) {
+                            debitCards.split(',').map(String::trim).filter(String::isNotEmpty)
+                        } else {
+                            emptyList()
+                        }
                     )
                 )
             },

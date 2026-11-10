@@ -349,7 +349,11 @@ class IngestionPipeline(
                 derivedAmountMinor = parsed.amountMinor,
                 derivedType = parsed.type,
                 derivedOccurredAt = occurredAt,
-                derivedAccountLast4 = parsed.sourceAccountLast4,
+                derivedAccountLast4 = parsed.sourceAccountLast4 ?: if (parsed.sourceCardLast4 != null) {
+                    owned.singleOrNull { it.id == accountId }?.last4
+                } else {
+                    null
+                },
                 counterpartyLast4 = parsed.counterpartyLast4,
                 revision = 1,
                 createdAtMs = raw.capturedAtMs,
@@ -361,13 +365,17 @@ class IngestionPipeline(
     }
 
     /**
-     * Last4 match first. Nequi/Nu notifications carry no account digits, so a single owned
+     * An enrolled debit card uses its explicit account mapping. Other SMS use account last4.
+     * Nequi/Nu notifications carry no account digits, so a single owned
      * account of that bank is used; zero or several accounts stay unresolved for review.
      */
     private suspend fun ownedCandidates(raw: RawMessageEntity, parsed: ParsedTransaction): List<AccountEntity> {
         val last4 = parsed.sourceAccountLast4
+        val cardLast4 = parsed.sourceCardLast4
         val bank = raw.bankId
         return when {
+            cardLast4 != null -> db.accounts().findOwnedByDebitCardLast4(cardLast4)
+                .filter { it.bankId == bank }
             last4 != null -> db.accounts().findOwnedByLast4(last4)
                 .filter { it.bankId == null || it.bankId == bank }
             bank != null && bank in NO_DIGIT_BANKS -> db.accounts().findOwnedByBank(bank)

@@ -11,6 +11,9 @@ interface BackupDao {
     @Query("SELECT * FROM account")
     suspend fun accounts(): List<AccountEntity>
 
+    @Query("SELECT * FROM account_debit_card")
+    suspend fun debitCards(): List<AccountDebitCardEntity>
+
     @Query("SELECT * FROM category")
     suspend fun categories(): List<CategoryEntity>
 
@@ -72,11 +75,17 @@ interface BackupDao {
     @Query("DELETE FROM account")
     suspend fun clearAccounts()
 
+    @Query("DELETE FROM account_debit_card")
+    suspend fun clearDebitCards()
+
     @Query("DELETE FROM key_epoch")
     suspend fun clearKeyEpochs()
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAccounts(rows: List<AccountEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertDebitCards(rows: List<AccountDebitCardEntity>)
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertCategories(rows: List<CategoryEntity>)

@@ -1,4 +1,17 @@
 # Change log
+## 1.12 - 2026-11-10 (Bancolombia SMS and debit-card aliases)
+
+- Added strict `Compraste` and `Factura Programada` expense templates and
+  accepted the observed support footers of the four outgoing SMS forms.
+- Added multiple debit-card endings per owned account. Room v4 migrates the
+  existing single-card mapping; logical backup v4 retains all mappings and
+  reads previous backup versions.
+- Saving a card mapping reclassifies untouched Pending captures. Confirmed
+  expenses receive a reminder to assign a category; historical expenses before
+  the balance snapshot do not reduce the current balance.
+- Validated 94 parser tests, 53 app JVM tests, 13 isolated Android database and
+  migration tests, static checks, Lint, APK signing and the phone update.
+
 ## 1.10 - 2026-11-10 (balance card, charts and review gestures)
 
 - Added a gradient balance card with temporary figure hiding and monthly

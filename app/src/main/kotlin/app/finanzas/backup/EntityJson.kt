@@ -1,5 +1,6 @@
 package app.finanzas.backup
 
+import app.finanzas.data.db.AccountDebitCardEntity
 import app.finanzas.data.db.AccountEntity
 import app.finanzas.data.db.CategoryEntity
 import app.finanzas.data.db.DecisionEntity
@@ -32,7 +33,8 @@ internal object EntityJson {
 
     fun account(a: AccountEntity) = o(
         "id" to a.id, "label" to a.label, "type" to a.type, "owned" to a.owned, "bankId" to a.bankId,
-        "last4" to a.last4, "currency" to a.currency, "openingBalanceMinor" to a.openingBalanceMinor,
+        "last4" to a.last4, "debitCardLast4" to a.debitCardLast4,
+        "currency" to a.currency, "openingBalanceMinor" to a.openingBalanceMinor,
         "openingDate" to a.openingDate, "openingAt" to a.openingAt,
         "archived" to a.archived, "createdAtMs" to a.createdAtMs
     )
@@ -42,8 +44,13 @@ internal object EntityJson {
         bankId = j.optStr("bankId"), last4 = j.optStr("last4"), currency = j.str("currency"),
         openingBalanceMinor = j.long("openingBalanceMinor"), openingDate = j.str("openingDate"),
         archived = j.bool("archived"), createdAtMs = j.long("createdAtMs"),
-        openingAt = if (version == 1) "${j.str("openingDate")}T00:00:00" else j.str("openingAt")
+        openingAt = if (version == 1) "${j.str("openingDate")}T00:00:00" else j.str("openingAt"),
+        debitCardLast4 = if (version < 3) null else j.optStr("debitCardLast4")
     )
+
+    fun debitCard(c: AccountDebitCardEntity) = o("accountId" to c.accountId, "last4" to c.last4)
+
+    fun toDebitCard(j: JsonObject) = AccountDebitCardEntity(j.str("accountId"), j.str("last4"))
 
     fun category(c: CategoryEntity) = o(
         "id" to c.id,

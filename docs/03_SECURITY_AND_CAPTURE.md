@@ -38,7 +38,7 @@ content from untrusted listeners [S7]. Handle unavailable content without bypass
 protection. `getActiveNotifications()` is not a historical inbox [S3]. Keep manual
 entry and a clear capture-status screen available.
 
-On a fresh first launch, the app enrolls the two Bancolombia SMS sender codes
+On a fresh first launch, the app enrolls the four Bancolombia SMS sender codes
 observed on the owner's phone and the exact Bancolombia, Nequi and Nu package
 names only if those packages are installed. This is a source filter, not proof of
 bank authenticity. Android notification-listener access still requires the owner's
@@ -83,6 +83,18 @@ amount or invalid bank-text time cannot become a confirmed expense. The transfer
 examples from the second screenshot retain the existing `Transferiste` template;
 their full destination identifier and support phone are masked/removed. These
 screenshots establish structure, not authentication of the enrolled SMS sender.
+The owner-supplied `Compraste` and `Factura Programada` structures use CO amount
+format regardless of the US setting used for `Pagaste` and `Transferiste` on the
+same sender. Their sanitizers remove merchant and bill reference; only a four-digit
+card or account suffix, amount and bank date/time survive. A debit purchase needs
+an explicit, unique card-to-account mapping. Unsupported text remains metadata-only.
+The owner's inbox also showed exact help-footer variants: two contact numbers after
+`Compraste` or `Pagaste`, `Inquietudes number/number` after a scheduled bill, and
+`Con Bre-b es de una y gratis` or `Con llaves es de una y gratis` after an outgoing
+transfer. Those footers are removed before persistence. Sender codes 87400 and
+85286 were observed in addition to the previously enrolled 85540 and 85784;
+890503 was not enrolled because the observed text did not start with the reviewed
+Bancolombia structures. These are source filters, not bank authentication.
 
 ## Retention defaults (proposed, not bank requirements)
 | Data | Default |
