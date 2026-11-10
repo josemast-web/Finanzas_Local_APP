@@ -1,0 +1,174 @@
+# UX flows
+Revision 1.5 | 2026-11-09 | Status: F01-F06 and F08-F13 have local code;
+synthetic F04/F05/F08 phone smoke passed, full device acceptance remains open.
+F07 candidate pairing is still proposed.
+Each flow lists steps and the expected loading, empty, success and failure behavior.
+Visual rules are in docs/11_DESIGN_SYSTEM.md. Test IDs refer to docs/05.
+Flows are listed in roadmap order. A flow is done only when its tests pass on the device.
+
+## F01 - First launch and app lock (Phase 0/3)
+1. User opens the app. No financial data exists yet.
+2. App explains in one screen: local-only, no network, no account registration.
+3. App requests the supported lock method (biometric or device credential).
+4. On success the user reaches Resumen in its empty state.
+- Failure: no biometric enrolled -> offer device credential. No secure lock on the
+  device -> explain the risk and allow continuing only after explicit acknowledgement (CONFIRMED, D17).
+  Diagnostics then shows "Sin bloqueo seguro" and the warning repeats on each launch until a lock is set (PROPOSED).
+- Empty: Resumen shows "Sin movimientos" plus buttons "Agregar movimiento" and "Configurar captura".
+- Tests: UI-02, UI-03.
+
+## F02 - Capture setup and permissions (Phase 0)
+1. Ajustes > Captura shows each route (SMS, notifications) with its current state.
+2. User selects a route; the app explains what is read and what is never stored.
+3. App opens the system permission dialog or the notification-access settings screen.
+4. On return, the app re-reads the actual permission/listener state.
+- RECEIVE_SMS and READ_SMS are shown separately. Import is unavailable until
+  READ_SMS is granted. A disconnected listener shows the last known disconnect
+  time or says the time is unavailable, plus a rebind action. Xiaomi autostart and
+  battery settings have explicit links and guidance.
+- Success: route state "Activa, sin capturas probadas" until a real capture is observed.
+  Do not show "Funcionando" before a device observation (docs/03 diagnostics).
+- Denied: route state "Sin permiso"; a banner explains that manual entry still works.
+- Revoked later: banner on Resumen and Pendientes; no crash and no false success.
+- Restricted (installer allowlisting): explain the platform limit; no workaround.
+- Tests: CAP-01, CAP-02, CAP-03.
+
+## F03 - Source enrollment (Phase 0)
+1. Ajustes > Fuentes lists enrolled SMS sender codes and app packages (initially empty).
+2. User adds a source from an observed message or installed app list; never from a
+   shipped default list.
+3. App stores the source key and a user label.
+   The owner selects a bank template and format. An enrolled row can be edited in
+   place to correct its label/template; route and package/sender key stay fixed.
+   Nequi and Nu templates are offered only for notification packages, with CO format.
+   Screenshot-matching outgoing events appear in Pendientes for account and transfer
+   review; the app cannot infer the owned account from these two notifications.
+4. "Buscar remitentes en la bandeja SMS" reads addresses and counts, shows only
+   short/alphanumeric candidates and lets the owner enroll a sender before import.
+- Empty: "Ninguna fuente registrada. Los mensajes quedaran en Pendientes."
+- Unknown sender message: goes to Pendientes as UNKNOWN_SOURCE; totals unchanged.
+- Tests: CAP-05.
+
+## F04 - Account setup (Phase 2)
+1. Ajustes > Cuentas > Agregar.
+2. User enters label, type, optional last4, opening balance and date.
+3. App validates the amount with the strict normalizer and saves.
+- Error: invalid amount or date -> field error; nothing saved.
+- Duplicate last4 across accounts: allowed, with a warning that matching will go to Pending.
+- Tests: LED-01 (opening balance excluded from income/expense).
+
+## F05 - Manual entry (Phase 2/3)
+1. Movimientos > FAB "Agregar".
+2. User selects type (gasto, ingreso, transferencia, reembolso), account, amount,
+   date/time, category and optional note.
+3. User confirms; the record is CONFIRMED with no evidence message.
+- Loading: save button shows progress; double tap does not create two records.
+- Error: overflow, zero or invalid amount -> field error; nothing saved.
+- Success: returns to the list with the new row visible and totals updated.
+- Tests: UI-01, PAR-03, LED-02.
+
+## F06 - Review a Pending item (Phase 3)
+1. Pendientes lists candidates grouped by reason: unknown source, parse failure,
+   unresolved account, possible duplicate, income awaiting confirmation, possible
+   transfer, redacted content, imported history awaiting review.
+2. User opens an item: sanitized evidence (if stored), derived values and the reason.
+3. Actions: Confirmar, Editar y confirmar, Ignorar. Ignore asks for confirmation.
+   An unpaired transfer cannot use direct Confirmar. Editar y confirmar requires the
+   owner to classify it as a payment/income or select a distinct owned COP account
+   to create a manual counter-leg. Both transfer legs are saved atomically.
+4. After the action the item leaves the queue and the badge count updates.
+- Empty: "Nada pendiente."
+- Metadata-only item: shows source, time and reason only; the user may create a manual
+  entry from it. The original body is never shown because it was never stored.
+- Reprocessing after a parser update must not resurrect ignored items.
+- Tests: DED-01..05, REP-01, REP-02, UI-01.
+
+## F07 - Confirm an own transfer (Phase 5)
+The manual counter-leg path from F06 is implemented locally. Matching two captured
+legs and displaying proposals remain open.
+1. A proposed pair appears in Pendientes as "Posible transferencia propia".
+2. Detail shows both legs, accounts, amounts and time difference.
+3. Actions: Confirmar par, No es transferencia, Elegir otro movimiento.
+- Multiple candidates: never auto-select; the user picks one or rejects all.
+- Fee present: shown as a separate expense, not part of the pair.
+- Tests: TRF-01, TRF-02.
+
+## F08 - Monthly summary (Phase 3)
+1. Resumen shows the selected month: confirmed income, expense and net.
+2. A separate line shows Pending count and sum, labeled "no incluido".
+3. Tapping a category opens the filtered list.
+- Loading: skeleton; no zero totals while loading.
+- Overflow: controlled error state with a diagnostics code (LED-02).
+- Tests: UI-01, LED-01, LED-02.
+
+## F09 - Plaintext export (CSV) (Phase 4)
+1. Ajustes > Exportar > select range.
+2. App warns that the file is unencrypted and leaves app control.
+3. User picks a destination through the system picker (SAF).
+4. App writes the file and reports rows written.
+- Error: provider unavailable or write failure -> error with retry; no partial success claim.
+- Tests: SEC-05.
+
+## F10 - Encrypted backup (Phase 4)
+1. Ajustes > Respaldo > Crear respaldo.
+2. User enters and confirms the passphrase (length rule from docs/04).
+3. App creates a consistent snapshot, encrypts it and writes through SAF.
+4. App records the last successful backup time in diagnostics.
+- Loading: progress with no cancel after the write begins (PROPOSED).
+- Error: write or provider failure -> no "last backup" update.
+- Tests: BAK-01.
+
+## F11 - Restore (Phase 4)
+1. Ajustes > Respaldo > Restaurar. App requires authentication.
+2. User picks the file and enters the passphrase.
+3. App decrypts and validates fully, then shows a summary: counts, date range and
+   the warning that current data will be replaced.
+4. User confirms with the danger button; the app replaces the database atomically.
+5. App shows the result only after post-restore validation passes.
+- Wrong passphrase or tampered file: controlled error; live ledger unchanged.
+- Backup from a newer schema version: rejected with an explicit message.
+- Interruption: on next launch the app reports the rollback or recovery state.
+- After restore: historical reimport is off by default (docs/02).
+- Tests: BAK-02..05, MIG-01.
+
+## F12 - Capture diagnostics (Phase 3)
+1. Ajustes > Diagnostico shows the fields listed in docs/03 "Local diagnostics".
+2. Each field shows "never" or "not tested" instead of an empty or zero value.
+3. User can copy a diagnostics summary containing only approved codes and counts.
+- Tests: SEC-04, UI-03.
+
+## F14 - Import historical SMS (owner-requested addition)
+1. In Captura, grant READ_SMS and enroll the sender in Fuentes.
+2. Tap "Vista previa de SMS antiguos". The app counts enrolled inbox SMS in the
+   selected one-, three- or six-month window and shows count, range and cutoff.
+3. Confirm explicitly. Text is read in memory and processed through the live SMS
+   sanitizer/parser and fingerprint path. Valid `Transferiste`/`Pagaste` SMS with a
+   resolved account and no similar movement become confirmed expenses immediately,
+   with a note to assign a category. They appear in Movimientos, not Pendientes.
+4. Recognized `recibiste` SMS with amount appears as INCOME in Pendientes until the
+   owner confirms it, individually or in bulk. The international deposit notice
+   lacks an amount and remains a Pending evidence item; its manual form opens as
+   income. Possible duplicates and unresolved accounts stay Pending. Merchant,
+   sender name and support phone are not retained.
+- Empty: count 0, import action disabled.
+- Failure: permission, provider, stale preview or more than 1,000 eligible SMS shows
+  a code; no success claim. A partially processed provider failure can be retried
+  safely within the same installation, subject to native metadata matching.
+- Limits: no RCS, deleted SMS, Android notification history or guaranteed
+  cross-install fingerprint match.
+- Tests: HIST-01..04, DED-01/02, BAK-05.
+
+## F13 - Background timeout and relock (Phase 3)
+1. App goes to background. After five minutes, content is hidden.
+2. On return, authentication is required before any data is shown.
+3. Recents thumbnail shows no data (FLAG_SECURE).
+- Tests: UI-02.
+
+## Flow-to-roadmap summary
+| Phase | Flows |
+|---|---|
+| 0 | F01 (minimal), F02, F03 |
+| 2 | F04, F05 |
+| 3 | F01 (lock), F06, F08, F12, F13 |
+| 4 | F09, F10, F11 |
+| 5 | F07 |

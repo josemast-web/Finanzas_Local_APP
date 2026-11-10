@@ -1,0 +1,127 @@
+package app.finanzas.parser
+
+import java.time.Instant
+import java.time.ZoneId
+
+class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
+    override val bankId = "bancolombia"
+    override val version = 4
+
+    override fun canHandle(message: SanitizedMessage): Boolean =
+        message.bankId == bankId && message.body.startsWith("Bancolombia:", ignoreCase = true)
+
+    override fun parse(message: SanitizedMessage): ParseResult {
+        if (!canHandle(message)) return ParseResult.Failure(ParseFailure.UNSUPPORTED_BANK)
+        if (message.body == BancolombiaIncomeTemplate.INTERNATIONAL_SAFE) {
+            return ParseResult.Failure(ParseFailure.MISSING_AMOUNT)
+        }
+        BancolombiaIncomeTemplate.sanitized.matchEntire(message.body)?.let { return parseIncome(it, message) }
+        return if (BancolombiaPaymentTemplate.sanitized.matches(message.body)) {
+            if (message.source == CaptureSource.SMS) {
+                parsePayment(message.body)
+            } else {
+                ParseResult.Failure(ParseFailure.UNSUPPORTED_BANK)
+            }
+        } else {
+            parseTransfer(message.body)
+        }
+    }
+
+    private fun parseTransfer(body: String): ParseResult {
+        val match = TransferTemplate.sanitizedPattern.matchEntire(body)
+            ?: return ParseResult.Failure(ParseFailure.UNMATCHED_PATTERN)
+        val src = match.groups["src"]?.value
+            ?: return ParseResult.Failure(ParseFailure.UNMATCHED_PATTERN)
+        val dst = match.groups["dst"]?.value
+            ?: return ParseResult.Failure(ParseFailure.UNMATCHED_PATTERN)
+        if (!TransferTemplate.safeIdentifier.matches(src) || !TransferTemplate.safeIdentifier.matches(dst)) {
+            return ParseResult.Failure(ParseFailure.UNSAFE_IDENTIFIER)
+        }
+        val amount = match.groups["amount"]?.value?.let {
+            AmountNormalizer.toMinorUnits(it, amountFormat)
+        } ?: return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        if (amount <= 0) return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        val date = match.groups["date"]?.value
+            ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        val time = match.groups["time"]?.value
+            ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        val occurredAt = DateNormalizer.parse(date, time)
+            ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        return ParseResult.Success(
+            ParsedTransaction(
+                bank = "Bancolombia",
+                // Owner rule: every outgoing Bancolombia transfer is an expense.
+                type = TxType.EXPENSE,
+                amountMinor = amount,
+                sourceAccountLast4 = src.takeLast(4),
+                counterpartyLast4 = dst.takeLast(4),
+                counterpartyKind = CounterpartyKind.UNKNOWN,
+                occurredAt = occurredAt,
+                parserVersion = version,
+                deterministic = true
+            )
+        )
+    }
+
+    private fun parsePayment(body: String): ParseResult {
+        val match = BancolombiaPaymentTemplate.sanitized.matchEntire(body)
+            ?: return ParseResult.Failure(ParseFailure.UNMATCHED_PATTERN)
+        val rawAmount = match.groups["amount"]?.value
+            ?: return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        val amount = AmountNormalizer.toMinorUnits(rawAmount, amountFormat)
+            ?: return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        if (amount <= 0) return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        val src = match.groups["src"]?.value
+            ?: return ParseResult.Failure(ParseFailure.UNSAFE_IDENTIFIER)
+        val date = match.groups["date"]?.value
+            ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        val time = match.groups["time"]?.value
+            ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        val occurredAt = DateNormalizer.parse(date, time)
+            ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        return ParseResult.Success(
+            ParsedTransaction(
+                bank = "Bancolombia",
+                type = TxType.EXPENSE,
+                amountMinor = amount,
+                sourceAccountLast4 = src,
+                counterpartyLast4 = null,
+                counterpartyKind = CounterpartyKind.MERCHANT,
+                occurredAt = occurredAt,
+                parserVersion = version,
+                deterministic = true
+            )
+        )
+    }
+
+    /** "Recibiste": income to the named own account; bank time when present, else SMS time. */
+    private fun parseIncome(match: MatchResult, message: SanitizedMessage): ParseResult {
+        val raw = match.groups["amount"]?.value ?: return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        val amount = AmountNormalizer.toMinorUnits(raw, amountFormat)
+            ?: return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        if (amount <= 0) return ParseResult.Failure(ParseFailure.INVALID_AMOUNT)
+        val date = match.groups["date"]?.value
+        val time = match.groups["time"]?.value
+        val bankTime = if (date != null && time != null) {
+            DateNormalizer.parse(date, time) ?: return ParseResult.Failure(ParseFailure.INVALID_DATE)
+        } else {
+            null
+        }
+        val occurredAt = bankTime ?: Instant.ofEpochMilli(message.sourceTimestampMillis)
+            .atZone(ZoneId.of("America/Bogota")).toLocalDateTime()
+        return ParseResult.Success(
+            ParsedTransaction(
+                bank = "Bancolombia",
+                type = TxType.INCOME,
+                amountMinor = amount,
+                sourceAccountLast4 = match.groups["acct"]?.value,
+                counterpartyLast4 = null,
+                counterpartyKind = CounterpartyKind.UNKNOWN,
+                occurredAt = occurredAt,
+                parserVersion = version,
+                timeFromSource = bankTime == null,
+                requiresReview = true
+            )
+        )
+    }
+}

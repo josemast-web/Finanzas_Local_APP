@@ -1,0 +1,215 @@
+# Change log
+## 1.8 - 2026-11-09 (first-import booking and bulk corrections)
+
+- Parser module 1.3.0 / Bancolombia parser v4 identifies the extended payment
+  structure and revised income confirmation policy in diagnostics and parse attempts.
+- Valid enrolled Bancolombia `Transferiste` and `Pagaste` SMS, including the
+  no-prefix payment form, become confirmed expenses on the first history import
+  when the owned account resolves and no similar movement exists. They carry a
+  "Falta asignar categoría" note until categorized. No schema migration is needed.
+- Recognized `recibiste` SMS with amount remains a Pending income for owner
+  confirmation. The amount-free international deposit notice remains a Pending
+  evidence item whose manual form starts as income.
+- Bulk confirmation runs in one Room transaction, counts only Pending rows that
+  actually changed, and reports confirmation separately from bulk categorization.
+  Bulk category assignment clears the generated reminder when a category is set.
+- Added parser and Room regression cases with synthetic identifiers and amounts.
+  Final checks passed: 90 parser tests, 44 app unit tests, ktlint, detekt, Android
+  Lint, APK build/network-permission gate, and seven Room tests on the emulator
+  and owner phone. Real inbox import and touch UI were not exercised.
+- The updated main debug APK was installed over the owner app with `adb install -r`
+  and launched; no app-data clear or database inspection was performed.
+
+## 1.7 - 2026-11-09 (owner SMS rules and bulk actions)
+
+- Owner rules for Bancolombia SMS (parser 1.2.0, Bancolombia parser v3):
+  `Transferiste` (with or without the `Bancolombia:` prefix) and `Pagaste` are always
+  EXPENSE; any Bancolombia SMS saying `recibiste` with an amount and `tu cuenta/tu producto
+  *1234` is INCOME (bank date/time when present, else SMS time). These templates are
+  deterministic: when the account resolves and no similar movement exists they are booked
+  as CONFIRMED, also when imported from the inbox. Names, keys and phones are never stored.
+- The international-transfer notice (no amount) is stored as a fixed sentence and appears
+  in Pendientes as "Ingreso sin monto"; "Crear movimiento manual" opens the form as income
+  with the SMS date, and saving closes that pending item (decision CONFIRM on the evidence).
+- Every other SMS still goes to Pendientes. Untouched Pending captures created under older
+  rules are re-read from stored sanitized evidence (`PendingReclassifier`) on app resume and
+  after an import; owner-edited items are never changed.
+- Multi-select in Pendientes and Movimientos: long-press to select, "Todos", same category
+  for all (transfer legs and kind mismatches are skipped), and bulk confirm in Pendientes.
+  Each change is recorded as an owner edit/decision.
+- New `tools/verify_and_install.bat`: full local gate, then `adb install --no-streaming -r`.
+
+## 1.6 - 2026-11-09 (capture formats and history import)
+
+- Covered the owner-phone formats: Bancolombia SMS `Transferiste` (sender 85540) and
+  `Pagaste` (sender 85784), Nequi "Envio de plata exitoso" and Nu "Enviaste"
+  notifications. The notification listener passes title+body candidates to the pipeline.
+- Sanitizers now tolerate CRLF, repeated spaces, a missing Nequi title line, any Nu
+  destination bank ("cuenta/llave/bolsillo de ..."), `$ 1.000` spacing, merchant
+  symbols (`# * : + _`) and an optional or accented SMS support footer. Only amount,
+  last4, date and time are stored; recipient, merchant and phone stay in memory.
+- SMS history import: fixed 6-month window (America/Bogota); per-account opening
+  date applied after account resolution (new outcome BEFORE_OPENING, counted in the
+  result); the global latest-opening-date cutoff was removed; limit raised to 3,000;
+  new SMS after the preview no longer invalidate it.
+- Nequi/Nu movements carry no account digits and now resolve to the single owned,
+  non-archived account of that bank (new `AccountDao.findOwnedByBank`; no schema change).
+- History errors (`NO_SMS_SOURCES`, `READ_SMS_DENIED`, `TOO_MANY_SMS`, `PREVIEW_STALE`)
+  show guidance text instead of a raw code.
+- Removed the historical `reference/` folder and `tools/check_reference.py` (cases already
+  live in `:parser`), build outputs, Gradle/Kotlin caches, `__pycache__` and old tool logs.
+- Inbox reading ideas adapted (rewritten, no code copied) from PennyWise AI (AGPL-3.0):
+  silent catch-up on resume after a first import (window: min(last scan, now - 3 days),
+  never beyond 6 months, throttled to 15 min, app scope); upgrade of known metadata-only
+  or failed evidence in place when the current parser reads it (no movement or decision
+  attached); provider COUNT/MIN/MAX preview and sender filter pushed into the query, with a
+  date-only fallback; 1/3/6-month period chips; on-demand masked list of unrecognized
+  bank SMS (max 30, not stored); manual import runs in the app scope so leaving the screen
+  does not stop it. WorkManager was not added (exported-component audit pending).
+- New: `SmsInbox`, `UnrecognizedSms`, `EvidenceDao.evidenceCount/rawDecisionCount`,
+  `DiagnosticsRepository.lastHistoryScanMs/recordHistoryScan`; acceptance HIST-05..08.
+- Verified: 18 sanitizer/parser tests (including new tolerance cases) and the eight
+  screenshot messages run through the real parser code; 2 new UnrecognizedSmsFilter tests. NOT run: full Gradle gate
+  (`tools/phase0_checks.ps1`), Lint and `tools/run_device_tests.ps1`.
+
+## 1.5 - 2026-11-09 (first owner-phone verification)
+
+- Added four in-memory Android Room tests for manual transfer pairing, rejecting
+  an unpaired captured transfer, atomic restore rollback/replacement, and capture
+  deduplication with distinct same-amount events. Test HMAC keys use a separate
+  alias prefix; the production default is unchanged.
+- Added `tools/run_device_tests.ps1` to run them through non-streaming ADB installs;
+  this phone rejects the Gradle runner's `-g` install path.
+- Removed Compose PreviewActivity from the debug APK and the unneeded profile
+  installer receiver from merged manifests. Only the launcher and protected SMS
+  receiver remain exported in the inspected debug APK.
+- On model 2311DRK48G / Android 16, the tests passed (4/4). Synthetic UI entry
+  produced income COP 2,000, expense COP 1,500, own transfer COP 500, net COP 500
+  and estimated account balances COP 0 / COP 500.
+- Local gate passed: 73 parser and 39 app JVM tests, ktlint, detekt, Android Lint
+  (10 warnings), debug build and no-network APK check. Final debug APK SHA-256 is
+  `447617721B04BDA3D6F751C159720C98FA17AE43580FC3C8ED1E7930DB30F0D3`.
+- Release Lint/build passed as an unsigned artifact; its APK also passed the
+  no-network and exported-component inspections. `apksigner` correctly rejected
+  it as unsigned, so signing and update acceptance remain open.
+- Recorded the partial phone trial and remaining manual capture, UI, SAF restore
+  and release gates in docs/10, docs/14, docs/15 and `docs/device_trial_results.txt`.
+  No Room schema, backup format or production financial data behavior changed.
+
+## 1.4 - 2026-11-04 (transfer classification and documentation)
+
+- A captured unpaired transfer now needs classification. Direct confirmation is
+  rejected; selecting another owned COP account in Editar y confirmar creates a
+  confirmed manual counter-leg and transfer group in one Room transaction.
+- The form labels the counter-account by direction. Pair-policy JVM tests cover
+  distinct accounts, direction and missing counterpart (TRF-01/02).
+- Transfer amounts now display without a plus/minus sign, matching docs/11; the
+  transfer icon and type label carry their meaning.
+- Capture identity and all Room-backed movement/account/category writes now share
+  the restore mutex, preventing those writes from racing a logical replacement.
+- Refreshed the current-state README and build/validation reports, corrected stale
+  status lines in data/security/backup/UX documents, and removed the obsolete phase
+  summary and package checksum list. No Room schema or backup-format version changed.
+- Local results: 73 parser and 39 app JVM tests passed; ktlint, detekt, Android Lint
+  and debug build passed; APK network-permission gate passed. An API 37 emulator
+  smoke trial covered manual transfers and a post-lock-change manual write. Owner
+  phone, automated Room and restore-concurrency tests remain open (docs/10).
+
+## 1.3 - 2026-10-29 (off-device build-out of Phases 1-4)
+Owner request: advance everything that does not need the phone. Phase gates that need the
+phone remain open; see docs/15 for the status matrix and decisions R1-R8.
+
+### Added
+- Phase 1: reference parser, sanitizer, HMAC identity and backup crypto moved into `:parser`;
+  all reference cases ported to JUnit 5 (data-driven fixtures from `fixtures/`); `ManualAmount`.
+- Phase 2: Room schema v1 (exported to `app/schemas`), capture pipeline with Android Keystore
+  fingerprint key epochs and a restore lock, ledger repository (manual entry, own-transfer
+  pairs, edits as overrides, decisions and tombstones), accounts and categories.
+- Phase 3: bottom navigation, Resumen, Movimientos (search, detail, edit), Pendientes review,
+  account and category screens, app lock (biometric or device credential, 5-minute relock,
+  D17 warning), diagnostics pipeline counters and copyable summary.
+- Phase 4: encrypted logical backup, validated preview-and-replace restore, CSV export with
+  formula neutralization; last backup/restore times in diagnostics.
+- Source enrollment now records bank template and explicit amount format.
+- Tests: domain, backup codec/validator, CSV, lock timing, route codec (JVM).
+- Tools: `run_tasks.bat`/`run_tasks.ps1`; `verify_apk.py` accepts aapt2 declared-permission lines
+  (`permission: <name>`), with two new tests.
+### Changed
+- Gradle daemon JDK pinned to 21 (foojay resolver); detekt 1.23.8 cannot run on JDK 25.
+- detekt config (docs/15 R8) and `:parser` detekt baseline for imported reference style.
+- Manifest declares telephony as optional (devices without SMS keep manual entry).
+### Explicit limits
+No device or emulator test has run. Room DAO behavior, capture callbacks, biometrics, SAF
+providers and restore interruption are NOT RUN. Hilt and WorkManager are not used (R1, R2).
+
+## 1.2 - 2026-10-29 (Phase 0 source)
+### Added
+- Gradle project: `:app` (Compose, package app.finanzas, minSdk 26, compileSdk 37, targetSdk 36)
+  and pure-JVM `:parser`; pinned catalog `gradle/libs.versions.toml` (AGP 9.4.0, Gradle 9.6.1,
+  Kotlin 2.4.21, Compose BOM 2026.09.00); wrapper properties.
+- Quality tools (D18): ktlint-gradle 14.2.0, detekt 1.23.8 (`config/detekt/detekt.yml`), Android Lint.
+- Manifest and backup XML from reference/android; INTERNET and ACCESS_NETWORK_STATE removed.
+- Theme tokens from docs/11 (fixed scheme, system dark mode, spacing, shapes).
+- F01 minimal, F02 capture setup, F03 source enrollment with privacy-limited discovery mode,
+  Phase 0 capture diagnostics; SMS receiver reads sender/time only; notification listener
+  records package/time/content presence only; FLAG_SECURE on.
+- JVM unit tests: SourceRulesTest, RouteStatesTest, BogotaTimeTest, ParserInfoTest.
+- `tools/phase0_checks.ps1`; docs/14 (environment check, matrix, procedure, device trial).
+### Changed
+- docs/07 quality block, docs/10 Phase 0 results, CLAUDE.md status and commands, README map,
+  .gitignore (keep the Gradle wrapper jar).
+### Explicit limits
+Nothing was built or run on Android. Wrapper scripts/jar must be generated locally. KSP, Room,
+Hilt, WorkManager, biometric and serialization are not pinned yet (Phase 2).
+
+## 1.1 - 2026-10-28
+Documentation-only revision. Structure adapted from "The Vibe Coding Blueprint"
+(U5 in docs/09); no reference code, fixture or test was changed.
+
+### Added
+- docs/11_DESIGN_SYSTEM.md: color tokens with computed contrast, type roles, money
+  and date display, states, navigation, privacy and accessibility rules.
+- docs/12_UX_FLOWS.md: thirteen flows with loading/empty/success/failure behavior,
+  mapped to test IDs and roadmap phases.
+- docs/13_FAILURE_SCENARIOS.md: 21 local failure cases with expected behavior.
+- AGENTS.md: pointer to CLAUDE.md for other coding tools.
+- CLAUDE.md: planning and validation checklists, conflict handling, completion
+  criteria, proposed quality tools (ktlint, detekt, Android Lint), error-handling rule.
+- docs/01: decisions D13-D14 and success metrics M1-M6.
+- docs/05: tests UI-03, UI-04 and KEY-01.
+- docs/07: quality-check command block. docs/08: UI-flow, defect-fix and
+  pre-release review prompts. docs/06: Phase 3 exit gate references UI-03/UI-04.
+
+### Confirmed by the owner (2026-10-28)
+D13 fixed color scheme, D14 Spanish UI, D15 minor digits only when nonzero,
+D16 theme follows system, D17 continue without secure lock after warning,
+D18 ktlint/detekt/Android Lint.
+
+### Explicit limits
+All other new content is a PROPOSED specification. No UI exists and nothing new was tested.
+Reference test results in docs/10 are unchanged and still describe revision 1.0 code.
+
+## 1.0 - 2026-10-27
+
+### Corrected
+Sanitized evidence replaces unredacted raw persistence. Source trust, parser result
+and ledger confirmation are separate. Removed phone-identity guesses from digit
+shape. Split exact capture deduplication from operation reconciliation. Own-transfer
+matches require confirmation in the MVP. Fixed strict amount/date behavior and
+provided the previously missing complete normalization utility. Corrected exported
+components, backup exclusions and release logging. Replaced the unversioned backup
+example with a bounded authenticated envelope and a separate full-restore contract.
+Moved capture feasibility first and recovery before optional budgets/charts.
+
+### Added
+Complete Kotlin/JVM reference files and data-driven sanitized fixtures; local test
+runner; Android integration XML/logging templates; fail-closed APK permission check;
+scope decisions; entity/state/accounting contract; privacy/retention policy; recovery
+procedure; acceptance matrix; roadmap; local build/signing guide; English phase
+prompts; source/change traceability; actual validation report and package hashes.
+
+### Explicit limits
+No Android app, APK, Gradle project, validated bank allowlist, full bank parser,
+Room migration, UI, complete restore implementation or phone test is supplied.
+The references are not a security certification. The original Word document keeps
+its Spanish organization; new technical guides and code use English.

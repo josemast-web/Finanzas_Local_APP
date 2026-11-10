@@ -1,0 +1,86 @@
+# Acceptance tests and release gate
+Status labels: SPECIFIED, JVM_TESTED, ANDROID_TESTED, DEVICE_TESTED. Never replace a
+missing test with a claim that a feature is complete. Actual results are in document 10.
+
+| ID | Test | Pass condition |
+|---|---|---|
+| CAP-01 | Install through intended route. | Permissions and listener state are visible; supported capture works. |
+| CAP-02 | Deny/revoke permissions. | No crash or false success; manual entry remains usable. |
+| CAP-03 | Reboot/lock/force stop/relaunch. | Document capture gaps and recovery behavior on the actual device. |
+| CAP-04 | Notification update/group/redaction. | No duplicate confirmed operation; hidden content is not invented. |
+| CAP-06 | Big text, inbox lines, messaging text, subtext and title. | Visible content reaches the sanitizer; title-only/hidden text is never guessed as a payment. |
+| CAP-07 | Screenshot-derived Nequi/Nu outgoing notifications. | Title and body produce Pending transfer proposals with exact CO amounts, SOURCE_FALLBACK time and no Nu recipient text stored. |
+| CAP-08 | Screenshot-derived Bancolombia `Pagaste` SMS. | Enrolled US-format source with resolved account yields one confirmed expense with seconds preserved and a category reminder; re-delivery is idempotent. |
+| CAP-05 | Unknown sender / body bank prefix. | Pending only; confirmed totals unchanged. |
+| SAN-01 | Supported full identifiers. | Stored evidence contains only suffixes; parser still works. |
+| SAN-02 | OTP, unknown body, mixed content. | No secret-bearing body persisted; reason is explicit. |
+| SAN-03 | Names/emails/URLs/reference numbers. | Do not assume phone masking sanitizes them; fail closed unless covered. |
+| SAN-04 | Sanitize twice. | Same sanitized output. |
+| SAN-05 | Bancolombia payment merchant/footer and transfer destination. | Merchant, support phone and full destination are absent from stored evidence; unsupported/mixed text is metadata-only. |
+| PAR-01 | US and CO explicit formats. | Exact expected Long value; no locale dependency. |
+| PAR-02 | Missing currency/ambiguous grouping. | Failure, not a guessed amount. |
+| PAR-03 | Extra decimals/overflow/negative/zero payment. | Failure; no truncation or wraparound. |
+| PAR-04 | Invalid date/leap day/time. | Failure; no silent source-time substitution. |
+| PAR-05 | Phone-like destination. | UNKNOWN unless evidence independently establishes its type. |
+| PAR-06 | Unsupported bank/template. | Failure/Pending; no claimed coverage. |
+| PAR-07 | Nequi/Nu screenshot structures. | Exact CO minor units; missing body, other actions, wrong format and recipient digits do not parse or persist free text. |
+| PAR-08 | Bancolombia `Pagaste` with bank-text seconds. | Exact US minor units; invalid seconds/format fail; product suffix is four digits; source timestamp does not replace invalid bank time. |
+| DED-01 | Same SMS imported repeatedly. | Same evidence and transaction IDs, counts and totals. |
+| DED-02 | Broadcast plus inbox row for one SMS. | Alias reconciliation or review; no automatic double count. |
+| DED-03 | Same transaction by two channels. | Preserve both evidences; confirm one operation. |
+| DED-04 | Two equal purchases in one minute. | Both remain unless proven duplicate. |
+| DED-05 | Two concurrent ingestion workers. | Unique constraints prevent race duplicates. |
+| HIST-01 | Scan SMS inbox senders. | Only short/alphanumeric candidates and counts appear; no personal-length number or body is retained. |
+| HIST-02 | Preview historical import. | Count, date range and selected time-window cutoff appear before confirmation; over-limit and permission errors are explicit. |
+| HIST-03 | Import and reimport inbox SMS. | Valid `Transferiste`/`Pagaste` expenses are confirmed on first import; recognized income stays Pending; repeated import and live-plus-import share an alias when PDU metadata matches. |
+| HIST-04 | Import after restore/new installation. | A different fingerprint key cannot silently confirm a duplicate; owner reviews candidates. |
+| HIST-05 | Choose 1, 3 or 6 months and preview. | Cutoff never exceeds 6 months; count comes from the provider without reading bodies; imported rows before the resolved account's opening date are counted as "Antes del saldo inicial". |
+| HIST-06 | Force-stop the app, receive a bank SMS, reopen the app. | After a first explicit import, the silent catch-up (last scan or 3 days, whichever is earlier) records it once; reopening again adds nothing. |
+| HIST-07 | Reimport an SMS stored earlier as metadata-only after a parser update. | Same raw_message is upgraded and one movement appears under current booking rules; an SMS with a movement or an owner decision stays a duplicate. |
+| SMS-R1 | Bancolombia `Transferiste` / `Pagaste` SMS, account resolved. | Confirmed EXPENSE (live and imported), absent from Pendientes, with "Falta asignar categoría" note; assigning a category removes the generated note. |
+| SMS-R2 | Bancolombia SMS with `recibiste`, amount and `tu cuenta *1234`. | Pending INCOME with INCOME_REVIEW until single or bulk confirmation; sender name and key not stored. |
+| SMS-R3 | Bancolombia international-transfer notice. | Pending "Ingreso sin monto"; completing it creates an income and closes the item. |
+| BULK-01 | Long-press rows in Pendientes/Movimientos, assign a category. | Matching movements change; transfers and kind mismatches are reported as unchanged. |
+| BULK-02 | Select several Pending incomes and confirm. | Eligible movements enter Movimientos together, ineligible rows remain Pending, and the reported count is exact. Repeating the action changes nothing. |
+| HIST-08 | Show unrecognized bank SMS. | Up to 30 masked items (identifiers 5+ digits, links, emails hidden; security-code SMS skipped); nothing is stored or logged. |
+| REP-01 | Reprocess corrected/ignored/deleted record. | User decisions survive. |
+| REP-02 | Reprocess with parser upgrade. | Proposals/version audit retained; repeat is idempotent. |
+| TRF-01 | Equal amount between two owned accounts. | Explicit manual counter-leg or proposed captured pair; confirmation excludes principal from summaries. |
+| TRF-02 | Multiple candidates / missing leg / fee. | No unsafe auto-pair or direct confirmation of an unpaired transfer; fee stays separate. |
+| LED-01 | Refund/rejection/card payment/cash withdrawal. | Defined accounting policy; no double counting. |
+| LED-02 | Summary overflow. | Controlled error; no wrapped or rounded total. |
+| UI-01 | Manual entry/edit/search/Pending. | Full offline path is usable and preserves edits. |
+| UI-02 | App lock and background timeout. | Data is hidden until supported authentication succeeds. |
+| UI-03 | Loading, empty, error, redacted and permission-missing states (docs/11, docs/12). | Every screen shows the defined state; no fake zeros or invented content. |
+| UI-04 | Accessibility: TalkBack, 200% font scale, color-independent meaning. | Amounts readable and announced with type; no clipping; sign/icon accompanies color. |
+| KEY-01 | Fingerprint key unavailable or invalidated (docs/13 FS-09). | New key epoch; old key never reused; fallback-identity events go to review. |
+| BAK-01 | Crypto correct/wrong password/tamper/truncate. | Authenticated round trip or controlled failure. |
+| BAK-02 | Restore complete logical backup. | All IDs, decisions, links and totals retained. |
+| BAK-03 | Invalid JSON/schema/FKs/IDs/amounts. | Live ledger unchanged. |
+| BAK-04 | Crash/disk-full/provider error during restore. | Safe rollback or documented atomic recovery. |
+| BAK-05 | New-phone restore/history reimport. | Old key epoch is not misused; preview prevents silent duplication. |
+| MIG-01 | Install update over previous signed version. | Migration preserves all data; no destructive fallback. |
+| SEC-01 | Final release APK permission inspection. | No INTERNET or ACCESS_NETWORK_STATE; inspector errors fail. |
+| SEC-02 | Merged exported-component review. | Only justified entries; system permissions configured. |
+| SEC-03 | Cloud/D2D backup behavior. | Financial data excluded on tested platform; limitations documented. |
+| SEC-04 | Release logs and worker/saved-state payloads. | No bodies, amounts, full identifiers or secret-bearing exceptions. |
+| SEC-05 | CSV text starting = + - @ or control prefixes. | Text is neutralized; plaintext warning and destination review. |
+| REL-01 | Release signing and identity. | Certificate/package/version checked; update installs without data loss. |
+| REL-02 | Lost-phone recovery rehearsal. | Encrypted backup restores using owner-held credentials. |
+
+## Corpus plan
+Target 30-50 reviewed anonymized real cases for the first bank before claiming useful
+coverage. Include successes, failed attempts, refunds, repeated amounts, format
+variants and unsupported/security content. This is a planning target, not evidence
+that the current package covers those bank operations. Synthetic negative cases
+must stay labeled synthetic.
+
+## Device result template
+Date / tester / phone / Android build / SDK target / install route / APK SHA-256 /
+signing certificate / test IDs / observed result / known gaps / evidence location.
+Use no full SMS bodies or secrets in the report.
+
+## Release decision
+Block real-data reliance until manual entry, one capture path, idempotency, user
+correction preservation, migration and full restore pass. Budget/chart availability
+does not compensate for a failed integrity or recovery gate.

@@ -1,0 +1,67 @@
+package app.finanzas.backup
+
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** Versioned logical JSON codec. Strict: unknown enum values, wrong types or missing fields fail. */
+object BackupCodec {
+    fun encode(s: BackupSnapshot): ByteArray = JsonObject(
+        mapOf(
+            "schemaVersion" to JsonPrimitive(s.schemaVersion),
+            "createdAtMs" to JsonPrimitive(s.createdAtMs),
+            "appVersion" to JsonPrimitive(s.appVersion),
+            "zoneId" to JsonPrimitive(s.zoneId),
+            "currency" to JsonPrimitive(s.currency),
+            "accounts" to JsonArray(s.accounts.map(EntityJson::account)),
+            "categories" to JsonArray(s.categories.map(EntityJson::category)),
+            "rawMessages" to JsonArray(s.rawMessages.map(EntityJson::raw)),
+            "aliases" to JsonArray(s.aliases.map(EntityJson::alias)),
+            "parseAttempts" to JsonArray(s.parseAttempts.map(EntityJson::attempt)),
+            "transactions" to JsonArray(s.transactions.map(EntityJson::transaction)),
+            "evidence" to JsonArray(s.evidence.map(EntityJson::evidence)),
+            "overrides" to JsonArray(s.overrides.map(EntityJson::override)),
+            "decisions" to JsonArray(s.decisions.map(EntityJson::decision)),
+            "transferGroups" to JsonArray(s.transferGroups.map(EntityJson::group)),
+            "keyEpochs" to JsonArray(s.keyEpochs.map(EntityJson::epoch))
+        )
+    ).toString().toByteArray(Charsets.UTF_8)
+
+    fun decode(bytes: ByteArray): DecodeResult {
+        val root = try {
+            Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)) as? JsonObject
+        } catch (e: SerializationException) {
+            null
+        } ?: return DecodeResult.Failed(BackupError.MALFORMED_JSON, "ROOT")
+        return try {
+            val version = root.int("schemaVersion")
+            if (version != BackupSnapshot.SCHEMA_VERSION) {
+                return DecodeResult.Failed(BackupError.UNSUPPORTED_SCHEMA, "SCHEMA:$version")
+            }
+            DecodeResult.Ok(snapshot(root))
+        } catch (e: BackupFormatException) {
+            DecodeResult.Failed(BackupError.MALFORMED_JSON, e.detail)
+        }
+    }
+
+    private fun snapshot(root: JsonObject) = BackupSnapshot(
+        schemaVersion = root.int("schemaVersion"),
+        createdAtMs = root.long("createdAtMs"),
+        appVersion = root.str("appVersion"),
+        zoneId = root.str("zoneId"),
+        currency = root.str("currency"),
+        accounts = root.list("accounts", EntityJson::toAccount),
+        categories = root.list("categories", EntityJson::toCategory),
+        rawMessages = root.list("rawMessages", EntityJson::toRaw),
+        aliases = root.list("aliases", EntityJson::toAlias),
+        parseAttempts = root.list("parseAttempts", EntityJson::toAttempt),
+        transactions = root.list("transactions", EntityJson::toTransaction),
+        evidence = root.list("evidence", EntityJson::toEvidence),
+        overrides = root.list("overrides", EntityJson::toOverride),
+        decisions = root.list("decisions", EntityJson::toDecision),
+        transferGroups = root.list("transferGroups", EntityJson::toGroup),
+        keyEpochs = root.list("keyEpochs", EntityJson::toEpoch)
+    )
+}

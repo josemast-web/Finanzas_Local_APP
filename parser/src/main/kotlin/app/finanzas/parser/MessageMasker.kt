@@ -1,0 +1,77 @@
+package app.finanzas.parser
+
+sealed interface SanitizationResult {
+    data class Sanitized(val body: String, val sanitizerVersion: Int = 1) : SanitizationResult
+    data class Dropped(val reasonCode: String) : SanitizationResult
+    data class MetadataOnly(val reasonCode: String) : SanitizationResult
+}
+
+internal object TransferTemplate {
+    // A known template, not a general bank-message filter.
+    private const val core =
+        """^(?:Bancolombia:[ \t]+)?Transferiste[ \t]+(?<amount>(?:\$|COP)[ \t]*[0-9.,]+)""" +
+            """[ \t]+desde tu cuenta[ \t]+\*(?<src>[0-9X]{4,34})""" +
+            """[ \t]+a la cuenta[ \t]+\*(?<dst>[0-9X]{4,34})""" +
+            """[ \t]+el[ \t]+(?<date>[0-9]{2}/[0-9]{2}/(?:[0-9]{4}|[0-9]{2}))""" +
+            """[ \t]+a las[ \t]+(?<time>[0-9]{1,2}:[0-9]{2})"""
+    val sanitizedPattern = Regex(core + "$", RegexOption.IGNORE_CASE)
+    val pattern = Regex(
+        core + """\.?""" +
+            """(?:[ \t]+\u00bf?Dudas\?[ \t]+Ll[a\u00e1]manos al[ \t]+[0-9 +()-]{5,25}\.""" +
+            """[ \t]+Estamos cerca\.)?$""",
+        RegexOption.IGNORE_CASE
+    )
+    val safeIdentifier = Regex("""^(?:[0-9]{4}|X{1,30}[0-9]{4})$""")
+    val sourceIdentifier = Regex("""^(?:[0-9]{4,34}|X{1,30}[0-9]{4})$""")
+}
+
+object MessageMasker {
+    private val knownOtp = Regex(
+        """^Bancolombia:[ \t]+Tu[ \t]+(?:c[o\u00f3]digo de seguridad|clave din[a\u00e1]mica|OTP)""" +
+            """[ \t]+(?:es[ \t]+)?[0-9]{4,8}\.?(?:[ \t]+No lo compartas\.)?$""",
+        RegexOption.IGNORE_CASE
+    )
+
+    fun sanitize(body: String): SanitizationResult {
+        if (body.length > 16_000) return SanitizationResult.MetadataOnly("INPUT_TOO_LARGE")
+        val input = body.trim().replace(Regex("""\s+"""), " ")
+        if (knownOtp.matches(input)) return SanitizationResult.Dropped("SECURITY_ONLY")
+        BancolombiaIncomeTemplate.sanitize(input)?.let { return it }
+        payment(input)?.let { return it }
+        val match = TransferTemplate.pattern.matchEntire(input)
+            ?: return SanitizationResult.MetadataOnly("UNSUPPORTED_SANITIZER")
+        val src = match.groups["src"]?.value
+            ?: return SanitizationResult.MetadataOnly("MISSING_FIELD")
+        val dst = match.groups["dst"]?.value
+            ?: return SanitizationResult.MetadataOnly("MISSING_FIELD")
+        if (!TransferTemplate.sourceIdentifier.matches(src) ||
+            !TransferTemplate.sourceIdentifier.matches(dst)
+        ) {
+            return SanitizationResult.MetadataOnly("INVALID_IDENTIFIER")
+        }
+        val amount = match.groups["amount"]?.value
+            ?: return SanitizationResult.MetadataOnly("MISSING_FIELD")
+        val date = match.groups["date"]?.value
+            ?: return SanitizationResult.MetadataOnly("MISSING_FIELD")
+        val time = match.groups["time"]?.value
+            ?: return SanitizationResult.MetadataOnly("MISSING_FIELD")
+        val safe = "Bancolombia: Transferiste $amount desde tu cuenta *${mask(src)} " +
+            "a la cuenta *${mask(dst)} el $date a las $time"
+        return SanitizationResult.Sanitized(safe)
+    }
+
+    private fun mask(value: String): String = "X".repeat(value.length - 4) + value.takeLast(4)
+
+    private fun payment(input: String): SanitizationResult.Sanitized? {
+        val match = BancolombiaPaymentTemplate.raw.matchEntire(input)
+            ?: BancolombiaPaymentTemplate.sanitized.matchEntire(input)
+            ?: return null
+        val amount = match.groups["amount"]?.value.orEmpty()
+        val src = match.groups["src"]?.value.orEmpty()
+        val date = match.groups["date"]?.value.orEmpty()
+        val time = match.groups["time"]?.value.orEmpty()
+        return SanitizationResult.Sanitized(
+            "Bancolombia: Pagaste $amount desde tu producto *$src el $date $time"
+        )
+    }
+}

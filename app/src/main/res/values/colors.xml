@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Window and launcher colors only. Compose reads colors from ui/theme (docs/11). -->
+<resources>
+    <color name="window_background">#F7F7F9</color>
+    <color name="launcher_background">#345D8A</color>
+    <color name="launcher_foreground">#FFFFFF</color>
+</resources>

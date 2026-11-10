@@ -1,0 +1,439 @@
+[
+  {
+    "id": "source-transfer-out-us-v2",
+    "provenance": "source-derived-anonymized",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "source-transfer-out-co-v2",
+    "provenance": "source-derived-anonymized",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "CO",
+    "body": "Bancolombia: Transferiste $1.250.000,00 desde tu cuenta *1234 a la cuenta *XXXXXXX8901 el 01/11/26 a las 8:05",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 125000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "8901",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-01T08:05"
+    }
+  },
+  {
+    "id": "integer-us",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5000 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "one-decimal-us",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.5 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 500050,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "cop-marker-co",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "CO",
+    "body": "Bancolombia: Transferiste COP 12.345,67 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 1234567,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "masked-source",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *XXXX1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "only-last4-destination",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "full-year-valid",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/2026 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "leap-day-valid",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 29/02/24 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2024-02-29T10:21"
+    }
+  },
+  {
+    "id": "long-max-valid",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $92,233,720,368,547,758.07 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 9223372036854775807,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "auto-two-separators",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "AUTO_STRICT",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "notification-template-only",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "NOTIFICATION",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-10-25T10:21"
+    }
+  },
+  {
+    "id": "no-currency-marker",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste 5000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "UNMATCHED_PATTERN"
+    }
+  },
+  {
+    "id": "excess-decimals",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.001 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_AMOUNT"
+    }
+  },
+  {
+    "id": "overflow",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $92,233,720,368,547,758.08 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_AMOUNT"
+    }
+  },
+  {
+    "id": "negative",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $-5.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "UNMATCHED_PATTERN"
+    }
+  },
+  {
+    "id": "zero-payment",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $0.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_AMOUNT"
+    }
+  },
+  {
+    "id": "malformed-grouping",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,00.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_AMOUNT"
+    }
+  },
+  {
+    "id": "format-mismatch",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $1.250,00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_AMOUNT"
+    }
+  },
+  {
+    "id": "ambiguous-auto",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "AUTO_STRICT",
+    "body": "Bancolombia: Transferiste $1,234 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_AMOUNT"
+    }
+  },
+  {
+    "id": "invalid-calendar-day",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 31/02/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_DATE"
+    }
+  },
+  {
+    "id": "invalid-leap-day",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 29/02/25 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_DATE"
+    }
+  },
+  {
+    "id": "invalid-hour",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 24:00",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_DATE"
+    }
+  },
+  {
+    "id": "invalid-minute",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:60",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_DATE"
+    }
+  },
+  {
+    "id": "missing-date",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "UNMATCHED_PATTERN"
+    }
+  },
+  {
+    "id": "unsupported-operation",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Operacion rechazada.",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "UNMATCHED_PATTERN"
+    }
+  },
+  {
+    "id": "unknown-bank",
+    "provenance": "synthetic",
+    "bankId": "unknown",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "UNSUPPORTED_BANK"
+    }
+  },
+  {
+    "id": "unrecognized-footer",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Transferiste $5,000.00 desde tu cuenta *1234 a la cuenta *XXXXXX2233 el 25/10/26 a las 10:21 Extra content.",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "UNMATCHED_PATTERN"
+    }
+  },
+  {
+    "id": "source-payment-us-seconds",
+    "provenance": "source-derived-anonymized",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Pagaste $1,234.00 desde tu producto *1234 el 28/10/2026 07:33:11",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 123400,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "MERCHANT",
+      "occurredAt": "2026-10-28T07:33:11"
+    }
+  },
+  {
+    "id": "payment-invalid-seconds",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "body": "Bancolombia: Pagaste $1,234.00 desde tu producto *1234 el 28/10/2026 07:33:60",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_DATE"
+    }
+  },
+  {
+    "id": "payment-wrong-format",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "CO",
+    "body": "Bancolombia: Pagaste $1,234.00 desde tu producto *1234 el 28/10/2026 07:33:11",
+    "expected": {
+      "result": "FAILURE",
+      "reason": "INVALID_AMOUNT"
+    }
+  }
+]

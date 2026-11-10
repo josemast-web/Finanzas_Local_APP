@@ -1,0 +1,89 @@
+# Implementation status after the first owner-phone trial
+Revision 1.8 addition (2026-11-09): valid enrolled `Transferiste` and `Pagaste`
+SMS with a resolved account and no possible duplicate become confirmed expenses on
+first import, with a generated category reminder. Recognized `recibiste` SMS with
+amount stays Pending as income; the amount-free international notice stays Pending
+for manual completion as income. Bulk confirmation is one Room transaction and
+bulk category assignment removes the generated reminder. Parser/unit/static/build
+gates and seven in-memory Room tests on an API 37 emulator and the owner phone
+passed (docs/10). The first owner-phone probe install was canceled by Android;
+the requested retry succeeded. The updated main debug APK installed over the app
+and launched without clearing data. Real inbox and touch UI validation remain open.
+Room schema and backup JSON remain v1.
+
+Revision 1.5 | 2026-11-09 | A partial Android 16 phone trial and four in-memory
+Room tests now pass. Capture, SAF restore and release exit gates remain OPEN.
+
+2026-11-09 addition: common notification text fields, separate SMS permissions,
+Xiaomi autostart/battery links and a reviewed SMS-inbox import are implemented.
+An isolated probe app passed a synthetic shell-notification callback and update
+test on the owner phone (docs/10). Real bank delivery, inbox-provider import and
+HyperOS reboot recovery are still open. Room schema remains v1; the new
+IMPORTED/IMPORTED_REVIEW enum values use existing text columns.
+
+1.6 addition (2026-11-09): SMS history import reads at most 6 months back; the
+per-account opening date is applied after account resolution (BEFORE_OPENING, no
+movement). Nequi/Nu movements resolve to the single owned account of that bank.
+Nequi/Nu/payment sanitizers tolerate CRLF, repeated spaces, a missing title line,
+any Nu destination bank, merchant symbols and an optional SMS footer. History
+errors show guidance instead of raw codes. reference/ and check_reference.py
+were removed. Inbox catch-up, evidence upgrade, provider-side count/filter, period
+chips and the unrecognized-SMS review list were added (CHANGELOG 1.6, HIST-05..08).
+Gradle, Lint and device gates for 1.6 were NOT run yet.
+
+The screenshot-derived Bancolombia `Pagaste` SMS format has a narrow sanitizer
+and parser. It removes the merchant and support phone, preserves bank-text seconds
+and follows the confirmed expense rule above. The existing
+`Transferiste` format was checked against the second supplied screenshot using
+synthetic identifiers. Real SMS delivery remains unverified.
+
+2026-11-09 owner-phone repair: configuring the owner-provided account suffix
+and moving the zero-balance opening date before the six-month inbox window let
+reclassification move 73 prior Pending expenses into Movements (74 imported
+expenses confirmed in total). Nine parsed incomes remain Pending. Bulk
+confirmation now resolves a newly configured owned account from sanitized bank
+evidence, and untouched auto-confirmed expenses receive the category reminder.
+Three installed bank apps were enrolled as notification sources; listener access
+and Xiaomi autostart were enabled. Synthetic probe notifications passed, while
+real bank delivery and reboot recovery remain open (docs/10).
+
+## Gate order deviation (explicit)
+docs/06 says to finish each exit gate before the next phase. The Phase 0 gate needs the
+actual phone, so Phases 1-4 were built and verified locally (JVM tests, lint, build, APK
+gate) ahead of it. A manual-transfer emulator smoke trial passed on 2026-11-04.
+On 2026-11-09, manual entry, totals and an in-memory Room suite passed on the
+owner's phone (docs/10). Do not rely on real financial data
+until the device trial (docs/14) and the restore rehearsal (BAK-02, REL-02) pass.
+
+## What exists now
+| Phase | Delivered in code | Verified locally | Still open (needs phone or later work) |
+|---|---|---|---|
+| 1 Parser | reference/core moved into `:parser` (parser + `app.finanzas.security` EventIdentity/BackupCrypto); `ManualAmount` strict input; fixtures loaded from `fixtures/` as test resources | All reference cases ported to JUnit 5 (data-driven fixtures, amounts, sanitizer, dates, registry, HMAC identity, backup crypto); detekt baseline for imported reference style only | 30-50 reviewed real messages (Phase 1 step 4); new templates only from reviewed examples |
+| 2 Persistence | Room schema v1 per docs/02 (11 tables, UUIDs, FKs, unique alias and evidence indexes, exported schema `app/schemas/1.json`); pipeline: source policy -> sanitize/OTP discard -> Keystore HMAC fingerprint with key epochs -> atomic insert under restore lock -> parse -> account resolution -> status decision; overrides, decisions and tombstones; F04 accounts, F05 manual entry incl. own-transfer pairs | Domain logic tests; in-memory Room tests on Android 16 for manual pairs, restore rollback and concurrent capture deduplication (DED-01/04/05 partial) | Cross-channel reconciliation, REP-01/02 and KEY-01 remain; reprocessing after the Bancolombia parser v2 upgrade is not implemented |
+| 3 UI and lock | Bottom navigation (Resumen, Movimientos, Pendientes, Ajustes); list/search/detail/edit; F06 review (confirm, edit and confirm, ignore, metadata-only items); F08 summary with Pending separate; F12 diagnostics with copyable codes; F13 lock (biometric or device credential, 5-minute background relock, D17 warning); FLAG_SECURE; es-CO money; TalkBack amount text | Compile, Lint, ktlint, detekt; route/lock tests; synthetic account, manual entry, transfer and totals smoke on owner phone | Rest of UI-01..04 on the phone (edit, search, delete, TalkBack, 200% font, states, timeout); biometric fallback across Android versions |
+| 4 Backup | Logical JSON schemaVersion 1; encrypted export via SAF; restore: bounded read, decrypt, strict decode, full validation (IDs, references, transfers, dates, privacy re-sanitization check), preview, authenticated confirmation, single-transaction replace with a shared domain-write lock; restored key epochs inactive; CSV export with formula neutralization | Codec/crypto/validation JVM tests; in-memory Room rollback and valid replace on owner phone | SAF export/restore and provider/interruption tests (BAK-02/04/05); restore-write concurrency test; MIG-01 needs schema v2 |
+| 5 Reconciliation | Possible-duplicate flag and NEEDS_CLASSIFICATION for captured transfers; manual transfer pairs; captured unpaired transfer can be classified as expense/income or paired with an explicitly selected owned account using a manual counter-leg; direct unpaired confirmation blocked | Transfer-pair planning JVM tests; emulator edit-to-transfer smoke; owner-phone manual pair UI and in-memory Room guard (docs/10) | Pair proposals between two captured legs (F07), captured counter-leg device test, fees/refunds linking, category rules |
+| 6 Release | Signing not configured | Unsigned `assembleRelease` and `lintRelease` pass; unsigned APK passes the no-network and exported-component checks | Owner-controlled signing key, signed release APK, update and recovery tests |
+
+## Design decisions taken in this revision (please confirm or change)
+| ID | Decision | Reason |
+|---|---|---|
+| R1 | Manual dependency container instead of Hilt | Small graph; avoids annotation processing risk on AGP 9 built-in Kotlin. Hilt can be added later without schema impact. |
+| R2 | No WorkManager yet | Ingestion completes inside the receiver's goAsync window; no background promise is made. |
+| R3 | Unknown senders: stored only when the text matches a known bank template; otherwise counted only | Avoids keeping metadata about every personal SMS. Notifications from unenrolled apps are never processed. |
+| R4 | Supported Bancolombia `Transferiste` SMS are expenses when the account resolves; other transfer proposals remain Pending | This is the owner's rule for the validated SMS structure; unresolved or similar movements still need review. |
+| R5 | Enrollment stores bank template and explicit amount format (1.234,56 or 1,234.56) | Template format must be explicit (CLAUDE.md); missing format sends messages to Pendientes. |
+| R6 | Backups exclude source enrollment | docs/04: restored enrollment must be reviewed on the new device. |
+| R7 | CSV: UTF-8 with BOM, ";" separator, CRLF, decimal comma, amount without sign plus a type column | Opens correctly in Spanish-locale spreadsheets; sign is carried by the type. |
+| R8 | detekt thresholds relaxed for Compose functions, DAOs and mappers; mapped exceptions listed as non-swallowed | Exceptions are mapped to approved codes and never logged (CLAUDE.md error handling). |
+
+## Tools added
+`tools/run_tasks.bat` runs the Gradle task lines in `tools/tasks.txt` (log: `tools/tasks_log.txt`).
+`tools/run_phase0_setup.bat` runs the full local gate (tests, ktlint, detekt, Lint, build, APK gate).
+`tools/run_device_tests.ps1` builds an isolated probe package, runs four in-memory
+Room tests plus notification extraction and actual shell-post tests, using
+non-streaming ADB installs. It clears and removes only the probe app, never the owner app.
+
+The phone trial is in docs/14 and current local results are in docs/10.
+R1 (manual DI) and R2 (no WorkManager) remain deviations from the
+dependency preference in CLAUDE.md and await an explicit architecture decision.

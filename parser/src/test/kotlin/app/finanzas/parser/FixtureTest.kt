@@ -1,0 +1,69 @@
+package app.finanzas.parser
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
+
+/** Data-driven cases from fixtures/bancolombia.json (Phase 1 step 2). Case IDs only in output. */
+class FixtureTest {
+    private val cases: List<JsonObject> by lazy {
+        val text = checkNotNull(javaClass.getResource("/bancolombia.json")) { "FIXTURE_MISSING" }.readText()
+        Json.parseToJsonElement(text).jsonArray.map { it.jsonObject }
+    }
+
+    private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
+
+    @Test
+    fun everyCaseDeclaresProvenanceFormatAndOutcome() {
+        assertTrue(cases.isNotEmpty())
+        val ids = cases.map { it.str("id") }
+        assertEquals(ids.size, ids.toSet().size, "DUPLICATE_FIXTURE_ID")
+        cases.forEach { case ->
+            assertTrue(case.str("provenance") in setOf("source-derived-anonymized", "synthetic"))
+            AmountFormat.valueOf(checkNotNull(case.str("amountFormat")))
+            CaptureSource.valueOf(checkNotNull(case.str("captureSource")))
+            assertTrue(case["expected"]?.jsonObject?.str("result") in setOf("SUCCESS", "FAILURE"))
+        }
+    }
+
+    @TestFactory
+    fun fixtures(): List<DynamicTest> = cases.map { case ->
+        DynamicTest.dynamicTest("fixture/${case.str("id")}") { check(case) }
+    }
+
+    private fun check(case: JsonObject) {
+        val expected = checkNotNull(case["expected"]).jsonObject
+        val message = SanitizedMessage(
+            bankId = checkNotNull(case.str("bankId")),
+            source = CaptureSource.valueOf(checkNotNull(case.str("captureSource"))),
+            body = checkNotNull(case.str("body")),
+            sourceTimestampMillis = 1L,
+            capturedAtMillis = 2L
+        )
+        val format = AmountFormat.valueOf(checkNotNull(case.str("amountFormat")))
+        val parsed = ParserRegistry(listOf(BancolombiaParser(format))).parse(message)
+        if (expected.str("result") == "SUCCESS") {
+            assertTrue(parsed is ParseResult.Success, "EXPECTED_SUCCESS")
+            val tx = (parsed as ParseResult.Success).transaction
+            assertEquals(expected["amountMinor"]?.jsonPrimitive?.longOrNull, tx.amountMinor)
+            assertEquals(expected.str("type"), tx.type.name)
+            assertEquals(expected.str("sourceAccountLast4"), tx.sourceAccountLast4)
+            assertEquals(expected.str("counterpartyLast4"), tx.counterpartyLast4)
+            assertEquals(expected.str("counterpartyKind"), tx.counterpartyKind.name)
+            assertEquals(expected.str("occurredAt"), tx.occurredAt.toString())
+            assertEquals(4, tx.parserVersion)
+        } else {
+            assertTrue(parsed is ParseResult.Failure, "EXPECTED_FAILURE")
+            assertEquals(expected.str("reason"), (parsed as ParseResult.Failure).reason.name)
+        }
+    }
+}

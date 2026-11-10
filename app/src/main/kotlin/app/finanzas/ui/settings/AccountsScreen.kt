@@ -1,0 +1,221 @@
+package app.finanzas.ui.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import app.finanzas.R
+import app.finanzas.capture.SupportedBanks
+import app.finanzas.data.AccountInput
+import app.finanzas.data.db.AccountEntity
+import app.finanzas.data.db.AccountType
+import app.finanzas.domain.LedgerTime
+import app.finanzas.domain.Money
+import app.finanzas.parser.ManualAmount
+import app.finanzas.ui.components.Labels
+import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.ledger.AccountView
+import app.finanzas.ui.ledger.DateDialog
+import app.finanzas.ui.ledger.PickerButton
+import app.finanzas.ui.theme.LocalSpacing
+import java.time.LocalDate
+
+/** F04: owned accounts with calculated (estimated) balances. */
+@Composable
+fun AccountsScreen(accounts: List<AccountView>?, onOpen: (String?) -> Unit, modifier: Modifier = Modifier) {
+    val spacing = LocalSpacing.current
+    if (accounts == null) {
+        LoadingContent(modifier)
+        return
+    }
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(spacing.screenPadding)) {
+        if (accounts.isEmpty()) {
+            Text(
+                stringResource(R.string.accounts_empty),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        accounts.forEach { view ->
+            val a = view.account
+            val balance = view.balanceMinor?.let {
+                stringResource(R.string.account_balance, (if (it < 0) "-" else "") + Money.format(kotlin.math.abs(it)))
+            } ?: stringResource(R.string.account_balance_error)
+            ListItem(
+                headlineContent = { Text(a.label) },
+                supportingContent = {
+                    Text(
+                        listOfNotNull(
+                            stringResource(Labels.accountType(a.type)),
+                            a.last4?.let { "*$it" },
+                            stringResource(R.string.account_archived).takeIf { a.archived }
+                        ).joinToString(" - ") + "\n" + balance
+                    )
+                },
+                modifier = Modifier.heightIn(min = spacing.minRowHeight).clickable { onOpen(a.id) }
+            )
+            HorizontalDivider()
+        }
+        Button(onClick = {
+            onOpen(null)
+        }, modifier = Modifier.fillMaxWidth().padding(top = spacing.l).heightIn(min = spacing.xxxl)) {
+            Text(stringResource(R.string.accounts_add))
+        }
+    }
+}
+
+@Composable
+fun AccountFormScreen(
+    existing: AccountEntity?,
+    errorCode: String?,
+    onSave: (AccountInput) -> Unit,
+    onArchive: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val spacing = LocalSpacing.current
+    var label by rememberSaveable { mutableStateOf(existing?.label.orEmpty()) }
+    var type by rememberSaveable { mutableStateOf(existing?.type ?: AccountType.SAVINGS) }
+    var bank by rememberSaveable { mutableStateOf(existing?.bankId) }
+    var last4 by rememberSaveable { mutableStateOf(existing?.last4.orEmpty()) }
+    var opening by rememberSaveable {
+        mutableStateOf(
+            existing?.openingBalanceMinor?.takeIf { it > 0 }?.let(Money::editable) ?: ""
+        )
+    }
+    var date by rememberSaveable {
+        mutableStateOf(
+            existing?.openingDate ?: LedgerTime.nowLocal().toLocalDate().toString()
+        )
+    }
+    var picking by remember { mutableStateOf(false) }
+    val openingMinor = if (opening.isBlank()) 0L else ManualAmount.toMinorUnits(opening)
+
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(spacing.screenPadding),
+        verticalArrangement = Arrangement.spacedBy(spacing.m)
+    ) {
+        OutlinedTextField(
+            value = label,
+            onValueChange = { label = it.take(MAX_LABEL_INPUT) },
+            label = { Text(stringResource(R.string.account_label)) },
+            isError = errorCode == "LABEL",
+            supportingText = { if (errorCode == "LABEL") Text(stringResource(R.string.error_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(stringResource(R.string.field_type), style = MaterialTheme.typography.titleSmall)
+        AccountType.entries.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
+                row.forEach { t ->
+                    FilterChip(selected = type == t, onClick = {
+                        type = t
+                    }, label = { Text(stringResource(Labels.accountType(t))) })
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
+            FilterChip(
+                selected = bank == SupportedBanks.BANCOLOMBIA,
+                onClick = { bank = SupportedBanks.BANCOLOMBIA },
+                label = { Text(stringResource(R.string.account_bank_bancolombia)) }
+            )
+            FilterChip(selected = bank == null, onClick = {
+                bank = null
+            }, label = { Text(stringResource(R.string.account_bank_other)) })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
+            FilterChip(
+                selected = bank == SupportedBanks.NEQUI,
+                onClick = { bank = SupportedBanks.NEQUI },
+                label = { Text(stringResource(R.string.account_bank_nequi)) }
+            )
+            FilterChip(
+                selected = bank == SupportedBanks.NU,
+                onClick = { bank = SupportedBanks.NU },
+                label = { Text(stringResource(R.string.account_bank_nu)) }
+            )
+        }
+        OutlinedTextField(
+            value = last4,
+            onValueChange = { last4 = it.filter(Char::isDigit).take(LAST4_LENGTH) },
+            label = { Text(stringResource(R.string.account_last4)) },
+            isError = errorCode == "LAST4",
+            supportingText = { if (errorCode == "LAST4") Text(stringResource(R.string.error_last4)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = opening,
+            onValueChange = { opening = it.take(MAX_AMOUNT_INPUT) },
+            label = { Text(stringResource(R.string.account_opening)) },
+            isError = openingMinor == null,
+            supportingText = { if (openingMinor == null) Text(stringResource(R.string.error_opening)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        PickerButton(
+            stringResource(R.string.account_opening_date),
+            LedgerTime.displayDate(LocalDate.parse(date)),
+            false,
+            ""
+        ) {
+            picking = true
+        }
+        errorCode?.takeIf { it !in setOf("LABEL", "LAST4") }?.let {
+            Text(stringResource(R.string.error_save, it), color = MaterialTheme.colorScheme.error)
+        }
+        Button(
+            enabled = openingMinor != null,
+            onClick = {
+                onSave(
+                    AccountInput(
+                        label,
+                        type,
+                        bank,
+                        last4.ifEmpty {
+                            null
+                        },
+                        openingMinor ?: 0L,
+                        LocalDate.parse(date)
+                    )
+                )
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
+        ) { Text(stringResource(R.string.save)) }
+        if (existing != null) {
+            TextButton(onClick = { onArchive(!existing.archived) }) {
+                Text(stringResource(if (existing.archived) R.string.account_unarchive else R.string.account_archive))
+            }
+        }
+    }
+    if (picking) DateDialog(LocalDate.parse(date), { date = it.toString() }) { picking = false }
+}
+
+private const val MAX_LABEL_INPUT = 41
+private const val LAST4_LENGTH = 4
+private const val MAX_AMOUNT_INPUT = 24

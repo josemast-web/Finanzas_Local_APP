@@ -1,0 +1,101 @@
+package app.finanzas.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.finanzas.R
+import app.finanzas.ui.theme.LocalSemanticColors
+import app.finanzas.ui.theme.LocalSpacing
+
+@Composable
+fun AppTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    TopAppBar(
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        navigationIcon = {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                }
+            }
+        },
+        actions = actions
+    )
+}
+
+@Composable
+fun LoadingContent(modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.loading)
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = description })
+    }
+}
+
+/** Warning banner: pending/warning token plus an icon, never color alone (docs/11 section 15). */
+@Composable
+fun WarningBanner(text: String, modifier: Modifier = Modifier) {
+    val spacing = LocalSpacing.current
+    val warning = LocalSemanticColors.current.pending
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(width = spacing.xs / 4, color = warning),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(spacing.m),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(Icons.Outlined.Warning, contentDescription = null, tint = warning)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.padding(top = LocalSpacing.current.s)
+    )
+}
+
+/** Label/value pair that reflows at large font scales (stacked, not side by side). */
+@Composable
+fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
+    val spacing = LocalSpacing.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = spacing.minRowHeight)
+            .padding(vertical = spacing.s)
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}

@@ -1,0 +1,2 @@
+ktlintFormat
+:parser:test :parser:ktlintCheck :parser:detekt

@@ -1,0 +1,103 @@
+# Security, privacy and capture
+Status: the debug APK permission/component manifest was inspected on 2026-11-09.
+A synthetic big-text and inbox-style shell notification reached the isolated probe app's listener and
+sanitizer on the owner's Android 16 phone. Real bank capture, SMS history and reboot
+recovery remain unverified.
+
+## Security boundary
+Protect against unintended capture, accidental disclosure, repeated processing and
+loss during updates. Do not claim protection against a compromised OS, root, a
+malicious keyboard, authorized screen recording by another device, or copies the
+user exports. App lock and FLAG_SECURE are defense layers, not database encryption.
+Keep financial storage in private credential-protected storage. No direct-boot
+financial capture is required by the MVP. Review database encryption separately
+when the threat model requires it. [S9, S10]
+
+## Native components
+The template intentionally permits only the launcher and protected SMS receiver
+as exported app entry points. The notification listener is exported=false and uses
+the system binding permission, consistent with Android's example [S3, S6]. Confirm
+all merged components, including those added by libraries. Newer cross-platform transfer modes require
+separate configuration review; a missing mode section must not be assumed to
+disable that mode [S2]. The app has the referenced activity, receiver and service.
+The final debug APK manifest has only the launcher and protected SMS receiver
+exported; Compose PreviewActivity and the profile installer receiver were removed.
+Runtime component and capture behavior still need testing on the intended route.
+
+## Phone capture trial
+Record device/model/build, target SDK, APK hash, signature, installation route,
+permission status and actual callback result. Test after a normal install, reboot,
+force stop followed by relaunch, screen lock, permission denial/revocation and
+notification access changes. Do not assume an emulator result proves OEM behavior.
+
+READ_SMS and RECEIVE_SMS are restricted permissions; their availability also depends
+on installer allowlisting [S1]. Android 15 can hide OTP-sensitive notification
+content from untrusted listeners [S7]. Handle unavailable content without bypassing
+protection. `getActiveNotifications()` is not a historical inbox [S3]. Keep manual
+entry and a clear capture-status screen available.
+
+The app requests and displays RECEIVE_SMS and READ_SMS separately. History search
+reads addresses and counts only; import reads bodies only for enrolled senders in
+memory and sends them through the live sanitizer. The app never reads RCS or Android's
+notification history. Android's battery-optimization exemption screen is linked,
+but no direct exemption permission is requested. HyperOS has its own autostart and
+battery controls; the owner must enable them for the main app. The probe listener
+was initially rejected by HyperOS until autostart was allowed. A persisted listener
+connection from a previous process is not treated as a live connection.
+
+## Safe ingestion
+Never log the transient original body. Bound input length before regex matching.
+Reject unknown encodings/oversized bodies with generic metadata-only errors. Use
+known-template sanitizers that preserve amount/date text but remove complete
+identifiers and unnecessary free text. Unknown content is not safe merely because
+one phone regex found no match. Approval in Pending is not a substitute for privacy
+validation: the body still must be safe before storage.
+
+For the two supported outgoing notification examples, the listener reads title and
+visible body together in memory. The Nequi template requires the success title and
+matching explanatory body; the Nu template requires the amount title and a matching
+Bancolombia recipient-body structure. The sanitizer reconstructs bank, action and
+amount only, dropping the Nu recipient. Unmatched text, title-only content and
+other actions are metadata-only. Source selection uses the owner's enrolled package,
+not an app name or bank prefix in the notification. These examples do not establish
+coverage for other Nu or Nequi notification formats.
+
+Known OTP/security-only messages are discarded. When a message combines financial
+and security content, do not apply a broad `contains("codigo")` rule that silently
+loses a payment. Use a dedicated validated template or metadata-only Pending.
+The reference OTP rule is deliberately narrow; it does not cover every OTP format.
+
+The Bancolombia SMS payment sanitizer matches the reviewed `Pagaste $amount a
+merchant desde tu producto last4 el dd/MM/yyyy HH:mm:ss` structure, with or without
+the bank prefix and with the optional support footer. It reconstructs evidence without
+merchant or support phone. An unsupported footer, extra security text, invalid
+amount or invalid bank-text time cannot become a confirmed expense. The transfer
+examples from the second screenshot retain the existing `Transferiste` template;
+their full destination identifier and support phone are masked/removed. These
+screenshots establish structure, not authentication of the enrolled SMS sender.
+
+## Retention defaults (proposed, not bank requirements)
+| Data | Default |
+|---|---|
+| Original body / full identifiers | Memory only; never persist. |
+| Recognized OTP/security body | Discard immediately; at most aggregate counters. |
+| Unsupported/suspicious message | Metadata only; suggest review/cleanup after 30 days. |
+| Sanitized evidence for confirmed transactions | 12 months, configurable; explain reprocessing tradeoff. |
+| Transactions / user decisions / minimal event aliases | Keep until explicit user deletion. |
+| Temporary plaintext backup data | Memory only; best-effort buffer clearing; no guarantee of JVM memory erasure. |
+| Explicit exports / encrypted backups | User-managed; app does not guarantee erasure from another provider. |
+
+Deleting the app does not erase files the user exported through the system picker
+[S4]. Purging tombstones can allow old evidence to be imported again; warn first.
+
+## Local diagnostics
+Show last successful capture, last import, listener connected/disconnected, permission
+states, parser version, pending counts and last successful backup/restore test.
+Do not show a success indicator when no capture route has been tested. Redacted
+notifications and unavailable permissions are explicit states, not silent zeros.
+
+## Build/release controls
+Use the provided no-network APK check on the exact distributed artifact, signature
+verification, local tests and the manual release checklist. Keep signing material
+out of Git. Inspect staged files and history if a secret has ever been committed.
+A repository scan is supplementary, not a privacy guarantee.

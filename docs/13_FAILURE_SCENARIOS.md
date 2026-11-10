@@ -1,0 +1,48 @@
+# Failure scenarios and expected behavior
+Revision 1.5 | 2026-11-09 | Status: behavior contract; local checks and an
+in-memory restore rollback phone test are in docs/10. Other device failure
+scenarios remain untested.
+The app has no network and no backend, so failures are local: permissions, OS
+process management, storage, keys, files and data validity. This table states what
+the app must do. Device behavior varies by OEM; confirm each item on the actual phone.
+
+General rules:
+- Fail closed: an uncertain state never becomes a confirmed transaction or total.
+- Never destroy data to recover (no destructive Room fallback, no silent wipe).
+- Every failure has an approved ASCII reason code for diagnostics. No message bodies,
+  amounts, identifiers or exception text in logs (CLAUDE.md, AppLog).
+- Manual entry stays available whenever the database itself is usable.
+
+| ID | Scenario | Expected behavior | User-visible result | Test |
+|---|---|---|---|---|
+| FS-01 | SMS permission denied or revoked | Stop SMS capture; keep all data; re-check state on resume. | Banner "Captura SMS sin permiso". | CAP-02 |
+| FS-02 | Notification listener disconnected or killed by OEM battery policy | Record disconnect time; request rebind where the API allows; do not backfill from active notifications as history. | Diagnostics shows last connected time and a capture-gap warning. | CAP-03 |
+| FS-03 | Notification content redacted (Android 15 OTP protection) | Metadata-only Pending with reason REDACTED; no guessing. | "Contenido no disponible". | CAP-04 |
+| FS-03A | Nequi/Nu notification has only a title, a changed body, or an unsupported action | Store enrolled-source metadata only; no amount or recipient text persisted. | Pending metadata-only review; totals unchanged. | CAP-07, PAR-07 |
+| FS-04 | Message from an unenrolled sender | Pending UNKNOWN_SOURCE; totals unchanged. | Pending item with reason. | CAP-05 |
+| FS-05 | Sanitizer cannot prove the body is safe | Persist metadata and reason only. | Pending metadata-only item. | SAN-02, SAN-03 |
+| FS-05A | Bancolombia `Pagaste` SMS has an unsupported footer, extra security text, unsupported merchant form, or invalid stated time | Persist only safe evidence when the full structure matches; otherwise metadata-only, with invalid date/amount marked parse failure. Never use source time to repair invalid bank time. | Pending review; confirmed totals unchanged. | CAP-08, SAN-05, PAR-08 |
+| FS-06 | Parser failure (amount, date, currency, overflow) | Store parse_attempt with reason; no transaction. | Pending with parse reason. | PAR-02..04 |
+| FS-07 | Same event delivered twice or concurrently | Unique constraint wins; one evidence row and one transaction. | Nothing duplicated. | DED-01, DED-05 |
+| FS-08 | Process death during ingestion | Evidence insert is atomic; worker retries from database IDs only. | No partial transaction. | DED-05 |
+| FS-09 | Fingerprint key in Keystore unavailable or invalidated | Create a new key epoch; never reuse or export the old key; mark fallback-identity events for review. | Diagnostics notes the new epoch. | KEY-01, BAK-05 |
+| FS-10 | Biometric unavailable or enrollment changed | Fall back to device credential where supported; never bypass the lock. | Lock screen asks for device credential. | UI-02 |
+| FS-11 | Database open failure or corruption | Do not recreate or wipe. Stop data screens; offer restore from backup; preserve the file. | Error screen with restore option and code. | BAK-04 |
+| FS-12 | Room migration failure after update | Block data access; keep the original database file; no destructive fallback. | Error screen; previous APK and backup recovery documented. | MIG-01 |
+| FS-13 | Disk full during insert | Transaction rolls back; capture metadata kept only if it fits. | Storage warning. | BAK-04 |
+| FS-14 | Disk full or process death during restore | Validated logical rows replace the live rows in one Room transaction; rollback preserves the prior ledger. | Restore failed, data unchanged. | BAK-04 |
+| FS-15 | Wrong backup passphrase, tampered or truncated file | Authenticated decryption fails; nothing written. | "No se pudo abrir el respaldo". | BAK-01 |
+| FS-16 | Backup from a newer app schema | Reject before any write. | Message asks to update the app first. | BAK-03 |
+| FS-17 | SAF provider unavailable or URI permission revoked | Report failure; no success timestamp update. | Error with retry. | BAK-04, SEC-05 |
+| FS-18 | Device clock or time zone changed | Reporting uses bank text time in America/Bogota; capture time stored separately. | No date shift in summaries. | PAR-04 |
+| FS-19 | Summary arithmetic overflow | Checked arithmetic raises a controlled error. | Error state on the total, not a wrapped number. | LED-02 |
+| FS-20 | Update APK signed with a different key | Android rejects the update; data remains with the installed app. | Release checklist prevents it. | REL-01 |
+| FS-21 | Phone lost or reset | Recover only from an owner-held encrypted backup and passphrase. | Documented recovery rehearsal. | REL-02 |
+| FS-22 | READ_SMS denied or inbox provider unavailable | Do not scan/import; preserve ledger and show READ_SMS_DENIED or SMS_PROVIDER_UNAVAILABLE/ERROR. | Import action disabled or explicit code. | HIST-01/02 |
+| FS-23 | Sources/opening dates/inbox change after preview | Reject the stale preview and ask for another scan. | PREVIEW_STALE. | HIST-02 |
+| FS-24 | Inbox contains more than 1,000 eligible rows | Do not start a bulk import without a bounded plan. | TOO_MANY_SMS. | HIST-02 |
+| FS-25 | HyperOS blocks listener autostart | Show disconnected on a new app process even if prior stored status was connected; guide owner to autostart and battery settings. | Capture gap warning and rebind action. | CAP-03 |
+
+Open questions:
+- Whether FS-11 should offer a read-only export of an undamaged subset (deferred).
+- Exact OEM battery-optimization guidance for the selected phone (record in docs/05 device log).

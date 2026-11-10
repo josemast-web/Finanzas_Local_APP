@@ -1,0 +1,59 @@
+# detekt 1.23.8 overrides on top of the default config (buildUponDefaultConfig = true).
+config:
+  validation: true
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+    functionThreshold: 7
+    constructorThreshold: 8
+  # Compose screens branch on UI state by design; logic lives in tested domain code.
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  # Room DAOs and field mappers are flat by design.
+  TooManyFunctions:
+    thresholdInClasses: 16
+    thresholdInInterfaces: 40
+    thresholdInObjects: 30
+    thresholdInFiles: 20
+
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**', '**/ui/theme/**']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+  ReturnCount:
+    max: 3
+    excludeGuardClauses: true
+
+exceptions:
+  # IOException and ActivityNotFoundException are mapped to approved reason codes;
+  # the exception object is never logged (CLAUDE.md error handling).
+  SwallowedException:
+    ignoredExceptionTypes:
+      - 'InterruptedException'
+      - 'MalformedURLException'
+      - 'NumberFormatException'
+      - 'ParseException'
+      - 'IOException'
+      - 'ActivityNotFoundException'
+      - 'GeneralSecurityException'
+      - 'ArithmeticException'
+      - 'SQLiteConstraintException'
+      - 'IllegalArgumentException'
+      - 'DateTimeParseException'
+      - 'SerializationException'
+      - 'FileNotFoundException'
+      - 'UnsupportedOperationException'
+      - 'SecurityException'
+      - 'SQLException'
+      - 'IllegalStateException'

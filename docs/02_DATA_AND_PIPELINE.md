@@ -1,0 +1,168 @@
+# Data contract and processing pipeline
+Status: Room schema v1 is implemented; in-memory transfer, restore and exact
+capture-deduplication tests passed on the owner phone. Broader reconciliation and
+reprocessing device tests remain open (docs/15).
+
+## Entities and invariants
+Use UUIDs for durable domain identities. Suffixes, labels, amounts and dates are not
+unique identities. Use foreign keys, explicit unique indexes and transactions.
+
+| Entity | Required content / invariant |
+|---|---|
+| account | id, owner flag, bank ID, account type, label, optional last4, currency, opening balance/date; last4 is not unique. |
+| raw_message | id, source kind, enrolled source key, sanitized body or null, source timestamp, captured timestamp, sanitizer version, parse version, trust state, parse state, reason code. No original body. |
+| event_alias | source namespace/key epoch, stable alias, raw_message_id; UNIQUE(namespace, alias). Native IDs are installation-scoped. |
+| parse_attempt | message_id, parser version, result/reason, derived candidate; no original input or secret-bearing exception. |
+| transaction | id, account_id, positive amountMinor, movement type, occurredAt, time basis/precision, status, original derived values, revision. |
+| transaction_evidence | transaction_id, raw_message_id, role; several messages can support one movement. MVP: one message supports at most one movement. |
+| user_override | transaction_id, field, replacement, edit revision; protect edited fields on reprocessing. |
+| decision | evidence or transaction target, accept/ignore/delete/merge choice, reason, revision; retain a minimal tombstone unless the user purges it explicitly. |
+| transfer_group | id, source leg, destination leg, proposed/confirmed/rejected, user confirmation; distinct owned accounts and equal COP amount. |
+| category / rule | stable IDs, ordered rules and explicit matching conditions; manual category overrides win. |
+
+A missing source account or a suffix shared by two accounts creates Pending. Do not
+invent an account or silently choose the first match. A merged transaction retains
+all evidence; a proposed merge must be reversible.
+
+## Independent state axes
+- Trust: ENROLLED_SOURCE, UNKNOWN_SOURCE, USER_CONFIRMED. This describes the app's
+  evidence policy; it does not certify the bank's identity.
+- Parse: NOT_RUN, SUCCESS, NOT_TRANSACTION, FAILURE, UNSAFE_TO_STORE, REDACTED.
+- Ledger: PENDING, CONFIRMED, IGNORED, DELETED. Only CONFIRMED records affect totals.
+- Origin: MANUAL, CAPTURED, IMPORTED. An imported, valid Bancolombia `Transferiste`
+  or `Pagaste` with a uniquely resolved account and no similar movement starts
+  CONFIRMED as EXPENSE. It has no category and carries the note "Falta asignar categoría".
+  Recognized income starts PENDING with INCOME_REVIEW. Other imported candidates
+  remain PENDING until owner confirmation.
+- Own transfer: NONE, PROPOSED, CONFIRMED, REJECTED.
+
+## Pipeline
+Capture in memory -> source policy -> bounded sanitization / OTP discard -> event
+identity -> atomic evidence insert -> financial parse -> account resolution ->
+user overrides -> possible duplicate/transfer proposal -> confirmation -> totals.
+
+If sanitization cannot establish that retained fields are safe, save only metadata
+and a generic review code. Do not retain a body to create a future fixture. The user
+may later create a reviewed sanitized example from their own message app.
+WorkManager receives database IDs only. It never receives original bodies.
+
+## Level 1: exact capture deduplication
+Prefer stable native IDs inside an installation/source namespace. A notification
+key alone is not unique over time: account for updates and key reuse. Repeated
+callbacks with identical native identity and content should share evidence.
+SMS broadcast events may not provide the inbox row ID, and inbox dates can differ
+from the SMS PDU timestamp. Keep both native aliases when the app safely establishes
+that they identify one event; do not assume they are always interchangeable.
+
+For a fallback fingerprint, the reference uses HMAC-SHA256 over length-delimited
+source kind, sender identity, source timestamp, native locator, subscription scope
+and original text, while that text is still in memory. No parsed fields participate.
+The timestamp is the source timestamp, not import time. Keep a version/key epoch.
+Use an install-scoped secret protected with Android Keystore in the actual app;
+the reference helper accepts a SecretKey and does not implement Android key creation or storage.
+Do not store or export the original text just to recompute the fingerprint.
+
+Inbox import uses the same SMS sender normalization, original body, PDU sent time
+(`date_sent` when positive), subscription scope and empty native locator as the live
+SMS receiver. Capture time and import time do not enter the fingerprint. If a phone
+stores a different `date_sent` than the broadcast PDU timestamp, exact deduplication
+may fail; the second candidate remains Pending for review. This requires a live-SMS
+device comparison before claiming DED-02 fully verified.
+
+The importer reads only `content://sms/inbox` after READ_SMS is granted. Sender
+discovery retains at most 10 short/alphanumeric candidate keys and counts, never
+personal-length numbers or bodies. A preview counts enrolled senders in the selected
+one-, three- or six-month window; the account opening date is checked after account
+resolution. At most 3,000 rows are accepted per preview. After explicit import,
+valid outgoing Bancolombia expenses with resolved accounts and no similar movement
+are IMPORTED/CONFIRMED. Recognized income and uncertain candidates remain
+IMPORTED/PENDING. Existing Room columns store these enum names as text, so schema
+v1 and `schemas/1.json` do not change and no Room migration is needed. The logical
+backup fields stay the same; older app builds may reject INCOME_REVIEW.
+
+Use UNIQUE constraints and atomic inserts to make concurrent retries safe. Distinct
+native IDs must preserve two legitimate identical purchases. Fallback collisions
+or indistinguishable events remain review candidates. A hash is evidence of repeat
+input, not proof that there was only one real-world payment.
+
+## Level 2: cross-channel operation reconciliation
+SMS and notification keys intentionally differ. Compare derived account, direction,
+amount, time precision, merchant/reference where available, and source coverage.
+These are candidate signals, not capture keys. In the MVP, require user confirmation
+unless an independently validated immutable operation reference establishes equality.
+Never merge solely by equal amount and minute. Keep both message IDs linked to the
+confirmed operation. Conflicting amount/date/account values remain Pending.
+Manual entries can also be proposed for reconciliation with later captured evidence.
+
+## Own transfers are not duplicate events
+A transfer has two account legs. Preserve both for account movement calculations,
+but exclude the confirmed principal from household income/expense. The suggested
+window is 10 minutes, configurable and not proof of a match. Different owned accounts,
+equal amounts, compatible directions and unique pairing are mandatory to propose.
+Fees are separate expenses. Refunds/reversals must not become transfer pairs.
+One missing leg remains unresolved; a manual counter-leg needs explicit user action.
+For a captured unpaired transfer, "Editar y confirmar" can create the missing manual
+counter-leg only after the owner selects a distinct owned COP account. The captured
+leg retains its evidence and both legs receive one confirmed transfer-group ID in a
+single Room transaction. Direct confirmation of an unpaired transfer is rejected.
+This is an explicit classification, not an automatic match to another captured leg.
+
+## Accounting policy proposed for the MVP
+| Type | Income/expense summary | Account movement |
+|---|---|---|
+| Expense | Add to expense. | Outflow. |
+| Income | Add to income. | Inflow. |
+| Confirmed own transfer | Exclude both principal legs. | Outflow/inflow in the two accounts. |
+| Refund | Reduce expense; use its own date and category/link to original. | Inflow; do not also count as ordinary income. |
+| Rejected attempt | No posted transaction. | None. |
+| Fee | Expense. | Outflow. |
+| Cash withdrawal | Transfer to an owned cash account if cash is tracked. Otherwise Pending until policy is chosen. | Avoid later counting both withdrawal and cash spending. |
+| Credit-card payment | Settlement transfer when purchases were already recorded. | Use the card-liability sign convention, not a second expense. |
+| Opening balance / reconciliation adjustment | Exclude from ordinary income/expense. | Adjust the calculated balance explicitly. |
+
+Credit-card debt and asset balances need separate display conventions. Define tests
+before enabling card balances. Do not label a debt decrease as income. COP-only
+means two minor digits for storage, not that every source necessarily displays decimals.
+Use checked arithmetic for individual amounts and summary totals.
+
+## Time contract
+Store source event time and capture time as distinct instants. Preserve parsed local
+bank time, zone (America/Bogota by default), time precision and time basis. A valid
+message time determines the reporting date. Missing time in a supported template
+may use source time with SOURCE_FALLBACK labeling. Invalid stated time is a failure.
+The screenshot-derived Nequi and Nu outgoing notifications contain no bank-text time
+or owned account suffix. Their parsed transfer proposals use the native notification
+post time and SOURCE_FALLBACK; the account remains unresolved and the movement Pending.
+The Nu recipient name is not stored. Neither template creates a confirmed transfer
+or a paired leg automatically.
+The screenshot-derived Bancolombia `Pagaste` SMS keeps amount, product suffix and
+bank-text date/time, including seconds. Merchant and support phone are removed
+before persistence. The owner rule treats it and `Transferiste` as EXPENSE. An
+enrolled, resolved, non-duplicate example is confirmed on first import or live
+capture, with a category reminder note. Assigning a category removes that generated
+note. Stored transaction time accepts the
+existing minute form and the new canonical seconds form; no Room column changes.
+Never use device locale or travel time zone silently. Two-digit years map to 2000-2099
+only for the documented template. Validate plausible historical bounds in the app.
+
+## Reprocessing / deletion / restore
+Treat evidence as immutable except explicit privacy retention deletion. Run a newer
+parser to produce a proposal; apply only non-overridden fields. Keep ignored/deleted
+choices effective through repeated import, restart, upgrades and backup restore.
+For retention-based body deletion, retain a minimal evidence identity and decisions,
+and report that body-level reprocessing is no longer possible.
+The Bancolombia parser v2 does not retroactively reinterpret older metadata-only
+SMS rows: their original text was never persisted. Since 1.6, reimporting or
+catching up an exact known event (same alias) whose evidence is metadata-only,
+redacted or failed, has no linked movement and no owner decision, upgrades that
+same raw_message in place and creates one movement under the current confirmation
+rule; identity, epoch and
+decisions are untouched. Evidence with a movement or a decision stays a duplicate.
+
+A restored installation receives a new fingerprint key epoch; old device-native
+aliases are not valid native IDs on the new device. Restore existing evidence and
+ledger IDs as-is. Disable automatic historical reimport by default after restore.
+If the user enables it, use a reconciliation preview and do not promise exact
+cross-install idempotency from old keyed hashes. This avoids silently double-counting
+an inbox history when the original key is not exported.
+RCS conversations and messages already removed from the SMS inbox are unavailable.

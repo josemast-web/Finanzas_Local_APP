@@ -1,0 +1,45 @@
+# Local builds and IDE state
+.gradle/
+.idea/
+.kotlin/
+**/build/
+*.iml
+local.properties
+__pycache__/
+*.pyc
+*.jar
+*.apk
+*.aab
+*.hprof
+*.log
+*.tmp
+
+# Signing material and private data
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+signing.properties
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.fzbk
+private/
+raw-messages/
+local-backups/
+
+# Owner-only source material and device logs: kept locally, never staged
+/datos.txt
+/medidas de seguridad.txt
+/Principios de diseño.docx
+/PASOS_MANUALES_PENDIENTES.txt
+/tools/*_log.txt
+
+# Gradle wrapper jar must be committed (docs/07)
+!gradle/wrapper/gradle-wrapper.jar

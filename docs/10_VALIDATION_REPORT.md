@@ -1,0 +1,192 @@
+# Validation report
+
+## First-import expense and bulk rules — 2026-11-09
+
+Tests use synthetic account suffixes, names, merchant and contact numbers. No
+owner SMS body or database was copied into the test package.
+
+| Check | Result | Evidence and limit |
+|---|---|---|
+| `:parser:test :app:testProbeUnitTest :app:compileProbeAndroidTestKotlin` | PASS; 90 parser and 44 app unit tests; Android test compiled | Parser accepts the reviewed prefix-free payment structure; income type remains Pending by policy. |
+| `ktlintCheck detekt` and `:app:lintDebug` | PASS | Static checks after formatting the new Android test. |
+| `:app:assembleDebug :app:assembleProbe :app:assembleProbeAndroidTest` | PASS | Main debug and isolated probe APKs built. |
+| `verify_apk.py` on the debug APK | PASS | No INTERNET or ACCESS_NETWORK_STATE; final SHA-256 `AFF678777821BB5A9612C07C417EFF2DBDC27AC010AD8AB94EC76ECC61170769`. |
+| `AndroidDatabaseTest` on API 37 emulator | PASS; 7 tests | Synthetic first import confirms two expenses, keeps one income and the amount-free notice Pending, preserves private evidence and deduplicates reimport; bulk category and confirm counts are checked. Probe packages removed. |
+| `AndroidDatabaseTest` on owner phone | PASS; 7 tests | The first probe install was canceled by Android; the owner requested a retry. The second non-streaming install succeeded and all seven in-memory Room tests passed. Probe packages were removed without touching main-app data. |
+| Updated main app install and launch | PASS for install/launch | `adb install --no-streaming -r` succeeded without clearing app data. `am start` launched `app.finanzas` and `pidof` returned a process. Existing ledger contents were not inspected. |
+| Real inbox import and long-press UI actions on owner phone | NOT RUN | The installed app is ready, but provider import and touch UI still require a separate owner-phone trial; Room tests do not prove those paths. |
+
+Room schema and backup JSON remain v1. The new INCOME_REVIEW enum uses an existing
+text column; old app builds may reject a backup written by this version.
+The parser module is 1.3.0 and the Bancolombia parser is v4.
+
+## Bancolombia SMS screenshot examples — 2026-11-09
+
+Two owner screenshots supplied one `Pagaste` payment structure and three
+`Transferiste` examples. Tests use fictional merchants, suffixes, destinations
+and support numbers; no actual SMS body was copied into a fixture or log.
+
+| Check | Result | Evidence and limit |
+|---|---|---|
+| `:parser:test`, `:app:testProbeUnitTest` | PASS; 82 + 42 tests | Payment fixture, invalid seconds/format, merchant/phone removal, full transfer destination masking, precise-time round trip, backup privacy and Pending classification. |
+| `ktlintCheck detekt :app:lintDebug` | PASS; Lint 11 warnings, 0 errors | Local static checks. |
+| `:app:assembleDebug :app:assembleProbe :app:assembleProbeAndroidTest` | PASS | All three APKs built after the time-preserving edit. |
+| `tools/run_device_tests.ps1 -SkipBuild` | PASS; 6 in-memory Room tests plus 7 notification methods | The new Room test ingested a synthetic payment, saw one Pending EXPENSE from Bancolombia parser v2 with exact amount and bank-text seconds, checked redaction and successful backup validation, then confirmed an edit preserving seconds. The existing synthetic notification tests still passed. Probe packages removed. |
+| Main app install/launch and sources | PASS | Non-streaming `adb install -r` preserved four enrolled entries: two Bancolombia SMS in US format, one Nequi and one Nu notification source in CO format. `pidof` returned a process. No sender keys or labels were printed. |
+| APK network-permission gate | PASS | No INTERNET or ACCESS_NETWORK_STATE. Debug APK SHA-256 `495F38789C5830DE280F94B60190BD4F17D7266E9668E347A2A42AF5DC4892E7`. |
+| Real SMS capture/history using the photographed messages | NOT RUN | Device test used synthetic text in a separate package; no real SMS body was read or imported for this change. |
+
+The Room schema and encrypted backup format stay at v1. Restore validation now
+accepts canonical seconds and the documented safe evidence forms, while old
+minute-only records remain readable.
+The Bancolombia parser is v2. Metadata-only SMS evidence captured by an older
+parser has no stored body to reprocess; live receipt of a new SMS was not tested.
+
+## Nequi/Nu notification examples — 2026-11-09
+
+Two screenshot-derived outgoing structures were added. The test text uses a
+fictional recipient. It proves the app's sanitizer, parser and listener path for
+those structures, not that every live bank notification has the same extras/text.
+
+| Check | Result | Evidence and limit |
+|---|---|---|
+| `:parser:test`, `:app:testProbeUnitTest` | PASS; 76 + 39 tests | The new parser cases check exact CO amounts, missing/changed bodies and no recipient retention. |
+| `ktlintCheck detekt :app:lintDebug` | PASS; Lint 11 warnings, 0 errors | Local static checks. |
+| `:app:assembleDebug :app:assembleProbe :app:assembleProbeAndroidTest` | PASS | Debug and isolated probe APKs built. |
+| `tools/run_device_tests.ps1 -SkipBuild` | PASS; 5 in-memory Room tests plus 7 notification methods | Actual Android 16 phone; synthetic shell notifications reached the listener. Nequi/Nu created Pending transfers with exact amounts, SOURCE_FALLBACK and no fictional recipient stored. Probe packages removed. |
+| Main APK install and process | PASS | `adb install --no-streaming -r` preserved the existing four enrolled entries; `pidof app.finanzas` returned a process. |
+| APK network-permission gate | PASS | No INTERNET or ACCESS_NETWORK_STATE in the built debug APK. SHA-256 `A4812A44BDF6D7928EC30538077812391D70797D05B4F9BEBD071ED84C663868`. |
+| Real Nu/Nequi callback after source correction | NOT RUN | The two enrolled notification sources still have the Bancolombia template; owner must select Nu and Nequi for the respective rows. No new real bank event was generated. |
+
+No Room migration or backup schema change. The two formats have no owned-account
+suffix, so their captured transfers stay Pending for owner review.
+
+This report records executed checks, not device acceptance. Earlier package and
+reference-test history is retained in `CHANGELOG.md`, `reference_test_results.txt`
+and `apk_gate_test_results.txt`.
+
+## Current run - 2026-11-09 (owner phone, partial)
+
+### Notification and SMS-history change (later run on the same phone)
+
+The current debug APK was installed over `app.finanzas` with non-streaming ADB;
+the package launched, and READ_SMS/RECEIVE_SMS remain granted. APK SHA-256:
+`2AD002C793AE4DFE09763C8A1B297545B8E568DD6E855CEA7E43315350105CFE`.
+The `probe` build has a different package ID, was reset for each test run and
+removed after validation; the owner's ledger was not cleared or used for
+synthetic notification data.
+
+| Check | Result | Evidence and limit |
+|---|---|---|
+| `:parser:test`, `:app:testProbeUnitTest` | PASS, 73 + 39 tests | JUnit XML under `build/test-results/`. |
+| `ktlintCheck detekt :app:lintDebug` | PASS; Lint 10 warnings, 0 errors | `tools/phase0_checks.ps1`, `app/build/reports/lint-results-debug.xml`. |
+| `:app:assembleDebug`, APK network check | PASS | Final APK has no INTERNET or ACCESS_NETWORK_STATE. |
+| `tools/run_device_tests.ps1` | PASS, 4 Room tests + 3 notification methods | Isolated probe app: visible-field extractor test, synthetic `cmd notification post -S bigtext` through the actual listener and pipeline, a same-key update, and an `inbox` style notification with empty main text and content in `EXTRA_TEXT_LINES`. Evidence was sanitized; no duplicate was confirmed. |
+| Main app permission and launch | PASS for install/launch | READ_SMS and RECEIVE_SMS granted; notification-listener access granted; `pidof app.finanzas` returned a process. |
+| HyperOS background autostart | PASS for setting and current binding; reboot NOT RUN | Initially `MIUIOP(10008): ignore` blocked the probe listener. The owner enabled Inicio automático for `Finanzas`; `appops` then reported allow and `dumpsys notification` showed its bound listener after updating the main APK. Idle/reboot delivery remains open. |
+| Historical inbox import | NOT RUN on personal inbox | Preview, provider date_sent vs broadcast timestamp and real SMS deduplication remain to be checked without exposing personal bodies. |
+
+CAP-01 and CAP-04 are partial; CAP-06 passed for synthetic visible-field
+extraction and actual big-text/inbox notification callbacks. No bank notification,
+redacted bank event, reboot recovery or live SMS was tested. The SMS import
+pipeline's live/import identity and Pending origin passed in-memory on the device;
+provider reading and the historical UI still require a phone trial.
+
+Phone: model 2311DRK48G, Android 16/API 36, build BP2A.250605.031.A3.
+Detailed observations and open items are in `docs/device_trial_results.txt`.
+
+| Check | Result | Evidence and limit |
+|---|---|---|
+| `:parser:test`, `:app:testDebugUnitTest` | PASS, 73 + 39 tests | JUnit XML in each module's `build/test-results/`. |
+| `ktlintCheck detekt` | PASS | Includes the new Android test source. |
+| `:app:lintDebug` | PASS, 10 warnings, 0 errors | `app/build/reports/lint-results-debug.xml`. |
+| `:app:assembleDebug`, `:app:assembleDebugAndroidTest` | PASS | Both APKs built locally. |
+| `:app:lintRelease :app:assembleRelease` | PASS, unsigned output | `app-release-unsigned.apk` has no network permission and only the two intended exported components. `apksigner verify` reports `DOES NOT VERIFY`; signing/update acceptance remains open. |
+| `verify_apk.py` | PASS | Final debug APK has no INTERNET or ACCESS_NETWORK_STATE. |
+| Merged debug manifest | PASS for SEC-02 static check | Only MainActivity and the BROADCAST_SMS-protected SmsReceiver are exported; notification listener is not exported. Runtime behavior remains open. |
+| Debug APK signing | VERIFIED | Android Debug certificate SHA-256 `FE1A467E60253C6581B0FA08CB6CB384B9E14587304C9FAADB13CEF769C19E86`. Not a release signature. |
+| USB install and launch | PASS | `adb install --no-streaming -r`; `pm path` and `pidof` confirmed the package/process. Streaming installs were intermittently rejected by the phone. |
+| Android Room/capture tests on actual phone | PASS, 4 tests | `tools/run_device_tests.ps1`: manual pair/discard, unpaired transfer guard, restore rollback/replace, and concurrent exact capture deduplication while retaining a distinct same-amount event. In-memory database and separate test Keystore alias. |
+| UI-01 synthetic smoke | PARTIAL PASS | Two test accounts, expense COP 1,500, income COP 2,000, own transfer COP 500; summary 2,000 / 1,500 / 500; estimated balances 0 / 500. Edit/search/delete remain open. |
+
+Previous debug APK SHA-256 (before the notification/history change):
+`447617721B04BDA3D6F751C159720C98FA17AE43580FC3C8ED1E7930DB30F0D3`.
+The Gradle `connectedDebugAndroidTest` task did **not** run tests on this phone:
+its `-g` install was rejected and cleanup removed the target app. The successful
+instrumentation result comes from manual non-streaming ADB installation and
+`am instrument`, as wrapped by `tools/run_device_tests.ps1`.
+
+In that earlier run CAP-01..05, full UI-01..04, SAF backup/restore, release signing,
+migration and lost-phone recovery were NOT RUN. The later synthetic probe run above
+partially covers CAP-01/04 and CAP-06. No real bank message was used.
+
+## Current local run — 2026-11-04
+
+| Check | Result | Evidence and limit |
+|---|---|---|
+| `:parser:test` | PASS, 73 tests, 0 failures/errors | JUnit XML in `parser/build/test-results/test/`. |
+| `:app:testDebugUnitTest` | PASS, 39 tests, 0 failures/errors | JUnit XML in `app/build/test-results/testDebugUnitTest/`; includes TRF-01/02 pair-policy cases. |
+| `ktlintCheck detekt` | PASS | No new style/static-analysis findings. |
+| `:app:lintDebug` | PASS with 9 warnings | 4 version/target notices and 5 plural suggestions in `app/build/reports/lint-results-debug.xml`. |
+| `:app:assembleDebug` | PASS | Generated `app/build/outputs/apk/debug/app-debug.apk`; debug build only. |
+| `verify_apk.py` on that APK | PASS | No INTERNET or ACCESS_NETWORK_STATE declared in inspected APK. |
+| Emulator smoke trial (API 37 AVD) | PASS for tested path | Installed/started debug APK; created two synthetic accounts, a manual transfer, then changed a confirmed expense to a transfer by selecting a distinct counter-account. A missing counter-account showed a validation error. Both legs appeared; monthly income/expense stayed $0 and estimated balances were -$1.500 / +$1.500. This is not an automated Room or phone test. |
+| Final-APK emulator rerun after the restore-lock change | PASS for tested path | Reinstalled the final debug APK over the prior version; existing movements remained visible, the transfer detail showed `$ 500` without a sign, and a new synthetic `$ 1` expense saved and appeared in the monthly total. This checks normal writes, not restore concurrency. |
+
+Commands ran on the owner Windows PC with cached dependencies (`--offline` for
+Gradle). A prior style run failed on a long method/import order; the method was
+refactored and the full local gate above was rerun successfully.
+The final debug APK SHA-256 is
+`C7CE0DECBA55BBE485010AED6895EDBD6E509180CFF71C79C82D6F776A847535`.
+
+## Owner phone SMS and notification repair — 2026-11-09
+
+The initial six-month inbox import had 73 Pending expenses because the only
+owned Bancolombia account had no last four digits and its opening date was
+later than every imported expense. The owner supplied the account suffix; it
+matched all 74 imported expenses. After setting the account opening date to
+May 1, 2026 with its zero opening balance and rerunning import, the phone had
+74 confirmed imported expenses and 9 imported incomes still Pending. All 73
+untouched auto-confirmed expenses have the missing-category reminder. One
+previously owner-edited expense has no reminder; its edit was preserved.
+
+The phone had no enrolled notification apps and notification access was off.
+The installed Bancolombia, Nequi and Nu app packages were enrolled, notification
+access was enabled, and the listener appeared bound in `dumpsys notification`.
+MIUI autostart app-op was re-enabled after the final APK install. Delivery from
+a real bank app and persistence across a reboot were NOT RUN.
+
+`:app:testProbeUnitTest`, `:app:assembleDebug`, and `:app:assembleProbeAndroidTest`
+passed. The isolated `tools/run_device_tests.ps1 -SkipBuild` run passed 8 Room
+tests plus notification extraction and synthetic Bancolombia, Nequi and Nu
+listener tests. The initial all-at-once Gradle instrumentation run failed three
+notification verification methods because it did not post their required
+notifications. The scripted rerun posted them and passed. The updated debug APK
+was installed over the owner app without clearing data. On-screen selection of
+two Pending incomes and two Movements succeeded, and the bulk category dialog
+opened with two Movements selected. Bulk confirmation and category writes were
+verified in the isolated Room suite; they were not applied to owner data.
+`:app:ktlintCheck :app:detekt :app:lintDebug` passed, and the updated APK
+passed `verify_apk.py` with no forbidden network permission.
+
+The revised confirmation resolves an account added after import from the
+captured income's suffix and bank evidence. The Room test confirmed that path
+in a bulk action. The updated app preserves all existing Pending incomes until
+the owner confirms them.
+
+## Not run or not established
+
+| Check | Status |
+|---|---|
+| Automated Room transaction tests for the new manual counter-leg, capture deduplication and restore rollback | NOT RUN |
+| Full phone CAP-01..05, UI-01..04, biometric fallback and OEM behavior | PARTIAL; see owner-phone section above. |
+| SAF provider error, backup interruption, new-phone history reimport | NOT RUN |
+| Schema v2 migration and signed update, MIG-01/REL-01 | NOT RUN; no schema v2 or release signature exists. |
+| Release APK signing and final release permission inspection | NOT RUN |
+| 30–50 reviewed real-bank corpus | NOT COLLECTED; parser coverage remains limited. |
+
+## Release decision
+
+The debug APK is suitable only for the planned test trial. Do not rely on real
+financial data until the device and recovery gates in docs/05 pass. Passing JVM
+tests does not establish Room behavior, bank coverage or capture reliability.

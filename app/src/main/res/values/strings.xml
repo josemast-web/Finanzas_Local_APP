@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI strings in Spanish (Colombia), decision D14. -->
+<resources>
+    <string name="app_name">Finanzas</string>
+    <string name="listener_label">Finanzas: captura de notificaciones</string>
+    <string name="loading">Cargando</string>
+    <string name="cancel">Cancelar</string>
+    <string name="cd_back">Volver</string>
+
+    <!-- F01 first launch (minimal) -->
+    <string name="onboarding_title">Bienvenido a Finanzas</string>
+    <string name="onboarding_local">Todos los datos quedan solo en este teléfono.</string>
+    <string name="onboarding_network">La app no tiene permiso de internet: no envía datos a ningún servidor.</string>
+    <string name="onboarding_account">No hay registro de cuentas ni inicio de sesión.</string>
+    <string name="onboarding_lock">Al abrir la app y tras 5 minutos en segundo plano se pedirá huella o PIN.</string>
+    <string name="onboarding_continue">Continuar</string>
+
+    <!-- Resumen -->
+    <string name="home_empty_title">Sin movimientos</string>
+    <string name="home_setup_capture">Configurar captura</string>
+    <string name="home_add_movement">Agregar movimiento</string>
+        <string name="banner_sms_revoked">Captura SMS sin permiso. La app sigue funcionando sin captura.</string>
+    <string name="banner_notification_revoked">Captura de notificaciones sin acceso. La app sigue funcionando sin captura.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_capture">Captura</string>
+    <string name="settings_capture_desc">Permisos de SMS y notificaciones</string>
+    <string name="settings_sources">Fuentes</string>
+    <string name="settings_sources_desc">Remitentes y apps registrados</string>
+    <string name="settings_diagnostics">Diagnóstico</string>
+    <string name="settings_diagnostics_desc">Estado de la captura en este teléfono</string>
+
+    <!-- F02 capture setup -->
+    <string name="capture_title">Captura</string>
+    <string name="capture_none_active">Sin captura activa. La app sigue funcionando sin captura.</string>
+    <string name="capture_sms_title">SMS</string>
+    <string name="capture_sms_explain">Los SMS de fuentes registradas se procesan en el teléfono. Solo se guarda evidencia sanitizada o metadatos.</string>
+    <string name="capture_notification_title">Notificaciones</string>
+    <string name="capture_notification_explain">Se leen las notificaciones nuevas de apps registradas. Solo se guarda evidencia sanitizada o metadatos.</string>
+    <string name="capture_restricted_explain">Si Android muestra \"Configuración restringida\", es un límite del sistema para apps instaladas fuera de una tienda. Android permite habilitarla desde Ajustes del sistema, Apps, Finanzas, menú de tres puntos.</string>
+    <string name="capture_sms_request">Permitir SMS</string>
+    <string name="capture_open_app_settings">Abrir ajustes del sistema</string>
+    <string name="capture_notification_open">Abrir acceso a notificaciones</string>
+    <string name="capture_notification_rebind">Reconectar servicio</string>
+    <string name="capture_notification_disconnected_since">Desconectado desde: %1$s. Las notificaciones perdidas pueden no recuperarse.</string>
+    <string name="capture_autostart_open">Abrir inicio automático</string>
+    <string name="capture_battery_open">Abrir ajustes de batería</string>
+    <string name="capture_battery_exempt">Optimización de batería de Android: exenta. Verifica también el ajuste de HyperOS.</string>
+    <string name="capture_battery_optimized">Optimización de batería de Android: activa. Verifica también el ajuste de HyperOS.</string>
+    <string name="capture_power_explain">En Xiaomi, permite Inicio automático y elige batería Sin restricciones para Finanzas. Después de reiniciar, revisa que el servicio siga conectado.</string>
+    <string name="capture_history_read_ready">Lectura de bandeja SMS: concedida.</string>
+    <string name="capture_history_read_missing">La importación de SMS antiguos requiere el permiso de lectura.</string>
+    <string name="capture_history_preview">Vista previa de SMS antiguos</string>
+    <string name="capture_history_confirm_body">Hay %1$d SMS de fuentes registradas entre %2$s y %3$s. Se leen desde %4$s (máximo 6 meses); los SMS anteriores a la fecha de saldo inicial de la cuenta no crean movimientos. Los gastos válidos de Transferiste y Pagaste se confirmarán y aparecerán en Movimientos con una nota para asignarles categoría. Los ingresos quedarán en Pendientes para confirmar. Solo se recuperan SMS que siguen en la bandeja. Después de la primera importación, cada vez que abras la app se revisan los últimos días para recuperar SMS que se hayan perdido.</string>
+    <string name="capture_history_no_cutoff">el inicio de la bandeja</string>
+    <string name="capture_history_period">Periodo a leer de la bandeja</string>
+    <string name="capture_history_m1">1 mes</string>
+    <string name="capture_history_m3">3 meses</string>
+    <string name="capture_history_m6">6 meses</string>
+    <string name="capture_unrecognized_show">Ver SMS del banco no reconocidos</string>
+    <string name="capture_unrecognized_hide">Ocultar</string>
+    <string name="capture_unrecognized_empty">No hay SMS del banco sin reconocer en el periodo.</string>
+    <string name="capture_unrecognized_note">Texto enmascarado, solo en pantalla; no se guarda. Revisa nombres antes de compartirlo como ejemplo.</string>
+    <string name="capture_history_import">Importar SMS antiguos</string>
+    <string name="capture_history_result">Procesados: %1$d. Registrados: %7$d. Pendientes: %2$d. Repetidos: %3$d. Solo metadatos: %4$d. Códigos descartados: %5$d. Antes del saldo inicial: %6$d.</string>
+    <string name="history_error">No se pudo leer la bandeja. Código %1$s.</string>
+    <string name="history_no_sources">Aún no hay remitentes SMS registrados. Ve a Ajustes &gt; Fuentes, pulsa \"Buscar remitentes en la bandeja SMS\" y registra cada código del banco (las transferencias y los pagos pueden llegar de códigos distintos).</string>
+    <string name="history_read_denied">Falta el permiso para leer SMS. Pulsa \"Permitir SMS\" y vuelve a intentarlo.</string>
+    <string name="history_too_many">Hay más de 3.000 SMS de fuentes registradas en los últimos 6 meses. Revisa que solo estén registrados los remitentes del banco.</string>
+    <string name="history_stale">Las fuentes registradas cambiaron desde la vista previa. Genera la vista previa de nuevo.</string>
+    <string name="state_no_permission">Sin permiso</string>
+    <string name="state_disconnected">Acceso concedido, servicio desconectado</string>
+    <string name="state_untested">Activa, sin capturas probadas</string>
+    <string name="state_observed">Activa, última captura: %1$s</string>
+
+    <!-- F03 source enrollment -->
+    <string name="sources_title">Fuentes</string>
+    <string name="sources_empty">Ninguna fuente registrada. Los mensajes quedarán en Pendientes.</string>
+    <string name="sources_add">Agregar fuente</string>
+    <string name="sources_route_sms">SMS</string>
+    <string name="sources_route_notification">Notificación</string>
+    <string name="sources_item_caption">%1$s - %2$s</string>
+    <string name="sources_remove_title">Quitar fuente</string>
+    <string name="sources_remove_body">Se dejará de reconocer a %1$s. Las capturas futuras de esta fuente no se marcarán como registradas.</string>
+    <string name="sources_remove_action">Quitar</string>
+    <string name="cd_remove_source">Quitar fuente %1$s</string>
+    <string name="sources_discovery_title">Detectar remitentes</string>
+    <string name="sources_discovery_body">Mientras esté activo se guardan, solo en este teléfono, los remitentes cortos y las apps que envíen mensajes o notificaciones. Al desactivarlo se borra la lista.</string>
+    <string name="sources_candidates_title">Detectados</string>
+    <string name="sources_candidates_empty">Nada detectado todavía. Recibe un mensaje o una notificación de tu banco.</string>
+    <string name="sources_hidden_long_numbers">Remitentes con número largo no guardados por privacidad: %1$d. Si uno es de tu banco, regístralo manualmente.</string>
+    <string name="sources_enroll">Registrar</string>
+    <string name="sources_scan_inbox">Buscar remitentes en la bandeja SMS</string>
+    <string name="sources_inbox_count">%1$d SMS en la bandeja</string>
+    <string name="sources_dialog_title">Registrar fuente</string>
+    <string name="sources_edit_title">Editar fuente</string>
+    <string name="sources_edit_save">Guardar cambios</string>
+    <string name="sources_error_bank">Selecciona una entidad y un formato compatibles.</string>
+    <string name="sources_field_key_sms">Código del remitente (obligatorio)</string>
+    <string name="sources_field_key_package">Paquete de la app (obligatorio)</string>
+    <string name="sources_field_label">Nombre visible (obligatorio)</string>
+    <string name="sources_error_key_sms">Usa el código exacto del remitente: de 3 a 15 dígitos, o de 2 a 11 letras y números.</string>
+    <string name="sources_error_key_package">Usa un nombre de paquete válido, por ejemplo com.ejemplo.app.</string>
+    <string name="sources_error_label">Escribe un nombre de hasta 40 caracteres.</string>
+    <string name="sources_error_duplicate">Esa fuente ya está registrada.</string>
+    <string name="sources_error_write">No se pudo guardar. Intenta de nuevo.</string>
+    <string name="sources_save">Registrar fuente</string>
+
+    <!-- Capture diagnostics (Phase 0 subset of F12) -->
+    <string name="diagnostics_title">Diagnóstico</string>
+    <string name="diag_section_permissions">Permisos y servicio</string>
+    <string name="diag_sms_permission">Permiso SMS</string>
+    <string name="diag_sms_read_permission">Permiso para leer SMS antiguos</string>
+    <string name="diag_notification_access">Acceso a notificaciones</string>
+    <string name="diag_listener">Servicio de notificaciones</string>
+    <string name="diag_listener_last_connected">Última conexión del servicio</string>
+    <string name="diag_listener_last_disconnected">Última desconexión del servicio</string>
+    <string name="diag_section_sms">Captura SMS</string>
+    <string name="diag_section_notification">Captura de notificaciones</string>
+    <string name="diag_enrolled_count">Capturas de fuentes registradas</string>
+    <string name="diag_last_enrolled">Última captura de fuente registrada</string>
+    <string name="diag_unknown_count">Capturas de fuentes no registradas</string>
+    <string name="diag_content_absent">Notificaciones registradas sin contenido visible</string>
+    <string name="diag_section_other">Otros</string>
+    <string name="diag_parser_version">Versión del parser</string>
+    <string name="diag_last_import">Última importación</string>
+    <string name="diag_last_backup">Último respaldo probado</string>
+    <string name="value_granted">Concedido</string>
+    <string name="value_denied">Sin permiso</string>
+    <string name="value_connected">Conectado</string>
+    <string name="value_disconnected">Desconectado</string>
+    <string name="value_never">Nunca</string>
+    <string name="value_unknown">hora no disponible</string>
+    <string name="value_not_tested">Sin capturas probadas</string>
+    <!-- Navigation -->
+    <string name="nav_home">Resumen</string>
+    <string name="nav_movements">Movimientos</string>
+    <string name="nav_pending">Pendientes</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="cd_prev_month">Mes anterior</string>
+    <string name="cd_next_month">Mes siguiente</string>
+    <string name="cd_add_movement">Agregar movimiento</string>
+    <string name="save">Guardar</string>
+    <string name="confirm">Confirmar</string>
+    <string name="edit">Editar</string>
+    <string name="ignore">Ignorar</string>
+    <string name="delete">Eliminar</string>
+    <string name="select">Seleccionar</string>
+    <string name="none">Ninguna</string>
+    <string name="ok">Aceptar</string>
+
+    <!-- Lock (F01, F13, D17) -->
+    <string name="lock_title">Finanzas está bloqueada</string>
+    <string name="lock_body">Usa tu huella, rostro o el PIN del teléfono para ver tus datos.</string>
+    <string name="lock_unlock">Desbloquear</string>
+    <string name="lock_prompt_title">Desbloquear Finanzas</string>
+    <string name="lock_failed">No se pudo verificar tu identidad. Intenta de nuevo.</string>
+    <string name="lock_insecure_title">Sin bloqueo seguro</string>
+    <string name="lock_insecure_body">Este teléfono no tiene PIN, patrón, contraseña ni huella. Cualquier persona con el teléfono podrá ver tus movimientos. Configura un bloqueo en los ajustes del sistema para proteger la app.</string>
+    <string name="lock_insecure_continue">Entiendo el riesgo, continuar</string>
+
+    <!-- Summary (F08) -->
+    <string name="summary_income">Ingresos confirmados</string>
+    <string name="summary_expense">Gastos confirmados</string>
+    <string name="summary_net">Neto del mes</string>
+    <plurals name="summary_pending">
+        <item quantity="one">%1$d movimiento sin confirmar por %2$s (no incluido)</item>
+        <item quantity="many">%1$d movimientos sin confirmar por %2$s (no incluido)</item>
+        <item quantity="other">%1$d movimientos sin confirmar por %2$s (no incluido)</item>
+    </plurals>
+    <string name="summary_by_category">Gastos por categoría</string>
+    <string name="summary_overflow">El total excede el rango permitido. Revisa los montos. Código LED_OVERFLOW.</string>
+    <string name="no_category">Sin categoría</string>
+    <string name="selected_count">%1$d seleccionados</string>
+    <string name="bulk_category">Categoría</string>
+    <string name="bulk_select_all">Todos</string>
+    <string name="bulk_category_title">Asignar categoría a los seleccionados</string>
+    <string name="bulk_hint">Mantén presionado un movimiento para seleccionar varios.</string>
+    <string name="bulk_result">Actualizados %1$d de %2$d. Las transferencias y los tipos que no coinciden con la categoría quedan igual.</string>
+    <string name="bulk_confirm_result">Confirmados %1$d de %2$d. Los que necesitan cuenta o revisión siguen en Pendientes.</string>
+    <string name="empty_month">Sin movimientos en este mes.</string>
+
+    <!-- Movements -->
+    <string name="search">Buscar</string>
+    <string name="movements_empty">Sin movimientos. Agrega uno con el botón +.</string>
+    <string name="filter_category">Categoría: %1$s</string>
+    <string name="clear_filter">Quitar filtro</string>
+    <string name="badge_unconfirmed">Sin confirmar</string>
+    <string name="approx_time">hora aproximada</string>
+    <string name="no_account">Sin cuenta</string>
+    <string name="movement_detail">Movimiento</string>
+    <string name="field_type">Tipo</string>
+    <string name="field_account">Cuenta</string>
+    <string name="field_to_account">Cuenta destino</string>
+    <string name="field_from_account">Cuenta origen</string>
+    <string name="field_amount">Monto en pesos (obligatorio)</string>
+    <string name="field_date">Fecha</string>
+    <string name="field_time">Hora</string>
+    <string name="field_category">Categoría</string>
+    <string name="field_note">Nota (opcional)</string>
+    <string name="field_status">Estado</string>
+    <string name="field_origin">Origen</string>
+    <string name="field_counterparty">Contraparte</string>
+    <string name="origin_manual">Manual</string>
+    <string name="origin_captured">Capturado</string>
+    <string name="origin_imported">Importado de SMS</string>
+    <string name="status_confirmed">Confirmado</string>
+    <string name="status_pending">Sin confirmar</string>
+    <string name="status_ignored">Ignorado</string>
+    <string name="status_deleted">Eliminado</string>
+    <string name="evidence_title">Evidencia sanitizada</string>
+    <string name="evidence_unavailable">Contenido no disponible: solo se guardaron metadatos.</string>
+    <string name="new_movement">Nuevo movimiento</string>
+    <string name="edit_movement">Editar movimiento</string>
+    <string name="edit_and_confirm">Editar y confirmar</string>
+    <string name="error_amount">Escribe un monto mayor que cero, por ejemplo 12.000 o 12.000,50.</string>
+    <string name="error_account">Selecciona una cuenta.</string>
+    <string name="error_to_account">Selecciona una cuenta destino distinta.</string>
+    <string name="error_note">La nota admite hasta 200 caracteres.</string>
+    <string name="error_save">No se pudo guardar. Código %1$s.</string>
+    <string name="error_transfer_leg">Las transferencias propias no se editan; elimínala y créala de nuevo.</string>
+    <string name="need_account">Primero crea una cuenta en Ajustes, Cuentas.</string>
+    <string name="discard_ignore_title">Ignorar movimiento</string>
+    <string name="discard_ignore_body">No contará en los totales. La decisión se conserva aunque el mensaje se procese de nuevo.</string>
+    <string name="discard_delete_title">Eliminar movimiento</string>
+    <string name="discard_delete_body">Se eliminará de los totales y de la lista. Se conserva un registro mínimo para que no vuelva a importarse.</string>
+    <string name="confirm_needs_account">Asigna una cuenta antes de confirmar (usa Editar y confirmar).</string>
+    <string name="confirm_needs_transfer_pair">Clasifica la transferencia con Editar y confirmar: elige gasto o ingreso, o selecciona otra cuenta propia para crear la contrapartida.</string>
+
+    <!-- Pending (F06) -->
+    <string name="pending_empty">Nada pendiente.</string>
+    <string name="pending_metadata_title">Captura sin movimiento</string>
+    <string name="pending_create_manual">Crear movimiento manual</string>
+    <string name="reason_unknown_source">Fuente no registrada</string>
+    <string name="reason_parse_failure">No se pudo leer el mensaje</string>
+    <string name="reason_unresolved_account">Cuenta no identificada</string>
+    <string name="reason_possible_duplicate">Posible duplicado</string>
+    <string name="reason_needs_classification">Transferencia por clasificar: ¿pago a un tercero o entre tus cuentas?</string>
+    <string name="reason_redacted">Contenido no disponible</string>
+    <string name="reason_metadata_only">Solo metadatos (formato no soportado)</string>
+    <string name="reason_imported_review">Importado; revisa antes de confirmar</string>
+    <string name="reason_income_review">Ingreso pendiente de confirmar</string>
+    <string name="reason_income_amount_missing">Ingreso sin monto: completa el valor</string>
+
+    <!-- Types -->
+    <string name="type_expense">Gasto</string>
+    <string name="type_income">Ingreso</string>
+    <string name="type_transfer">Transferencia propia</string>
+    <string name="type_transfer_out">Transferencia enviada</string>
+    <string name="type_transfer_in">Transferencia recibida</string>
+    <string name="type_refund">Reembolso</string>
+    <string name="type_adjustment">Ajuste</string>
+
+    <!-- Accounts (F04) -->
+    <string name="settings_accounts">Cuentas</string>
+    <string name="settings_accounts_desc">Tus cuentas, tarjetas y efectivo</string>
+    <string name="accounts_empty">Ninguna cuenta. Agrega la primera para registrar movimientos.</string>
+    <string name="accounts_add">Agregar cuenta</string>
+    <string name="account_form_title">Cuenta</string>
+    <string name="account_label">Nombre (obligatorio)</string>
+    <string name="account_last4">Últimos 4 dígitos (opcional)</string>
+    <string name="account_opening">Saldo inicial</string>
+    <string name="account_opening_date">Fecha del saldo inicial</string>
+    <string name="account_bank_bancolombia">Bancolombia</string>
+    <string name="account_bank_nequi">Nequi</string>
+    <string name="account_bank_nu">Nu</string>
+    <string name="account_bank_other">Otro / ninguno</string>
+    <string name="account_balance">Saldo estimado: %1$s</string>
+    <string name="account_balance_error">Saldo no disponible (desbordamiento)</string>
+    <string name="account_archived">Archivada</string>
+    <string name="account_archive">Archivar</string>
+    <string name="account_unarchive">Reactivar</string>
+    <string name="account_shared_last4">Guardada. Otra cuenta tiene los mismos 4 dígitos: las capturas de esa terminación irán a Pendientes.</string>
+    <string name="error_label">Escribe un nombre de hasta 40 caracteres.</string>
+    <string name="error_last4">Usa exactamente 4 dígitos.</string>
+    <string name="error_opening">Escribe un saldo válido (0 o más).</string>
+    <string name="acct_savings">Ahorros</string>
+    <string name="acct_checking">Corriente</string>
+    <string name="acct_credit_card">Tarjeta de crédito</string>
+    <string name="acct_cash">Efectivo</string>
+    <string name="acct_wallet">Billetera digital</string>
+    <string name="acct_other">Otra</string>
+
+    <!-- Categories -->
+    <string name="settings_categories">Categorías</string>
+    <string name="settings_categories_desc">Crear y archivar categorías</string>
+    <string name="categories_add">Agregar categoría</string>
+    <string name="category_name">Nombre (obligatorio)</string>
+    <string name="category_kind_expense">Gasto</string>
+    <string name="category_kind_income">Ingreso</string>
+    <string name="category_kind_any">Ambos</string>
+    <string name="error_category_name">Escribe un nombre de hasta 30 caracteres.</string>
+
+    <!-- Source enrollment additions -->
+    <string name="sources_bank">Banco o plantilla</string>
+    <string name="sources_format">Formato de montos del banco</string>
+    <string name="sources_format_co">1.234,56</string>
+    <string name="sources_format_us">1,234.56</string>
+    <string name="sources_format_help">Elige cómo escribe tu banco los montos en sus mensajes. Si no lo eliges, los mensajes quedarán en Pendientes.</string>
+    <string name="sources_item_bank">%1$s - %2$s - %3$s</string>
+
+    <!-- Diagnostics additions -->
+    <string name="diag_section_pipeline">Procesamiento</string>
+    <string name="diag_otp">Códigos de seguridad descartados</string>
+    <string name="diag_duplicates">Repeticiones ignoradas</string>
+    <string name="diag_metadata_only">Capturas solo con metadatos</string>
+    <string name="diag_stored_pending">Movimientos enviados a Pendientes</string>
+    <string name="diag_stored_confirmed">Movimientos confirmados automáticamente</string>
+    <string name="diag_secure_lock">Bloqueo seguro del teléfono</string>
+    <string name="diag_secure_yes">Configurado</string>
+    <string name="diag_secure_no">Sin bloqueo seguro</string>
+    <string name="diag_copy">Copiar resumen</string>
+    <string name="diag_copied">Resumen copiado (solo códigos y conteos).</string>
+    <!-- Backup, restore and CSV (F09, F10, F11) -->
+    <string name="diag_last_restore">Última restauración</string>
+    <string name="settings_backup">Respaldo y exportación</string>
+    <string name="settings_backup_desc">Respaldo cifrado, restauración y CSV</string>
+    <string name="backup_create_title">Crear respaldo cifrado</string>
+    <string name="backup_create_body">El archivo queda cifrado con tu frase. Guárdalo fuera del teléfono. Si pierdes la frase, el respaldo no se puede abrir.</string>
+    <string name="backup_passphrase">Frase de respaldo (mínimo 16 caracteres)</string>
+    <string name="backup_passphrase_confirm">Repite la frase</string>
+    <string name="backup_passphrase_mismatch">Las frases no coinciden.</string>
+    <string name="backup_passphrase_short">Usa al menos 16 caracteres.</string>
+    <string name="backup_choose_file">Elegir dónde guardar</string>
+    <string name="backup_working">Procesando. No cierres la app.</string>
+    <string name="backup_done">Respaldo creado: %1$d cuentas, %2$d movimientos.</string>
+    <string name="restore_title">Restaurar desde un respaldo</string>
+    <string name="restore_body">Reemplaza todos los datos actuales por los del respaldo. Primero se valida el archivo completo; si algo falla, tus datos actuales no cambian.</string>
+    <string name="restore_choose_file">Elegir archivo de respaldo</string>
+    <string name="restore_preview">El respaldo contiene %1$d cuentas, %2$d movimientos y %3$d evidencias. Periodo: %4$s a %5$s.</string>
+    <string name="restore_replace">Reemplazar datos actuales</string>
+    <string name="restore_confirm_title">Reemplazar todos los datos</string>
+    <string name="restore_confirm_body">Se borrarán las cuentas, movimientos y decisiones actuales y se usarán los del respaldo (%1$d movimientos). Las fuentes registradas no se restauran; revísalas en Ajustes, Fuentes.</string>
+    <string name="restore_done">Restauración completa y verificada: %1$d movimientos.</string>
+    <string name="csv_title">Exportar CSV sin cifrar</string>
+    <string name="csv_body">El CSV no está cifrado y sale del control de la app. Cualquiera con el archivo podrá ver tus movimientos. No sirve para restaurar.</string>
+    <string name="csv_export">Exportar CSV</string>
+    <string name="csv_done">CSV exportado: %1$d filas.</string>
+    <string name="csv_header">fecha;tipo;estado;cuenta;categoria;monto_cop;nota</string>
+    <string name="backup_error">No se pudo completar. Código %1$s.</string>
+    <string name="backup_auth_title">Confirma tu identidad para restaurar</string>
+    <string name="backup_dash">-</string>
+</resources>

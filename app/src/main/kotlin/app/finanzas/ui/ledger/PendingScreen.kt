@@ -1,0 +1,151 @@
+package app.finanzas.ui.ledger
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import app.finanzas.R
+import app.finanzas.data.db.CategoryEntity
+import app.finanzas.data.db.PendingReason
+import app.finanzas.data.db.RawMessageEntity
+import app.finanzas.domain.LedgerTime
+import app.finanzas.ui.components.Labels
+import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.SectionHeader
+import app.finanzas.ui.components.TransactionRowItem
+import app.finanzas.ui.theme.LocalSpacing
+
+/** F06: candidates grouped by reason. Nothing here affects confirmed totals until confirmed. */
+@Composable
+fun PendingScreen(
+    state: PendingState?,
+    onOpen: (String) -> Unit,
+    onCreateFromRaw: (RawMessageEntity) -> Unit,
+    onIgnoreRaw: (RawMessageEntity) -> Unit,
+    categories: List<CategoryEntity>,
+    onSetCategory: (Set<String>, String?) -> Unit,
+    onConfirmMany: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val spacing = LocalSpacing.current
+    var selected by remember { mutableStateOf(emptySet<String>()) }
+    var picking by remember { mutableStateOf(false) }
+    BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
+    if (state == null) {
+        LoadingContent(modifier)
+        return
+    }
+    if (state.count == 0) {
+        Text(
+            stringResource(R.string.pending_empty),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = modifier.padding(spacing.screenPadding)
+        )
+        return
+    }
+    val grouped = state.transactions.groupBy { it.tx.pendingReason ?: PendingReason.NEEDS_CLASSIFICATION }
+    LazyColumn(modifier.fillMaxSize().padding(horizontal = spacing.screenPadding)) {
+        if (state.transactions.isNotEmpty()) {
+            item(key = "selection") {
+                if (selected.isNotEmpty()) {
+                    SelectionBar(
+                        count = selected.size,
+                        onSelectAll = { selected = state.transactions.map { it.tx.id }.toSet() },
+                        onCategory = { picking = true },
+                        onConfirm = {
+                            onConfirmMany(selected)
+                            selected = emptySet()
+                        },
+                        onClear = { selected = emptySet() }
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.bulk_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        PendingReason.entries.forEach { reason ->
+            val rows = grouped[reason].orEmpty()
+            if (rows.isNotEmpty()) {
+                item(key = "h-" + reason.name) { SectionHeader(stringResource(Labels.reason(reason))) }
+                items(rows, key = { it.tx.id }) { row ->
+                    val id = row.tx.id
+                    TransactionRowItem(
+                        row = row,
+                        selected = if (selected.isEmpty()) null else id in selected,
+                        onLongClick = { selected = selected.toggle(id) }
+                    ) {
+                        if (selected.isEmpty()) {
+                            onOpen(id)
+                        } else {
+                            selected = selected.toggle(id)
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+        if (state.rawMessages.isNotEmpty()) {
+            item(key = "h-raw") { SectionHeader(stringResource(R.string.pending_metadata_title)) }
+            items(state.rawMessages, key = { it.id }) { raw ->
+                RawItem(raw, { onCreateFromRaw(raw) }, { onIgnoreRaw(raw) })
+            }
+        }
+    }
+    if (picking) {
+        CategoryPickerDialog(
+            categories = categories,
+            onPick = { categoryId ->
+                onSetCategory(selected, categoryId)
+                selected = emptySet()
+                picking = false
+            },
+            onDismiss = { picking = false }
+        )
+    }
+}
+
+/** Metadata-only item: source, time and reason only; the original body was never stored. */
+@Composable
+private fun RawItem(raw: RawMessageEntity, onCreate: () -> Unit, onIgnore: () -> Unit) {
+    val spacing = LocalSpacing.current
+    Card(Modifier.padding(vertical = spacing.xs)) {
+        Column(Modifier.padding(spacing.m), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            raw.pendingReason?.let {
+                Text(stringResource(Labels.reason(it)), style = MaterialTheme.typography.titleSmall)
+            }
+            Text(
+                LedgerTime.display(LedgerTime.fromEpochMillis(raw.capturedAtMs)) + " - " + raw.sourceKind.name +
+                    (raw.sourceKey?.let { " - $it" } ?: ""),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                raw.sanitizedBody ?: stringResource(R.string.evidence_unavailable),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Row {
+                TextButton(onClick = onCreate) { Text(stringResource(R.string.pending_create_manual)) }
+                TextButton(onClick = onIgnore) { Text(stringResource(R.string.ignore)) }
+            }
+        }
+    }
+}

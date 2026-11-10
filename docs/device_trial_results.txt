@@ -1,0 +1,56 @@
+FINANZAS LOCAL - ENSAYO PARCIAL EN TELEFONO
+Fecha: 2026-11-09
+Probador: propietario con asistencia de Codex por ADB; sin datos bancarios reales
+Telefono: modelo 2311DRK48G, Android 16 (API 36), build BP2A.250605.031.A3
+Version del sistema mostrada en la imagen: 3.0.10.0.WNLMIXM
+Ruta de instalacion: USB / adb install --no-streaming -r
+Paquete: app.finanzas; versionCode 1; versionName 0.0.1-phase0; targetSdk 36
+APK de prueba instalado: app/build/outputs/apk/debug/app-debug.apk
+APK SHA-256: 447617721B04BDA3D6F751C159720C98FA17AE43580FC3C8ED1E7930DB30F0D3
+Certificado: Android Debug; SHA-256 FE1A467E60253C6581B0FA08CB6CB384B9E14587304C9FAADB13CEF769C19E86
+
+RESULTADOS OBSERVADOS
+- Compilacion local: 73 pruebas :parser y 39 :app pasan; ktlint, detekt, Lint
+  (10 advertencias, 0 errores), assembleDebug y verify_apk.py pasan.
+- Permisos del APK: no declara INTERNET ni ACCESS_NETWORK_STATE.
+- SEC-02 (solo manifiesto fusionado): MainActivity y SmsReceiver son los unicos
+  componentes exportados; SmsReceiver requiere BROADCAST_SMS. El listener de
+  notificaciones no se exporta. No se ha probado aun el comportamiento del sistema.
+- Instalacion y arranque: PASS con adb --no-streaming. El telefono rechazo algunas
+  instalaciones streaming con INSTALL_FAILED_USER_RESTRICTED. La tarea Gradle
+  connectedDebugAndroidTest intento -g, fue rechazada y retiro la app al limpiar;
+  se reinstalo luego el APK final sin streaming. No usar esa tarea en este telefono.
+- Pruebas instrumentadas: OK (4 tests) con tools/run_device_tests.ps1.
+  Room en memoria: par manual/descartar ambos movimientos (TRF-01), bloqueo de
+  confirmacion sin par (TRF-02), rollback de restauracion fallida y restauracion
+  valida con IDs estables (BAK-02/04 parcial); captura concurrente identica sin
+  duplicar evidencia ni movimiento y evento distinto de igual monto conservado
+  (DED-01/04/05 parcial). No toca la base persistente; usa un alias Keystore de prueba.
+- UI-01 parcial: en la app instalada se crearon Prueba_Ahorros y Prueba_Efectivo,
+  un gasto COP 1.500, un ingreso COP 2.000 y una transferencia propia COP 500.
+  Movimientos mostro ambas piernas; Resumen mostro ingresos 2.000, gastos 1.500
+  y neto 500. Saldos estimados: Ahorros 0, Efectivo 500. No se probaron aun
+  edicion, busqueda ni eliminacion.
+- La app se desbloqueo con intervencion del propietario y llego a Resumen.
+- READ_SMS y RECEIVE_SMS seguian sin conceder al cierre de este ensayo.
+- La variante release compilo sin firma; Lint paso y el APK unsigned no declara
+  permisos de red ni agrega componentes exportados. apksigner: DOES NOT VERIFY.
+  No es un APK de distribucion.
+
+PENDIENTE / NO PROBADO
+- CAP-01..05: captura real, permisos, remitentes, notificaciones, reinicio,
+  force-stop, pantalla bloqueada y comportamiento de bateria de este telefono.
+- UI-02: timeout de cinco minutos, credencial alternativa y miniatura de recientes.
+- UI-03/04: estados de error/redaccion, TalkBack, fuente al 200% y modo oscuro.
+- UI-01: editar, buscar, eliminar y monto invalido.
+- BAK-02/04/05 en SAF: exportar .fzbk, frase incorrecta, restaurar, proveedor
+  fallido e interrupcion. El ensayo de UI se interrumpio al pasar el telefono a
+  una pantalla del sistema; no se creo ni se restauro un archivo de respaldo.
+- SEC-03: exclusiones de nube y transferencia dispositivo a dispositivo en este
+  fabricante. SEC-01, MIG-01, REL-01/02: APK release firmado, actualizacion y
+  recuperacion en otro telefono no existen todavia.
+- Corpus bancario revisado: no se recopilo. No compartir SMS completos ni OTP.
+
+Evidencia local: salida de phase0_checks.ps1, salida OK (4 tests) de ADB,
+app/build/reports/lint-results-debug.xml y el APK identificado por el hash.
+No usar datos financieros reales hasta completar los gates de docs/05.
