@@ -174,6 +174,25 @@ captured income's suffix and bank evidence. The Room test confirmed that path
 in a bulk action. The updated app preserves all existing Pending incomes until
 the owner confirms them.
 
+## Current-balance onboarding and source bootstrap — 2026-11-09
+
+The screenshot contains a Nequi outgoing notification and a Nu outgoing
+notification whose destination is Bancolombia. The owner had no notification
+emitted by the Bancolombia app. The Nu parser has a screenshot-shaped synthetic
+masked-recipient test; the Nequi structure is covered by the existing fixture.
+Neither a real Nequi/Nu callback nor a Bancolombia notification format was
+established by this screenshot.
+
+| Check | Result | Evidence |
+|---|---|---|
+| `:parser:test` and `:app:testProbeUnitTest` | PASS | 91 parser and 47 app JVM tests, including the Nu masked-recipient form, v1 backup decode and current-balance arithmetic. |
+| `:app:ktlintCheck :app:detekt :app:lintDebug :app:assembleDebug :app:assembleProbeAndroidTest` | PASS | Kotlin format, static analysis, Lint and APK builds. |
+| `tools/run_device_tests.ps1 -SkipBuild` | PASS | Owner phone, isolated probe: 9 Room tests, one exported-schema v1-to-v2 migration test and seven notification extraction/synthetic listener methods. Historical expense is in the September query while the November snapshot balance is unchanged. Probe packages removed. |
+| `verify_apk.py` and `apksigner verify` | PASS | No INTERNET or ACCESS_NETWORK_STATE permission; APK signature scheme v2 verifies with one debug signer. |
+| Fresh app source enrollment and onboarding on owner phone | PASS for setup state | Installed the updated APK with `adb install --no-streaming -r`, then stopped the app and removed only its six private Room/DataStore files. `pm clear` was avoided because it revoked SMS and listener permissions on the isolated probe under HyperOS. On relaunch, the first-run account form showed Bancolombia/Nequi/Nu and current balance; its Save parent was disabled with empty fields. The three installed bank packages and two previously observed SMS codes appeared in the new source store. READ_SMS/RECEIVE_SMS, listener access and MIUI autostart remained enabled; the listener was bound. The owner has not entered balances yet, so post-onboarding inbox import is NOT RUN. |
+
+Debug APK SHA-256: `972FE5DCB4F8467E6D2688FB788E0D3465662BC590ACE9A26B61D39D7977460D`.
+
 ## Not run or not established
 
 | Check | Status |
@@ -181,7 +200,7 @@ the owner confirms them.
 | Automated Room transaction tests for the new manual counter-leg, capture deduplication and restore rollback | NOT RUN |
 | Full phone CAP-01..05, UI-01..04, biometric fallback and OEM behavior | PARTIAL; see owner-phone section above. |
 | SAF provider error, backup interruption, new-phone history reimport | NOT RUN |
-| Schema v2 migration and signed update, MIG-01/REL-01 | NOT RUN; no schema v2 or release signature exists. |
+| Schema v2 migration and signed update, MIG-01/REL-01 | Room v1-to-v2 migration PASS in the isolated owner-phone probe; release-signed update NOT RUN. |
 | Release APK signing and final release permission inspection | NOT RUN |
 | 30–50 reviewed real-bank corpus | NOT COLLECTED; parser coverage remains limited. |
 

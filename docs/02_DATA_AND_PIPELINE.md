@@ -1,5 +1,5 @@
 # Data contract and processing pipeline
-Status: Room schema v1 is implemented; in-memory transfer, restore and exact
+Status: Room schema v2 is implemented; in-memory transfer, restore and exact
 capture-deduplication tests passed on the owner phone. Broader reconciliation and
 reprocessing device tests remain open (docs/15).
 
@@ -9,7 +9,7 @@ unique identities. Use foreign keys, explicit unique indexes and transactions.
 
 | Entity | Required content / invariant |
 |---|---|
-| account | id, owner flag, bank ID, account type, label, optional last4, currency, opening balance/date; last4 is not unique. |
+| account | id, owner flag, bank ID, account type, label, optional last4, currency, current balance and balance-snapshot date/time (`openingAt`); last4 is not unique. |
 | raw_message | id, source kind, enrolled source key, sanitized body or null, source timestamp, captured timestamp, sanitizer version, parse version, trust state, parse state, reason code. No original body. |
 | event_alias | source namespace/key epoch, stable alias, raw_message_id; UNIQUE(namespace, alias). Native IDs are installation-scoped. |
 | parse_attempt | message_id, parser version, result/reason, derived candidate; no original input or secret-bearing exception. |
@@ -72,13 +72,14 @@ device comparison before claiming DED-02 fully verified.
 The importer reads only `content://sms/inbox` after READ_SMS is granted. Sender
 discovery retains at most 10 short/alphanumeric candidate keys and counts, never
 personal-length numbers or bodies. A preview counts enrolled senders in the selected
-one-, three- or six-month window; the account opening date is checked after account
-resolution. At most 3,000 rows are accepted per preview. After explicit import,
+one-, three- or six-month window. At most 3,000 rows are accepted per preview. After explicit import,
 valid outgoing Bancolombia expenses with resolved accounts and no similar movement
 are IMPORTED/CONFIRMED. Recognized income and uncertain candidates remain
-IMPORTED/PENDING. Existing Room columns store these enum names as text, so schema
-v1 and `schemas/1.json` do not change and no Room migration is needed. The logical
-backup fields stay the same; older app builds may reject INCOME_REVIEW.
+IMPORTED/PENDING. Historical expenses before the current-balance snapshot remain in
+Movements and historical reports, but are excluded from the estimated balance.
+Room v1 to v2 adds `account.openingAt`, initialized to midnight on the old opening
+date. New accounts snapshot the current date and time. Logical backup schema v2
+includes this field; the v1 reader derives midnight from `openingDate`.
 
 Use UNIQUE constraints and atomic inserts to make concurrent retries safe. Distinct
 native IDs must preserve two legitimate identical purchases. Fallback collisions

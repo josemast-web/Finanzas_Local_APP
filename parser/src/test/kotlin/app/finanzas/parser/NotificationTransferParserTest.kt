@@ -71,6 +71,14 @@ class NotificationTransferParserTest {
     }
 
     @Test
+    fun maskedRecipientWithThreeNamesMatchesNuScreenshotShape() {
+        val raw = "Enviaste \$2.000,00\nLe enviaste a AAA*** BBB**** CCC***** en su cuenta de Bancolombia."
+        val safe = NotificationTransferMasker.sanitize("nu", raw)
+        assertEquals(SanitizationResult.Sanitized("Nu: Enviaste \$2.000,00"), safe)
+        assertFalse((safe as SanitizationResult.Sanitized).body.contains("AAA"))
+    }
+
+    @Test
     fun fragmentsAndOtherActionsStayMetadataOnly() {
         assertTrue(NotificationTransferMasker.sanitize("nu", "Enviaste \$2.000,00") is SanitizationResult.MetadataOnly)
         assertTrue(NotificationTransferMasker.sanitize("nequi", "Recibiste \$1.000") is SanitizationResult.MetadataOnly)

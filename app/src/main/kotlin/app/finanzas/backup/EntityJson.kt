@@ -33,14 +33,16 @@ internal object EntityJson {
     fun account(a: AccountEntity) = o(
         "id" to a.id, "label" to a.label, "type" to a.type, "owned" to a.owned, "bankId" to a.bankId,
         "last4" to a.last4, "currency" to a.currency, "openingBalanceMinor" to a.openingBalanceMinor,
-        "openingDate" to a.openingDate, "archived" to a.archived, "createdAtMs" to a.createdAtMs
+        "openingDate" to a.openingDate, "openingAt" to a.openingAt,
+        "archived" to a.archived, "createdAtMs" to a.createdAtMs
     )
 
-    fun toAccount(j: JsonObject) = AccountEntity(
+    fun toAccount(j: JsonObject, version: Int) = AccountEntity(
         id = j.str("id"), label = j.str("label"), type = j.enum("type"), owned = j.bool("owned"),
         bankId = j.optStr("bankId"), last4 = j.optStr("last4"), currency = j.str("currency"),
         openingBalanceMinor = j.long("openingBalanceMinor"), openingDate = j.str("openingDate"),
-        archived = j.bool("archived"), createdAtMs = j.long("createdAtMs")
+        archived = j.bool("archived"), createdAtMs = j.long("createdAtMs"),
+        openingAt = if (version == 1) "${j.str("openingDate")}T00:00:00" else j.str("openingAt")
     )
 
     fun category(c: CategoryEntity) = o(

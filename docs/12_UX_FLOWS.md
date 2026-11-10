@@ -8,9 +8,12 @@ Flows are listed in roadmap order. A flow is done only when its tests pass on th
 
 ## F01 - First launch and app lock (Phase 0/3)
 1. User opens the app. No financial data exists yet.
-2. App explains in one screen: local-only, no network, no account registration.
+2. App explains local-only storage, then requires at least one savings account or
+   Nequi/Nu wallet and an explicit current balance (zero is valid). Bancolombia
+   accounts require the last four digits for SMS matching. More accounts can be added.
 3. App requests the supported lock method (biometric or device credential).
-4. On success the user reaches Resumen in its empty state.
+4. After an account is saved, Continue opens Resumen. Earlier SMS expenses remain
+   visible in Movimientos and reports without changing the entered current balance.
 - Failure: no biometric enrolled -> offer device credential. No secure lock on the
   device -> explain the risk and allow continuing only after explicit acknowledgement (CONFIRMED, D17).
   Diagnostics then shows "Sin bloqueo seguro" and the warning repeats on each launch until a lock is set (PROPOSED).
@@ -34,9 +37,10 @@ Flows are listed in roadmap order. A flow is done only when its tests pass on th
 - Tests: CAP-01, CAP-02, CAP-03.
 
 ## F03 - Source enrollment (Phase 0)
-1. Ajustes > Fuentes lists enrolled SMS sender codes and app packages (initially empty).
-2. User adds a source from an observed message or installed app list; never from a
-   shipped default list.
+1. Ajustes > Fuentes lists enrolled SMS sender codes and app packages. First launch
+   enrolls two sender codes observed on the owner's phone and exact Bancolombia,
+   Nequi and Nu packages only when installed. The owner can remove them later.
+2. User can add another source from an observed message or installed app list.
 3. App stores the source key and a user label.
    The owner selects a bank template and format. An enrolled row can be edited in
    place to correct its label/template; route and package/sender key stay fixed.

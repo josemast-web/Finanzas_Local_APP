@@ -8,6 +8,7 @@ import app.finanzas.parser.NotificationTransferMasker
 import app.finanzas.parser.SanitizationResult
 import app.finanzas.parser.TxType
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
@@ -34,6 +35,7 @@ object BackupValidator {
     ).firstNotNullOfOrNull { it() }
 
     private fun header(s: BackupSnapshot): String? = when {
+        s.schemaVersion != BackupSnapshot.SCHEMA_VERSION -> "SCHEMA"
         s.currency != "COP" -> "CURRENCY"
         runCatching { ZoneId.of(s.zoneId) }.isFailure -> "ZONE"
         else -> null
@@ -69,6 +71,8 @@ object BackupValidator {
             a.currency != "COP" -> "ACCOUNT_CURRENCY"
             a.openingBalanceMinor < 0 -> "ACCOUNT_OPENING"
             !isDate(a.openingDate) -> "ACCOUNT_DATE"
+            runCatching { LocalDateTime.parse(a.openingAt).toLocalDate().toString() == a.openingDate }
+                .getOrDefault(false).not() -> "ACCOUNT_ANCHOR"
             else -> null
         }
     }

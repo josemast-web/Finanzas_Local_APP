@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
@@ -20,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TransferGroupEntity::class,
         KeyEpochEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class FinanzasDatabase : RoomDatabase() {
@@ -38,8 +39,17 @@ abstract class FinanzasDatabase : RoomDatabase() {
         /** No destructive migration fallback (CLAUDE.md): a missing migration fails loudly. */
         fun build(context: Context): FinanzasDatabase =
             Room.databaseBuilder(context, FinanzasDatabase::class.java, NAME)
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(SeedCallback)
                 .build()
+    }
+}
+
+/** Existing date-only anchors keep their original start-of-day meaning. */
+internal val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE account ADD COLUMN openingAt TEXT NOT NULL DEFAULT ''")
+        db.execSQL("UPDATE account SET openingAt = openingDate || 'T00:00:00'")
     }
 }
 

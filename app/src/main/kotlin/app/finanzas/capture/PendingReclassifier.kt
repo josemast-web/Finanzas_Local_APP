@@ -3,7 +3,6 @@ package app.finanzas.capture
 import androidx.room.withTransaction
 import app.finanzas.data.db.FinanzasDatabase
 import app.finanzas.data.db.LedgerStatus
-import app.finanzas.data.db.Origin
 import app.finanzas.data.db.TransactionEntity
 import app.finanzas.data.db.TrustState
 import app.finanzas.domain.CaptureDecision
@@ -15,7 +14,6 @@ import app.finanzas.parser.CaptureSource
 import app.finanzas.parser.ParseResult
 import app.finanzas.parser.ParsedTransaction
 import app.finanzas.parser.SanitizedMessage
-import java.time.LocalDate
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -60,7 +58,6 @@ class PendingReclassifier(
         val parsed = (BancolombiaParser(format).parse(message) as? ParseResult.Success)?.transaction
             ?.takeIf { it.deterministic } ?: return false
         val accountId = tx.accountId ?: resolveAccount(parsed, raw.bankId) ?: return false
-        if (tx.origin == Origin.IMPORTED && isBeforeOpening(accountId, parsed)) return false
         if (hasSimilar(tx.id, accountId, parsed)) return false
         val occurredAt = LedgerTime.toStoragePreservingSeconds(parsed.occurredAt)
         db.transactions().update(
@@ -87,12 +84,6 @@ class PendingReclassifier(
         return db.accounts().findOwnedByLast4(last4)
             .filter { it.bankId == null || it.bankId == bankId }
             .singleOrNull()?.id
-    }
-
-    private suspend fun isBeforeOpening(accountId: String, parsed: ParsedTransaction): Boolean {
-        val opening = db.accounts().get(accountId)?.openingDate
-            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return false
-        return parsed.occurredAt.toLocalDate().isBefore(opening)
     }
 
     private suspend fun hasSimilar(excludeId: String, accountId: String, parsed: ParsedTransaction): Boolean =

@@ -11,9 +11,18 @@
     <string name="onboarding_title">Bienvenido a Finanzas</string>
     <string name="onboarding_local">Todos los datos quedan solo en este teléfono.</string>
     <string name="onboarding_network">La app no tiene permiso de internet: no envía datos a ningún servidor.</string>
-    <string name="onboarding_account">No hay registro de cuentas ni inicio de sesión.</string>
+    <string name="onboarding_account">Agrega una cuenta de ahorro o billetera</string>
     <string name="onboarding_lock">Al abrir la app y tras 5 minutos en segundo plano se pedirá huella o PIN.</string>
     <string name="onboarding_continue">Continuar</string>
+    <string name="onboarding_balance_explain">Registra el saldo que tiene cada cuenta ahora. Los gastos de SMS anteriores se mostrarán en el historial sin descontarse de este saldo.</string>
+    <string name="onboarding_accounts_title">Cuentas registradas</string>
+    <string name="onboarding_add_account">Agregar otra cuenta</string>
+    <string name="onboarding_last4_required">Escribe los últimos 4 dígitos para reconocer los SMS de esta cuenta.</string>
+    <string name="onboarding_current_balance">Saldo actual</string>
+    <string name="onboarding_zero_allowed">Escribe 0 si la cuenta no tiene saldo.</string>
+    <string name="onboarding_sources">Apps bancarias registradas para notificaciones: %1$s</string>
+    <string name="onboarding_no_sources">Ninguna detectada</string>
+    <string name="onboarding_notification_permission">Android aún necesita que habilites el acceso a notificaciones para capturarlas.</string>
 
     <!-- Resumen -->
     <string name="home_empty_title">Sin movimientos</string>
@@ -62,7 +71,7 @@
     <string name="capture_unrecognized_empty">No hay SMS del banco sin reconocer en el periodo.</string>
     <string name="capture_unrecognized_note">Texto enmascarado, solo en pantalla; no se guarda. Revisa nombres antes de compartirlo como ejemplo.</string>
     <string name="capture_history_import">Importar SMS antiguos</string>
-    <string name="capture_history_result">Procesados: %1$d. Registrados: %7$d. Pendientes: %2$d. Repetidos: %3$d. Solo metadatos: %4$d. Códigos descartados: %5$d. Antes del saldo inicial: %6$d.</string>
+    <string name="capture_history_result">Procesados: %1$d. Registrados: %6$d. Pendientes: %2$d. Repetidos: %3$d. Solo metadatos: %4$d. Códigos descartados: %5$d.</string>
     <string name="history_error">No se pudo leer la bandeja. Código %1$s.</string>
     <string name="history_no_sources">Aún no hay remitentes SMS registrados. Ve a Ajustes &gt; Fuentes, pulsa \"Buscar remitentes en la bandeja SMS\" y registra cada código del banco (las transferencias y los pagos pueden llegar de códigos distintos).</string>
     <string name="history_read_denied">Falta el permiso para leer SMS. Pulsa \"Permitir SMS\" y vuelve a intentarlo.</string>

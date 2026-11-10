@@ -59,7 +59,8 @@ object Samples {
             note = null
         )
         return BackupSnapshot(
-            schemaVersion = 1, createdAtMs = 10, appVersion = "test", zoneId = "America/Bogota", currency = "COP",
+            schemaVersion = BackupSnapshot.SCHEMA_VERSION, createdAtMs = 10,
+            appVersion = "test", zoneId = "America/Bogota", currency = "COP",
             accounts = listOf(
                 account("a1", "Ahorros", AccountType.SAVINGS, "bancolombia", "1234", 0),
                 account("a2", "Efectivo", AccountType.CASH, null, null, 10_000)

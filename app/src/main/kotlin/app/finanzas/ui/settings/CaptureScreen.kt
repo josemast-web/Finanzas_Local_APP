@@ -131,7 +131,6 @@ fun CaptureScreen(
                             result.duplicates,
                             result.metadataOnly,
                             result.discarded,
-                            result.beforeOpening,
                             result.confirmed
                         ),
                         style = MaterialTheme.typography.bodySmall

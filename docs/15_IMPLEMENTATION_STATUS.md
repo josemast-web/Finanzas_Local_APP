@@ -1,4 +1,13 @@
 # Implementation status after the first owner-phone trial
+2026-11-09 current-balance update: Room schema v2 adds an exact balance-snapshot
+time, and logical backup schema v2 reads v1 backups. First launch requires an
+account with explicit current balance before entering Resumen. Historical SMS
+expenses before the snapshot remain confirmed in Movimientos and historical
+reports but do not change the current balance. First launch enrolls two previously
+observed SMS sender codes plus installed bank notification packages. Nequi/Nu
+screenshot structures have parser coverage; no actual Bancolombia notification
+sample or real-bank callback has been verified.
+
 Revision 1.8 addition (2026-11-09): valid enrolled `Transferiste` and `Pagaste`
 SMS with a resolved account and no possible duplicate become confirmed expenses on
 first import, with a generated category reminder. Recognized `recibiste` SMS with
@@ -9,7 +18,7 @@ gates and seven in-memory Room tests on an API 37 emulator and the owner phone
 passed (docs/10). The first owner-phone probe install was canceled by Android;
 the requested retry succeeded. The updated main debug APK installed over the app
 and launched without clearing data. Real inbox and touch UI validation remain open.
-Room schema and backup JSON remain v1.
+At that revision, Room schema and backup JSON were v1.
 
 Revision 1.5 | 2026-11-09 | A partial Android 16 phone trial and four in-memory
 Room tests now pass. Capture, SAF restore and release exit gates remain OPEN.
@@ -22,8 +31,8 @@ HyperOS reboot recovery are still open. Room schema remains v1; the new
 IMPORTED/IMPORTED_REVIEW enum values use existing text columns.
 
 1.6 addition (2026-11-09): SMS history import reads at most 6 months back; the
-per-account opening date is applied after account resolution (BEFORE_OPENING, no
-movement). Nequi/Nu movements resolve to the single owned account of that bank.
+per-account opening date formerly excluded older SMS; schema v2 now books those
+as history without reducing a later balance snapshot. Nequi/Nu movements resolve to the single owned account of that bank.
 Nequi/Nu/payment sanitizers tolerate CRLF, repeated spaces, a missing title line,
 any Nu destination bank, merchant symbols and an optional SMS footer. History
 errors show guidance instead of raw codes. reference/ and check_reference.py
@@ -59,9 +68,9 @@ until the device trial (docs/14) and the restore rehearsal (BAK-02, REL-02) pass
 | Phase | Delivered in code | Verified locally | Still open (needs phone or later work) |
 |---|---|---|---|
 | 1 Parser | reference/core moved into `:parser` (parser + `app.finanzas.security` EventIdentity/BackupCrypto); `ManualAmount` strict input; fixtures loaded from `fixtures/` as test resources | All reference cases ported to JUnit 5 (data-driven fixtures, amounts, sanitizer, dates, registry, HMAC identity, backup crypto); detekt baseline for imported reference style only | 30-50 reviewed real messages (Phase 1 step 4); new templates only from reviewed examples |
-| 2 Persistence | Room schema v1 per docs/02 (11 tables, UUIDs, FKs, unique alias and evidence indexes, exported schema `app/schemas/1.json`); pipeline: source policy -> sanitize/OTP discard -> Keystore HMAC fingerprint with key epochs -> atomic insert under restore lock -> parse -> account resolution -> status decision; overrides, decisions and tombstones; F04 accounts, F05 manual entry incl. own-transfer pairs | Domain logic tests; in-memory Room tests on Android 16 for manual pairs, restore rollback and concurrent capture deduplication (DED-01/04/05 partial) | Cross-channel reconciliation, REP-01/02 and KEY-01 remain; reprocessing after the Bancolombia parser v2 upgrade is not implemented |
+| 2 Persistence | Room schema v2 with v1 migration and exported schemas; account balance-snapshot timestamp; pipeline, overrides, decisions and tombstones; F04 accounts, F05 manual entry incl. own-transfer pairs | Domain logic tests; Room migration and historical expense/balance tests on Android 16 | Cross-channel reconciliation, REP-01/02 and KEY-01 remain |
 | 3 UI and lock | Bottom navigation (Resumen, Movimientos, Pendientes, Ajustes); list/search/detail/edit; F06 review (confirm, edit and confirm, ignore, metadata-only items); F08 summary with Pending separate; F12 diagnostics with copyable codes; F13 lock (biometric or device credential, 5-minute background relock, D17 warning); FLAG_SECURE; es-CO money; TalkBack amount text | Compile, Lint, ktlint, detekt; route/lock tests; synthetic account, manual entry, transfer and totals smoke on owner phone | Rest of UI-01..04 on the phone (edit, search, delete, TalkBack, 200% font, states, timeout); biometric fallback across Android versions |
-| 4 Backup | Logical JSON schemaVersion 1; encrypted export via SAF; restore: bounded read, decrypt, strict decode, full validation (IDs, references, transfers, dates, privacy re-sanitization check), preview, authenticated confirmation, single-transaction replace with a shared domain-write lock; restored key epochs inactive; CSV export with formula neutralization | Codec/crypto/validation JVM tests; in-memory Room rollback and valid replace on owner phone | SAF export/restore and provider/interruption tests (BAK-02/04/05); restore-write concurrency test; MIG-01 needs schema v2 |
+| 4 Backup | Logical JSON schemaVersion 2, v1 reader; encrypted export via SAF; validated restore and CSV export | Codec/crypto/validation JVM tests, v1 decoder test, in-memory Room rollback and valid replace on owner phone | SAF export/restore and provider/interruption tests (BAK-02/04/05); restore-write concurrency test; signed update not tested |
 | 5 Reconciliation | Possible-duplicate flag and NEEDS_CLASSIFICATION for captured transfers; manual transfer pairs; captured unpaired transfer can be classified as expense/income or paired with an explicitly selected owned account using a manual counter-leg; direct unpaired confirmation blocked | Transfer-pair planning JVM tests; emulator edit-to-transfer smoke; owner-phone manual pair UI and in-memory Room guard (docs/10) | Pair proposals between two captured legs (F07), captured counter-leg device test, fees/refunds linking, category rules |
 | 6 Release | Signing not configured | Unsigned `assembleRelease` and `lintRelease` pass; unsigned APK passes the no-network and exported-component checks | Owner-controlled signing key, signed release APK, update and recovery tests |
 

@@ -10,6 +10,7 @@ missing test with a claim that a feature is complete. Actual results are in docu
 | CAP-04 | Notification update/group/redaction. | No duplicate confirmed operation; hidden content is not invented. |
 | CAP-06 | Big text, inbox lines, messaging text, subtext and title. | Visible content reaches the sanitizer; title-only/hidden text is never guessed as a payment. |
 | CAP-07 | Screenshot-derived Nequi/Nu outgoing notifications. | Title and body produce Pending transfer proposals with exact CO amounts, SOURCE_FALLBACK time and no Nu recipient text stored. |
+| CAP-09 | Fresh first launch source enrollment. | Previously observed SMS codes are enrolled; exact Nequi/Nu/Bancolombia packages are enrolled only when installed; listener permission is still user-controlled. |
 | CAP-08 | Screenshot-derived Bancolombia `Pagaste` SMS. | Enrolled US-format source with resolved account yields one confirmed expense with seconds preserved and a category reminder; re-delivery is idempotent. |
 | CAP-05 | Unknown sender / body bank prefix. | Pending only; confirmed totals unchanged. |
 | SAN-01 | Supported full identifiers. | Stored evidence contains only suffixes; parser still works. |
@@ -34,7 +35,7 @@ missing test with a claim that a feature is complete. Actual results are in docu
 | HIST-02 | Preview historical import. | Count, date range and selected time-window cutoff appear before confirmation; over-limit and permission errors are explicit. |
 | HIST-03 | Import and reimport inbox SMS. | Valid `Transferiste`/`Pagaste` expenses are confirmed on first import; recognized income stays Pending; repeated import and live-plus-import share an alias when PDU metadata matches. |
 | HIST-04 | Import after restore/new installation. | A different fingerprint key cannot silently confirm a duplicate; owner reviews candidates. |
-| HIST-05 | Choose 1, 3 or 6 months and preview. | Cutoff never exceeds 6 months; count comes from the provider without reading bodies; imported rows before the resolved account's opening date are counted as "Antes del saldo inicial". |
+| HIST-05 | Choose 1, 3 or 6 months and preview. | Cutoff never exceeds 6 months; count comes from the provider without reading bodies; older confirmed expenses enter Movements and reports but do not reduce a later current-balance snapshot. |
 | HIST-06 | Force-stop the app, receive a bank SMS, reopen the app. | After a first explicit import, the silent catch-up (last scan or 3 days, whichever is earlier) records it once; reopening again adds nothing. |
 | HIST-07 | Reimport an SMS stored earlier as metadata-only after a parser update. | Same raw_message is upgraded and one movement appears under current booking rules; an SMS with a movement or an owner decision stays a duplicate. |
 | SMS-R1 | Bancolombia `Transferiste` / `Pagaste` SMS, account resolved. | Confirmed EXPENSE (live and imported), absent from Pendientes, with "Falta asignar categoría" note; assigning a category removes the generated note. |
@@ -48,6 +49,7 @@ missing test with a claim that a feature is complete. Actual results are in docu
 | TRF-01 | Equal amount between two owned accounts. | Explicit manual counter-leg or proposed captured pair; confirmation excludes principal from summaries. |
 | TRF-02 | Multiple candidates / missing leg / fee. | No unsafe auto-pair or direct confirmation of an unpaired transfer; fee stays separate. |
 | LED-01 | Refund/rejection/card payment/cash withdrawal. | Defined accounting policy; no double counting. |
+| LED-03 | Register a current balance, then import an older expense. | Onboarding requires an account and explicit balance; older expense enters Movements and its period report without reducing the current balance. Room v1 to v2 migration keeps existing accounts. |
 | LED-02 | Summary overflow. | Controlled error; no wrapped or rounded total. |
 | UI-01 | Manual entry/edit/search/Pending. | Full offline path is usable and preserves edits. |
 | UI-02 | App lock and background timeout. | Data is hidden until supported authentication succeeds. |

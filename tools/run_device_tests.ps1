@@ -49,6 +49,7 @@ function Invoke-ProbeTest([string]$testClass) {
 }
 
 Invoke-ProbeTest 'app.finanzas.data.AndroidDatabaseTest'
+Invoke-ProbeTest 'app.finanzas.data.RoomMigrationTest'
 Invoke-ProbeTest 'app.finanzas.capture.NotificationCaptureTest#extractsCommonVisibleFieldsWithoutInventingRedactedText'
 Invoke-ProbeTest 'app.finanzas.capture.NotificationCaptureTest#prepareProbe'
 

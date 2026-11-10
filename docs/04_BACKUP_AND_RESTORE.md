@@ -38,10 +38,10 @@ Do not include original messages, full identifiers, OTPs, signing keys, device l
 secrets or the non-exportable Android Keystore fingerprint key. Disable restored
 source enrollment until it is reviewed on a new device. The old keyed fingerprints
 remain historical identifiers, not recomputable new-device keys.
-The current JSON field layout stays at schemaVersion 1 when an imported movement
-is confirmed as EXPENSE with a category reminder note or uses pending reason
-`INCOME_REVIEW`. Current code reads these enum values; older APKs may reject a
-newer backup at enum validation.
+Logical schemaVersion 2 includes `account.openingAt`, the exact current-balance
+snapshot time. The reader accepts schemaVersion 1 and derives midnight from each
+account's `openingDate`; it rejects future versions. Encrypted envelope version 1
+is unchanged. Older APKs may reject a version-2 backup.
 Rehearse restore with the installed version before relying on imported history.
 
 ## Consistent export

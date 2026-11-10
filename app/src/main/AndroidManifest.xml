@@ -11,6 +11,12 @@
     <!-- Telephony is optional: the app must work with manual entry only (devices without SMS). -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
+    <queries>
+        <package android:name="co.com.bancolombia.personas.superapp" />
+        <package android:name="com.nequi.MobileApp" />
+        <package android:name="com.nu.production" />
+    </queries>
+
     <application
         android:name=".FinanzasApp"
         android:allowBackup="false"

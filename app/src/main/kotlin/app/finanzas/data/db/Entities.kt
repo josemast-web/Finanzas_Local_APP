@@ -1,5 +1,6 @@
 package app.finanzas.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -21,7 +22,8 @@ data class AccountEntity(
     val openingBalanceMinor: Long,
     val openingDate: String,
     val archived: Boolean,
-    val createdAtMs: Long
+    val createdAtMs: Long,
+    @ColumnInfo(defaultValue = "''") val openingAt: String = "${openingDate}T00:00:00"
 )
 
 @Entity(tableName = "category")

@@ -31,12 +31,23 @@ class BackupCodecTest {
     }
 
     @Test
+    fun versionOneBackupGetsStartOfDayAnchorWithoutLosingAccounts() {
+        val v1 = String(BackupCodec.encode(Samples.snapshot()))
+            .replace("\"schemaVersion\":2", "\"schemaVersion\":1")
+            .replace("\"openingAt\":\"2026-01-01T00:00:00\",", "")
+        val decoded = decodeOk(v1.toByteArray())
+        assertEquals(BackupSnapshot.SCHEMA_VERSION, decoded.schemaVersion)
+        assertTrue(decoded.accounts.all { it.openingAt == "2026-01-01T00:00:00" })
+        assertNull(BackupValidator.validate(decoded))
+    }
+
+    @Test
     fun malformedAndFutureVersionsFail() {
         assertEquals(BackupError.MALFORMED_JSON, (BackupCodec.decode("{".toByteArray()) as DecodeResult.Failed).error)
         assertEquals(BackupError.MALFORMED_JSON, (BackupCodec.decode("[]".toByteArray()) as DecodeResult.Failed).error)
         val future = String(
             BackupCodec.encode(Samples.snapshot())
-        ).replace("\"schemaVersion\":1", "\"schemaVersion\":2")
+        ).replace("\"schemaVersion\":2", "\"schemaVersion\":3")
         assertEquals(
             BackupError.UNSUPPORTED_SCHEMA,
             (BackupCodec.decode(future.toByteArray()) as DecodeResult.Failed).error

@@ -84,7 +84,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun completeOnboarding() {
-        viewModelScope.launch { container.settings.completeOnboarding() }
+        viewModelScope.launch {
+            if (container.database.accounts().countActiveOwned() > 0) container.settings.completeOnboarding()
+        }
     }
 
     fun enroll(route: CaptureRoute, key: String, label: String, bankId: String?, format: AmountFormat?) {

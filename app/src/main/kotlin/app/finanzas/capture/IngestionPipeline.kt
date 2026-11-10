@@ -36,7 +36,6 @@ import app.finanzas.security.AppLog
 import app.finanzas.security.DiagnosticCode
 import app.finanzas.security.EventIdentity
 import java.security.GeneralSecurityException
-import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,10 +59,7 @@ enum class IngestOutcome {
     DUPLICATE,
     STORED_METADATA,
     STORED_PENDING,
-    STORED_CONFIRMED,
-
-    /** Imported evidence older than the resolved account's opening date; no movement is created. */
-    BEFORE_OPENING
+    STORED_CONFIRMED
 }
 
 /** Prepared evidence; built before the database transaction so no body crosses into it. */
@@ -311,7 +307,6 @@ class IngestionPipeline(
         val owned = ownedCandidates(raw, parsed)
         val account = AccountResolver.resolve(owned.map { it.id })
         val accountId = (account as? AccountMatch.Resolved)?.accountId
-        if (imported && isBeforeOpening(owned, accountId, parsed)) return IngestOutcome.BEFORE_OPENING
         val occurredAt = LedgerTime.toStoragePreservingSeconds(parsed.occurredAt)
         val txId = newId()
         val similar = accountId != null &&
@@ -363,13 +358,6 @@ class IngestionPipeline(
         )
         db.evidence().insertEvidence(TransactionEvidenceEntity(txId, raw.id, EvidenceRole.PRIMARY))
         return if (status == LedgerStatus.CONFIRMED) IngestOutcome.STORED_CONFIRMED else IngestOutcome.STORED_PENDING
-    }
-
-    /** Imported history must not double-count movements already covered by the opening balance. */
-    private fun isBeforeOpening(owned: List<AccountEntity>, accountId: String?, parsed: ParsedTransaction): Boolean {
-        val opening = owned.firstOrNull { it.id == accountId }?.openingDate
-            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return false
-        return parsed.occurredAt.toLocalDate().isBefore(opening)
     }
 
     /**

@@ -37,22 +37,22 @@ object BackupCodec {
         } ?: return DecodeResult.Failed(BackupError.MALFORMED_JSON, "ROOT")
         return try {
             val version = root.int("schemaVersion")
-            if (version != BackupSnapshot.SCHEMA_VERSION) {
+            if (version !in 1..BackupSnapshot.SCHEMA_VERSION) {
                 return DecodeResult.Failed(BackupError.UNSUPPORTED_SCHEMA, "SCHEMA:$version")
             }
-            DecodeResult.Ok(snapshot(root))
+            DecodeResult.Ok(snapshot(root, version))
         } catch (e: BackupFormatException) {
             DecodeResult.Failed(BackupError.MALFORMED_JSON, e.detail)
         }
     }
 
-    private fun snapshot(root: JsonObject) = BackupSnapshot(
-        schemaVersion = root.int("schemaVersion"),
+    private fun snapshot(root: JsonObject, version: Int) = BackupSnapshot(
+        schemaVersion = BackupSnapshot.SCHEMA_VERSION,
         createdAtMs = root.long("createdAtMs"),
         appVersion = root.str("appVersion"),
         zoneId = root.str("zoneId"),
         currency = root.str("currency"),
-        accounts = root.list("accounts", EntityJson::toAccount),
+        accounts = root.list("accounts") { EntityJson.toAccount(it, version) },
         categories = root.list("categories", EntityJson::toCategory),
         rawMessages = root.list("rawMessages", EntityJson::toRaw),
         aliases = root.list("aliases", EntityJson::toAlias),

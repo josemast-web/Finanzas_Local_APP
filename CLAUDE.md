@@ -1,5 +1,5 @@
 # Personal Finance Tracker (Android)
-Revision 1.5 - 2026-11-09. Base package: `app.finanzas`.
+Revision 1.9 - 2026-11-09. Base package: `app.finanzas`.
 
 ## Purpose and current status
 Build a personal COP expense tracker that runs on one Android phone without
@@ -59,7 +59,9 @@ Do not silently weaken privacy, drop evidence or change totals.
 Body prefixes select a parser; they do not authenticate a sender. Enroll real SMS
 sender codes and app package names from the user's device. Never ship invented
 allowlist entries. The example sender in an emulator command is not a trusted bank.
-Sender allowlisting reduces accidental ingestion; it is not cryptographic proof
+First launch may enroll only the two sender codes observed on the owner's phone
+and exact bank app packages installed on the device. Android listener access still
+requires the owner's system approval. Sender allowlisting reduces accidental ingestion; it is not cryptographic proof
 that an SMS came from a bank. Pending/suspicious input does not affect confirmed totals.
 
 ## Idempotency and user decisions

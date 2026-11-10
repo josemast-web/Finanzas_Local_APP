@@ -1,4 +1,19 @@
 # Change log
+## 1.9 - 2026-11-09 (first-run balance and bank sources)
+
+- First launch now requires at least one savings account or Nequi/Nu wallet with
+  an explicit current balance; Bancolombia requires the account's last four digits.
+- Room schema v2 stores the balance snapshot time. Earlier confirmed SMS expenses
+  remain in Movimientos and historical reports but do not reduce the entered
+  balance. A tested v1-to-v2 migration preserves existing accounts.
+- Logical backup schema v2 stores that timestamp and accepts v1 files by deriving
+  midnight from the prior opening date; encrypted envelope v1 is unchanged.
+- First launch enrolls two Bancolombia SMS sender codes observed on the owner's
+  phone and exact Bancolombia, Nequi and Nu notification packages when installed.
+  Android notification access remains user-controlled.
+- Added a screenshot-shaped Nu masked-recipient parser case and historical expense
+  balance test. No actual Bancolombia notification example was supplied.
+
 ## 1.8.1 - 2026-11-09 (owner phone repair and GitHub preparation)
 
 - Configured the owner-provided account suffix and opening date on the phone;

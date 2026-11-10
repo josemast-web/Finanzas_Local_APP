@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.finanzas.capture.CaptureRoute
 import app.finanzas.capture.EnrolledSource
+import app.finanzas.capture.InstalledBankApps
 import app.finanzas.capture.SourceCodec
 import app.finanzas.capture.SourceRules
 import app.finanzas.capture.SupportedBanks
@@ -25,7 +26,7 @@ data class SourcesState(
 
 enum class EnrollResult { ADDED, INVALID_KEY, INVALID_LABEL, INVALID_BANK, DUPLICATE, WRITE_FAILED }
 
-/** Enrolled sources and discovery candidates (docs/12 F03). No source list is shipped by default. */
+/** Enrolled sources and discovery candidates (docs/12 F03). */
 class SourceRepository(private val store: DataStore<Preferences>) {
     val state: Flow<SourcesState> = store.safeData().map { prefs ->
         SourcesState(
@@ -66,6 +67,16 @@ class SourceRepository(private val store: DataStore<Preferences>) {
             }
         }
         return if (written) result else EnrollResult.WRITE_FAILED
+    }
+
+    /** One-time setup; later manual removal remains an owner decision. */
+    suspend fun enrollInstalledBankApps(installedPackages: Set<String>): Boolean = store.safeEdit { prefs ->
+        if (prefs[INSTALLED_APPS_CHECKED] == true) return@safeEdit
+        val existing = decodeAll(prefs).map { it.route to it.key }.toSet()
+        val defaults = InstalledBankApps.observedSms + InstalledBankApps.known.filter { it.key in installedPackages }
+        val additions = defaults.filter { (it.route to it.key) !in existing }
+        prefs[ENROLLED] = prefs[ENROLLED].orEmpty() + additions.map(SourceCodec::encode)
+        prefs[INSTALLED_APPS_CHECKED] = true
     }
 
     suspend fun update(
@@ -153,5 +164,6 @@ class SourceRepository(private val store: DataStore<Preferences>) {
         val NOTIFICATION_CANDIDATES = stringSetPreferencesKey("notification_candidates")
         val HIDDEN_SMS_COUNT = intPreferencesKey("hidden_sms_candidates")
         val DISCOVERY = booleanPreferencesKey("discovery_enabled")
+        val INSTALLED_APPS_CHECKED = booleanPreferencesKey("installed_apps_checked")
     }
 }

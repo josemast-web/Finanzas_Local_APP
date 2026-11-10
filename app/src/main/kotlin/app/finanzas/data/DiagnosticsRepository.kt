@@ -86,7 +86,7 @@ class DiagnosticsRepository(private val store: DataStore<Preferences>, private v
 
     suspend fun recordOutcome(outcome: IngestOutcome, atMs: Long = System.currentTimeMillis()): Boolean {
         val key = when (outcome) {
-            IngestOutcome.IGNORED, IngestOutcome.BEFORE_OPENING -> return true
+            IngestOutcome.IGNORED -> return true
             IngestOutcome.DISCARDED_OTP -> OTP_DISCARDED
             IngestOutcome.DUPLICATE -> DUPLICATES
             IngestOutcome.STORED_METADATA -> METADATA_ONLY

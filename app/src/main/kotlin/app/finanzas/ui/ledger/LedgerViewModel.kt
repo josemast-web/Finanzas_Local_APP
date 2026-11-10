@@ -17,10 +17,12 @@ import app.finanzas.data.db.CategoryEntity
 import app.finanzas.data.db.CategoryKind
 import app.finanzas.data.db.RawMessageEntity
 import app.finanzas.data.db.TransactionRow
+import app.finanzas.domain.AccountBalance
 import app.finanzas.domain.LedgerTime
 import app.finanzas.domain.MonthSummary
 import app.finanzas.domain.Movement
 import app.finanzas.domain.SummaryCalculator
+import app.finanzas.domain.TimedMovement
 import java.time.YearMonth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -81,11 +83,11 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
         accounts.map { a ->
             AccountView(
                 a,
-                SummaryCalculator.balance(
+                AccountBalance.estimate(
                     a.openingBalanceMinor,
+                    a.openingAt,
                     byAccount[a.id].orEmpty().map {
-                        it.type to
-                            it.amountMinor
+                        TimedMovement(it.occurredAt, it.type, it.amountMinor)
                     }
                 )
             )

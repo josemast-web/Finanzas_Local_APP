@@ -14,8 +14,10 @@ pueden seleccionar varios pendientes para confirmarlos y varios movimientos
 para asignarles una categoría.
 
 La captura de notificaciones admite las estructuras documentadas de
-Bancolombia, Nequi y Nu; requiere permiso del sistema y registrar la app
-bancaria instalada como fuente. La detección en vivo de una notificación
+Bancolombia, Nequi y Nu. En el primer inicio se registran como fuentes las apps
+bancarias conocidas que estén instaladas, y se solicita crear una cuenta con su
+saldo actual antes de continuar. El acceso a notificaciones requiere el permiso
+del sistema. La detección en vivo de una notificación
 bancaria real y la recuperación después de reiniciar el teléfono siguen
 pendientes de verificar. La app produce un APK de depuración; no hay firma de
 publicación configurada. [Estado detallado](docs/15_IMPLEMENTATION_STATUS.md)

@@ -15,6 +15,9 @@ interface AccountDao {
     @Query("SELECT * FROM account ORDER BY archived, label")
     fun observeAll(): Flow<List<AccountEntity>>
 
+    @Query("SELECT COUNT(*) FROM account WHERE owned = 1 AND archived = 0")
+    suspend fun countActiveOwned(): Int
+
     @Query("SELECT * FROM account WHERE id = :id")
     suspend fun get(id: String): AccountEntity?
 

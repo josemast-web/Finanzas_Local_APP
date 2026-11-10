@@ -26,10 +26,12 @@ import app.finanzas.data.db.Origin
 import app.finanzas.data.db.PendingReason
 import app.finanzas.data.db.TimeBasis
 import app.finanzas.data.db.TransactionEntity
+import app.finanzas.domain.AccountBalance
 import app.finanzas.domain.ExpenseCategoryNote
 import app.finanzas.domain.MonthSummary
 import app.finanzas.domain.Movement
 import app.finanzas.domain.SummaryCalculator
+import app.finanzas.domain.TimedMovement
 import app.finanzas.parser.AmountFormat
 import app.finanzas.parser.TxType
 import java.security.KeyStore
@@ -410,6 +412,47 @@ class AndroidDatabaseTest {
         assertEquals(LedgerStatus.CONFIRMED, confirmed?.status)
         assertEquals("a1", confirmed?.accountId)
         assertEquals(0, ledger.confirmMany(listOf(pending.id)))
+    }
+
+    @Test
+    fun importedExpenseBeforeCurrentBalanceIsBookedWithoutReducingIt() = runBlocking {
+        val account = account("a1").copy(
+            bankId = SupportedBanks.BANCOLOMBIA,
+            last4 = "1234",
+            openingBalanceMinor = 5_000_000,
+            openingDate = "2026-11-09",
+            openingAt = "2026-11-09T12:30:00"
+        )
+        db.accounts().insert(account)
+        val pipeline =
+            IngestionPipeline(db, FingerprintKeys(db.keyEpochs(), aliasPrefix = TEST_KEY_PREFIX), restoreLock)
+        val source =
+            EnrolledSource(CaptureRoute.SMS, "SYNTHBANK", "Synthetic", SupportedBanks.BANCOLOMBIA, AmountFormat.US)
+        val at = Instant.parse("2026-09-26T19:59:00Z").toEpochMilli()
+        val body = "Transferiste \$28,500.00 desde tu cuenta *1234 a la cuenta *3000000000 " +
+            "el 26/09/26 a las 14:59. ¿Dudas? Llamanos al 018000000000. Estamos cerca."
+        assertEquals(
+            IngestOutcome.STORED_CONFIRMED,
+            pipeline.ingest(
+                CaptureInput(CaptureRoute.SMS, source.key, body, at, at, CaptureNative("", "", imported = true)),
+                source
+            )
+        )
+        val tx = backup.snapshot().transactions.single()
+        assertEquals(LedgerStatus.CONFIRMED, tx.status)
+        assertEquals(
+            listOf(tx.id),
+            db.transactions().observeRange("2026-09-01T00:00", "2026-10-01T00:00")
+                .first().map { it.tx.id }
+        )
+        assertEquals(
+            account.openingBalanceMinor,
+            AccountBalance.estimate(
+                account.openingBalanceMinor,
+                account.openingAt,
+                listOf(TimedMovement(tx.occurredAt, tx.type, tx.amountMinor))
+            )
+        )
     }
 
     private fun account(id: String) = AccountEntity(

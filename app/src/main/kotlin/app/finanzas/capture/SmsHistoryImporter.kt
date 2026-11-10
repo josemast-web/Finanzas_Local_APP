@@ -30,7 +30,6 @@ data class SmsHistoryImportResult(
     val duplicates: Int,
     val metadataOnly: Int,
     val discarded: Int,
-    val beforeOpening: Int = 0,
     val confirmed: Int = 0
 )
 
@@ -155,7 +154,6 @@ class SmsHistoryImporter(
             duplicates = counts[IngestOutcome.DUPLICATE] ?: 0,
             metadataOnly = counts[IngestOutcome.STORED_METADATA] ?: 0,
             discarded = counts[IngestOutcome.DISCARDED_OTP] ?: 0,
-            beforeOpening = counts[IngestOutcome.BEFORE_OPENING] ?: 0,
             confirmed = counts[IngestOutcome.STORED_CONFIRMED] ?: 0
         )
     }

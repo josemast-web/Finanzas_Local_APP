@@ -66,6 +66,7 @@ fun AppRoot(
     }
     val app by appVm.uiState.collectAsStateWithLifecycle()
     val pending by ledgerVm.pending.collectAsStateWithLifecycle()
+    val accountViews by ledgerVm.accounts.collectAsStateWithLifecycle()
     val result by ledgerVm.result.collectAsStateWithLifecycle()
     var stackText by rememberSaveable { mutableStateOf(RouteCodec.encode(listOf(Route(Dest.HOME)))) }
     var saving by remember { mutableStateOf(false) }
@@ -104,7 +105,17 @@ fun AppRoot(
     val state = app
     when {
         state == null -> LoadingContent()
-        !state.settings.onboardingDone -> OnboardingScreen(onContinue = appVm::completeOnboarding)
+        accountViews == null -> LoadingContent()
+        !state.settings.onboardingDone || accountViews.orEmpty().none { it.account.owned && !it.account.archived } ->
+            OnboardingScreen(
+                accounts = accountViews?.map { it.account },
+                sources = state.sources.enrolled,
+                notificationAccess = state.platform.notificationAccess,
+                errorCode = (result as? ActionResult.Failed)?.code,
+                onSave = { ledgerVm.saveAccount(null, it) },
+                onContinue = appVm::completeOnboarding,
+                onOpenNotificationSettings = { PlatformCapture.openNotificationAccess(context) }
+            )
         else -> {
             BackHandler(enabled = stack.size > 1 || current.dest != Dest.HOME) {
                 if (stack.size > 1) nav.pop() else nav.reset(Dest.HOME)

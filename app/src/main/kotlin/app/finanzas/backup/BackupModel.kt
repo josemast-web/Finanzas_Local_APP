@@ -35,7 +35,7 @@ data class BackupSnapshot(
     val keyEpochs: List<KeyEpochEntity>
 ) {
     companion object {
-        const val SCHEMA_VERSION = 1
+        const val SCHEMA_VERSION = 2
     }
 }
 

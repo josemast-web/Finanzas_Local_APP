@@ -36,6 +36,12 @@ content from untrusted listeners [S7]. Handle unavailable content without bypass
 protection. `getActiveNotifications()` is not a historical inbox [S3]. Keep manual
 entry and a clear capture-status screen available.
 
+On a fresh first launch, the app enrolls the two Bancolombia SMS sender codes
+observed on the owner's phone and the exact Bancolombia, Nequi and Nu package
+names only if those packages are installed. This is a source filter, not proof of
+bank authenticity. Android notification-listener access still requires the owner's
+system approval. Removing a source manually is preserved after onboarding.
+
 The app requests and displays RECEIVE_SMS and READ_SMS separately. History search
 reads addresses and counts only; import reads bodies only for enrolled senders in
 memory and sends them through the live sanitizer. The app never reads RCS or Android's

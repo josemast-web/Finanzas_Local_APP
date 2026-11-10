@@ -6,6 +6,7 @@ import app.finanzas.data.db.CategoryEntity
 import app.finanzas.data.db.CategoryKind
 import app.finanzas.data.db.FinanzasDatabase
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,7 +17,8 @@ data class AccountInput(
     val bankId: String?,
     val last4: String?,
     val openingBalanceMinor: Long,
-    val openingDate: LocalDate
+    val openingDate: LocalDate,
+    val openingAt: LocalDateTime? = null
 )
 
 /** F04 validation result. A shared last4 is allowed but reported (matching goes to Pending). */
@@ -41,6 +43,15 @@ class AccountRepository(
         return restoreLock.withLock {
             val shared = last4 != null && db.accounts().findOwnedByLast4(last4).any { it.id != existingId }
             val current = existingId?.let { db.accounts().get(it) }
+            val now = app.finanzas.domain.LedgerTime.fromEpochMillis(clock())
+            val openingAt = input.openingAt ?: when {
+                current != null &&
+                    current.openingDate == input.openingDate.toString() &&
+                    current.openingBalanceMinor == input.openingBalanceMinor ->
+                    LocalDateTime.parse(current.openingAt)
+                input.openingDate == now.toLocalDate() -> now
+                else -> input.openingDate.atStartOfDay()
+            }
             val entity = AccountEntity(
                 id = current?.id ?: newId(),
                 label = label,
@@ -52,7 +63,8 @@ class AccountRepository(
                 openingBalanceMinor = input.openingBalanceMinor,
                 openingDate = input.openingDate.toString(),
                 archived = current?.archived ?: false,
-                createdAtMs = current?.createdAtMs ?: clock()
+                createdAtMs = current?.createdAtMs ?: clock(),
+                openingAt = openingAt.withNano(0).toString()
             )
             if (current == null) db.accounts().insert(entity) else db.accounts().update(entity)
             AccountSaveResult.Saved(shared)
