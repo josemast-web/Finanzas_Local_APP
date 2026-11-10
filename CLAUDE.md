@@ -1,5 +1,5 @@
 # Personal Finance Tracker (Android)
-Revision 1.9 - 2026-11-09. Base package: `app.finanzas`.
+Revision 1.10 - 2026-11-10. Base package: `app.finanzas`.
 
 ## Purpose and current status
 Build a personal COP expense tracker that runs on one Android phone without

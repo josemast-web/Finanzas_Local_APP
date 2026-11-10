@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import app.finanzas.R
 import app.finanzas.data.db.CategoryEntity
 import app.finanzas.domain.Money
+import app.finanzas.domain.SwipeReviewPolicy
 import app.finanzas.ui.components.LoadingContent
 import app.finanzas.ui.components.MonthHeader
 import app.finanzas.ui.components.TransactionRowItem
@@ -43,6 +44,8 @@ fun MovementsScreen(
     onOpen: (String) -> Unit,
     categories: List<CategoryEntity>,
     onSetCategory: (Set<String>, String?) -> Unit,
+    onConfirmOne: (String) -> Unit,
+    onIgnore: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalSpacing.current
@@ -104,6 +107,13 @@ fun MovementsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        if (rows.any { SwipeReviewPolicy.canIgnore(it.tx.status, it.tx.origin) }) {
+            Text(
+                stringResource(R.string.swipe_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         if (rows.isEmpty()) {
             Text(
                 stringResource(R.string.movements_empty),
@@ -115,15 +125,29 @@ fun MovementsScreen(
         LazyColumn {
             items(rows, key = { it.tx.id }) { row ->
                 val id = row.tx.id
-                TransactionRowItem(
-                    row = row,
-                    selected = if (selected.isEmpty()) null else id in selected,
-                    onLongClick = { selected = selected.toggle(id) }
+                SwipeGestureRow(
+                    canConfirm = selected.isEmpty() &&
+                        SwipeReviewPolicy.canConfirm(
+                            row.tx.status,
+                            row.tx.pendingReason,
+                            row.tx.type,
+                            row.tx.accountId,
+                            row.tx.transferGroupId
+                        ),
+                    canIgnore = selected.isEmpty() && SwipeReviewPolicy.canIgnore(row.tx.status, row.tx.origin),
+                    onConfirm = { onConfirmOne(id) },
+                    onIgnore = { onIgnore(id) }
                 ) {
-                    if (selected.isEmpty()) {
-                        onOpen(id)
-                    } else {
-                        selected = selected.toggle(id)
+                    TransactionRowItem(
+                        row = row,
+                        selected = if (selected.isEmpty()) null else id in selected,
+                        onLongClick = { selected = selected.toggle(id) }
+                    ) {
+                        if (selected.isEmpty()) {
+                            onOpen(id)
+                        } else {
+                            selected = selected.toggle(id)
+                        }
                     }
                 }
                 HorizontalDivider()

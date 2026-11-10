@@ -1,4 +1,17 @@
 # Change log
+## 1.10 - 2026-11-10 (balance card, charts and review gestures)
+
+- Added a gradient balance card with temporary figure hiding and monthly
+  income/expense pills, using checked account-balance totals.
+- Added local line and pie charts for confirmed gross expenses. Pending,
+  transfers and refunds are excluded from those plots; labels and a list of
+  category amounts accompany the graphics.
+- Added semantic Pending backgrounds and blue transfer icons in movement lists.
+  Eligible Pending rows confirm on right swipe; left swipe asks before ignoring
+  captured evidence. Selection mode disables gestures.
+- Corrected the historical SMS import explanation shown to the owner: earlier
+  expenses enter history without reducing a later balance snapshot.
+
 ## 1.9 - 2026-11-09 (first-run balance and bank sources)
 
 - First launch now requires at least one savings account or Nequi/Nu wallet with

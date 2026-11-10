@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +35,7 @@ import app.finanzas.ui.components.LoadingContent
 import app.finanzas.ui.components.MonthHeader
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.components.WarningBanner
+import app.finanzas.ui.ledger.AccountView
 import app.finanzas.ui.ledger.MonthState
 import app.finanzas.ui.theme.LocalSemanticColors
 import app.finanzas.ui.theme.LocalSpacing
@@ -40,6 +45,7 @@ import app.finanzas.ui.theme.LocalSpacing
 fun HomeScreen(
     app: AppUiState,
     month: MonthState?,
+    accounts: List<AccountView>?,
     categories: List<CategoryEntity>,
     onShiftMonth: (Long) -> Unit,
     onAddMovement: () -> Unit,
@@ -48,6 +54,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalSpacing.current
+    var figuresVisible by rememberSaveable { mutableStateOf(true) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -61,37 +68,48 @@ fun HomeScreen(
         if (app.settings.notificationEverEnabled && !app.platform.notificationAccess) {
             WarningBanner(stringResource(R.string.banner_notification_revoked))
         }
-        if (month == null) {
+        if (month == null || accounts == null) {
             LoadingContent(Modifier.heightIn(min = spacing.xxxl * 4))
             return@Column
         }
         MonthHeader(month.month, onShiftMonth)
-        if (month.rows.isEmpty()) {
-            EmptyMonth(onAddMovement, onSetupCapture)
-            return@Column
-        }
         when (val s = month.summary) {
             MonthSummary.Overflow -> WarningBanner(stringResource(R.string.summary_overflow))
-            is MonthSummary.Ok -> SummaryContent(s, categories, onCategory)
+            is MonthSummary.Ok -> {
+                BalanceHero(accounts, s, figuresVisible) { figuresVisible = !figuresVisible }
+                if (month.rows.isEmpty()) {
+                    EmptyMonth(onAddMovement, onSetupCapture)
+                } else {
+                    SummaryContent(s, month, categories, figuresVisible, onCategory)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SummaryContent(s: MonthSummary.Ok, categories: List<CategoryEntity>, onCategory: (String?) -> Unit) {
+private fun SummaryContent(
+    s: MonthSummary.Ok,
+    month: MonthState,
+    categories: List<CategoryEntity>,
+    figuresVisible: Boolean,
+    onCategory: (String?) -> Unit
+) {
     val semantic = LocalSemanticColors.current
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(LocalSpacing.current.l),
             verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.s)
         ) {
-            TotalLine(stringResource(R.string.summary_income), "+" + Money.format(s.incomeMinor), semantic.income)
-            TotalLine(
-                stringResource(R.string.summary_expense),
-                "-" + Money.format(s.expenseMinor.coerceAtLeast(0)),
-                semantic.expense
-            )
-            val net = (if (s.netMinor < 0) "-" else "+") + Money.format(kotlin.math.abs(s.netMinor))
+            val net = if (!figuresVisible) {
+                stringResource(R.string.hero_hidden)
+            } else {
+                if (s.netMinor == Long.MIN_VALUE) {
+                    stringResource(R.string.hero_balance_unavailable)
+                } else {
+                    (if (s.netMinor < 0) "-" else "+") + Money.format(kotlin.math.abs(s.netMinor))
+                }
+            }
             TotalLine(stringResource(R.string.summary_net), net, MaterialTheme.colorScheme.onSurface, big = true)
         }
     }
@@ -101,13 +119,14 @@ private fun SummaryContent(s: MonthSummary.Ok, categories: List<CategoryEntity>,
                 R.plurals.summary_pending,
                 s.pendingCount,
                 s.pendingCount,
-                Money.format(s.pendingAmountMinor)
+                if (figuresVisible) Money.format(s.pendingAmountMinor) else stringResource(R.string.hero_hidden)
             ),
             style = MaterialTheme.typography.bodyMedium,
             color = semantic.pending
         )
     }
-    if (s.byCategory.isNotEmpty()) {
+    if (figuresVisible) ExpenseChartsSection(month.month, month.rows, categories)
+    if (figuresVisible && s.byCategory.isNotEmpty()) {
         SectionHeader(stringResource(R.string.summary_by_category))
         val names = categories.associateBy({ it.id }, { it.name })
         s.byCategory.forEach { total ->

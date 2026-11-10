@@ -52,7 +52,8 @@ import java.time.YearMonth
 fun typeColor(type: TxType): Color = when (type) {
     TxType.INCOME, TxType.REFUND -> LocalSemanticColors.current.income
     TxType.EXPENSE -> LocalSemanticColors.current.expense
-    TxType.TRANSFER_OUT, TxType.TRANSFER_IN, TxType.ADJUSTMENT -> MaterialTheme.colorScheme.onSurfaceVariant
+    TxType.TRANSFER_OUT, TxType.TRANSFER_IN -> MaterialTheme.colorScheme.primary
+    TxType.ADJUSTMENT -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 @Composable
@@ -114,7 +115,13 @@ fun TransactionRowItem(
         colors = if (selected == true) {
             ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
         } else {
-            ListItemDefaults.colors()
+            ListItemDefaults.colors(
+                containerColor = if (pending) {
+                    LocalSemanticColors.current.pending.copy(alpha = 0.10f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                }
+            )
         },
         leadingContent = {
             if (selected != null) Checkbox(checked = selected, onCheckedChange = null) else TypeIcon(tx.type)

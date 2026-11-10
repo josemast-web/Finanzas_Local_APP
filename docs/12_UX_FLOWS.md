@@ -81,6 +81,9 @@ Flows are listed in roadmap order. A flow is done only when its tests pass on th
    owner to classify it as a payment/income or select a distinct owned COP account
    to create a manual counter-leg. Both transfer legs are saved atomically.
 4. After the action the item leaves the queue and the badge count updates.
+- Eligible Pending movements can also be confirmed by a right swipe. Unresolved
+  accounts, duplicate candidates and transfer classification still open in detail.
+  A left swipe asks for confirmation before ignoring a captured movement or SMS.
 - Empty: "Nada pendiente."
 - Metadata-only item: shows source, time and reason only; the user may create a manual
   entry from it. The original body is never shown because it was never stored.
@@ -101,6 +104,10 @@ legs and displaying proposals remain open.
 1. Resumen shows the selected month: confirmed income, expense and net.
 2. A separate line shows Pending count and sum, labeled "no incluido".
 3. Tapping a category opens the filtered list.
+4. The top card shows the sum of active account balance estimates and monthly
+   income/expense pills; its eye button hides all figures on Resumen for this UI
+   session. A line chart shows daily gross confirmed expenses and a pie chart
+   shows their category distribution, excluding Pending and refunds.
 - Loading: skeleton; no zero totals while loading.
 - Overflow: controlled error state with a diagnostics code (LED-02).
 - Tests: UI-01, LED-01, LED-02.

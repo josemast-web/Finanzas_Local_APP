@@ -49,6 +49,7 @@ fun Destination(
         Dest.HOME -> HomeScreen(
             app = app,
             month = month,
+            accounts = accounts,
             categories = categories.orEmpty(),
             onShiftMonth = ledgerVm::shiftMonth,
             onAddMovement = { nav.push(Route(Dest.FORM)) },
@@ -63,7 +64,9 @@ fun Destination(
             onShiftMonth = ledgerVm::shiftMonth,
             onOpen = { nav.push(Route(Dest.DETAIL, it)) },
             categories = categories.orEmpty(),
-            onSetCategory = { ids, categoryId -> ledgerVm.bulk(ids, false) { setCategory(ids, categoryId) } }
+            onSetCategory = { ids, categoryId -> ledgerVm.bulk(ids, false) { setCategory(ids, categoryId) } },
+            onConfirmOne = { id -> ledgerVm.bulk(setOf(id), true) { confirmMany(listOf(id)) } },
+            onIgnore = { id -> ledgerVm.discard(id, false) }
         )
         Dest.PENDING -> PendingScreen(
             state = pending,
@@ -72,7 +75,8 @@ fun Destination(
             onIgnoreRaw = { ledgerVm.ignoreRaw(it.id) },
             categories = categories.orEmpty(),
             onSetCategory = { ids, categoryId -> ledgerVm.bulk(ids, false) { setCategory(ids, categoryId) } },
-            onConfirmMany = { ids -> ledgerVm.bulk(ids, true) { confirmMany(ids) } }
+            onConfirmMany = { ids -> ledgerVm.bulk(ids, true) { confirmMany(ids) } },
+            onIgnoreTransaction = { id -> ledgerVm.discard(id, false) }
         )
         Dest.SETTINGS -> SettingsScreen(onOpen = { nav.push(Route(it)) })
         Dest.DETAIL -> DetailRoute(route, ledgerVm, nav)

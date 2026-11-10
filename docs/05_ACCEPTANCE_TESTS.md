@@ -55,6 +55,8 @@ missing test with a claim that a feature is complete. Actual results are in docu
 | UI-02 | App lock and background timeout. | Data is hidden until supported authentication succeeds. |
 | UI-03 | Loading, empty, error, redacted and permission-missing states (docs/11, docs/12). | Every screen shows the defined state; no fake zeros or invented content. |
 | UI-04 | Accessibility: TalkBack, 200% font scale, color-independent meaning. | Amounts readable and announced with type; no clipping; sign/icon accompanies color. |
+| UI-05 | Balance card and charts. | Active-account balances are checked before summing; the eye hides figures on Resumen; daily line and pie use confirmed gross expenses only, with explicit empty/overflow states and category labels. |
+| UI-06 | Swipe on Pending and Movements. | Eligible right swipe confirms once; unresolved/duplicate/transfer candidates cannot auto-confirm; left swipe asks before ignoring captured evidence; selection mode disables swipes. |
 | KEY-01 | Fingerprint key unavailable or invalidated (docs/13 FS-09). | New key epoch; old key never reused; fallback-identity events go to review. |
 | BAK-01 | Crypto correct/wrong password/tamper/truncate. | Authenticated round trip or controlled failure. |
 | BAK-02 | Restore complete logical backup. | All IDs, decisions, links and totals retained. |

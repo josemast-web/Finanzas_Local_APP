@@ -22,4 +22,11 @@ class AccountBalanceTest {
         assertNull(AccountBalance.estimate(0, "invalid", emptyList()))
         assertNull(AccountBalance.estimate(0, "2026-11-09T12:30", listOf(TimedMovement("bad", TxType.EXPENSE, 1))))
     }
+
+    @Test
+    fun portfolioTotalDoesNotInventMissingOrOverflowedAccountBalances() {
+        assertEquals(600_000L, AccountBalance.total(listOf(400_000, 200_000)))
+        assertNull(AccountBalance.total(listOf(400_000, null)))
+        assertNull(AccountBalance.total(listOf(Long.MAX_VALUE, 1)))
+    }
 }

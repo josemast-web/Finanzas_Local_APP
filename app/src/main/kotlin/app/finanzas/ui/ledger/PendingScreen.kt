@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,10 +26,12 @@ import app.finanzas.data.db.CategoryEntity
 import app.finanzas.data.db.PendingReason
 import app.finanzas.data.db.RawMessageEntity
 import app.finanzas.domain.LedgerTime
+import app.finanzas.domain.SwipeReviewPolicy
 import app.finanzas.ui.components.Labels
 import app.finanzas.ui.components.LoadingContent
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.components.TransactionRowItem
+import app.finanzas.ui.theme.LocalSemanticColors
 import app.finanzas.ui.theme.LocalSpacing
 
 /** F06: candidates grouped by reason. Nothing here affects confirmed totals until confirmed. */
@@ -41,6 +44,7 @@ fun PendingScreen(
     categories: List<CategoryEntity>,
     onSetCategory: (Set<String>, String?) -> Unit,
     onConfirmMany: (Set<String>) -> Unit,
+    onIgnoreTransaction: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalSpacing.current
@@ -75,11 +79,18 @@ fun PendingScreen(
                         onClear = { selected = emptySet() }
                     )
                 } else {
-                    Text(
-                        stringResource(R.string.bulk_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column {
+                        Text(
+                            stringResource(R.string.bulk_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            stringResource(R.string.swipe_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -89,15 +100,29 @@ fun PendingScreen(
                 item(key = "h-" + reason.name) { SectionHeader(stringResource(Labels.reason(reason))) }
                 items(rows, key = { it.tx.id }) { row ->
                     val id = row.tx.id
-                    TransactionRowItem(
-                        row = row,
-                        selected = if (selected.isEmpty()) null else id in selected,
-                        onLongClick = { selected = selected.toggle(id) }
+                    SwipeGestureRow(
+                        canConfirm = selected.isEmpty() &&
+                            SwipeReviewPolicy.canConfirm(
+                                row.tx.status,
+                                row.tx.pendingReason,
+                                row.tx.type,
+                                row.tx.accountId,
+                                row.tx.transferGroupId
+                            ),
+                        canIgnore = selected.isEmpty() && SwipeReviewPolicy.canIgnore(row.tx.status, row.tx.origin),
+                        onConfirm = { onConfirmMany(setOf(id)) },
+                        onIgnore = { onIgnoreTransaction(id) }
                     ) {
-                        if (selected.isEmpty()) {
-                            onOpen(id)
-                        } else {
-                            selected = selected.toggle(id)
+                        TransactionRowItem(
+                            row = row,
+                            selected = if (selected.isEmpty()) null else id in selected,
+                            onLongClick = { selected = selected.toggle(id) }
+                        ) {
+                            if (selected.isEmpty()) {
+                                onOpen(id)
+                            } else {
+                                selected = selected.toggle(id)
+                            }
                         }
                     }
                     HorizontalDivider()
@@ -107,7 +132,14 @@ fun PendingScreen(
         if (state.rawMessages.isNotEmpty()) {
             item(key = "h-raw") { SectionHeader(stringResource(R.string.pending_metadata_title)) }
             items(state.rawMessages, key = { it.id }) { raw ->
-                RawItem(raw, { onCreateFromRaw(raw) }, { onIgnoreRaw(raw) })
+                SwipeGestureRow(
+                    canConfirm = false,
+                    canIgnore = selected.isEmpty(),
+                    onConfirm = {},
+                    onIgnore = { onIgnoreRaw(raw) }
+                ) {
+                    RawItem(raw, { onCreateFromRaw(raw) }, { onIgnoreRaw(raw) })
+                }
             }
         }
     }
@@ -128,7 +160,11 @@ fun PendingScreen(
 @Composable
 private fun RawItem(raw: RawMessageEntity, onCreate: () -> Unit, onIgnore: () -> Unit) {
     val spacing = LocalSpacing.current
-    Card(Modifier.padding(vertical = spacing.xs)) {
+    var askIgnore by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.padding(vertical = spacing.xs),
+        colors = CardDefaults.cardColors(containerColor = LocalSemanticColors.current.pending.copy(alpha = 0.10f))
+    ) {
         Column(Modifier.padding(spacing.m), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             raw.pendingReason?.let {
                 Text(stringResource(Labels.reason(it)), style = MaterialTheme.typography.titleSmall)
@@ -144,8 +180,14 @@ private fun RawItem(raw: RawMessageEntity, onCreate: () -> Unit, onIgnore: () ->
             )
             Row {
                 TextButton(onClick = onCreate) { Text(stringResource(R.string.pending_create_manual)) }
-                TextButton(onClick = onIgnore) { Text(stringResource(R.string.ignore)) }
+                TextButton(onClick = { askIgnore = true }) { Text(stringResource(R.string.ignore)) }
             }
+        }
+    }
+    if (askIgnore) {
+        IgnoreConfirmDialog(onDismiss = { askIgnore = false }) {
+            askIgnore = false
+            onIgnore()
         }
     }
 }

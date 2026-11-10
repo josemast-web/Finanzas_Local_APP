@@ -13,6 +13,11 @@ recordatorio. Los ingresos reconocidos quedan pendientes de confirmación. Se
 pueden seleccionar varios pendientes para confirmarlos y varios movimientos
 para asignarles una categoría.
 
+Resumen muestra el saldo estimado de las cuentas con opción de ocultar cifras,
+ingresos y gastos del mes, una gráfica de línea de gastos diarios y una torta de
+gastos por categoría. Los movimientos capturados admiten gestos de revisión;
+ignorar requiere confirmación.
+
 La captura de notificaciones admite las estructuras documentadas de
 Bancolombia, Nequi y Nu. En el primer inicio se registran como fuentes las apps
 bancarias conocidas que estén instaladas, y se solicita crear una cuenta con su

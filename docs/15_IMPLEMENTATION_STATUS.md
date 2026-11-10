@@ -1,4 +1,12 @@
 # Implementation status after the first owner-phone trial
+2026-11-10 visual update: Resumen now has an estimated balance card with a local
+figure-visibility switch, monthly flow pills, a confirmed-expense daily line and
+category pie. Movement rows use semantic color and review swipes; only eligible
+Pending rows can confirm with a gesture, and ignoring asks for confirmation.
+The chart calculation and gesture eligibility have JVM tests. Device touch and
+large-font visual acceptance remain open until the current APK trial is recorded
+in docs/10.
+
 2026-11-09 current-balance update: Room schema v2 adds an exact balance-snapshot
 time, and logical backup schema v2 reads v1 backups. First launch requires an
 account with explicit current balance before entering Resumen. Historical SMS

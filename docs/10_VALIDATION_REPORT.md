@@ -193,6 +193,17 @@ established by this screenshot.
 
 Debug APK SHA-256: `972FE5DCB4F8467E6D2688FB788E0D3465662BC590ACE9A26B61D39D7977460D`.
 
+## Balance card, charts and review swipes — 2026-11-10
+
+| Check | Result | Evidence |
+|---|---|---|
+| `:parser:test :app:testProbeUnitTest` | PASS | 91 parser tests and 52 app JVM tests. New cases cover confirmed-only gross chart data, overflow, portfolio total overflow and missing balances, and swipe eligibility for unresolved accounts, duplicates, transfers and manual rows. |
+| `:app:ktlintCheck :app:detekt :app:lintDebug :app:assembleDebug` | PASS | Format, static analysis, Lint and debug APK build. |
+| Final debug APK | PASS | `verify_apk.py` found no network permission; `apksigner verify` accepted APK signature scheme v2. SHA-256: `C778855682CE48E7E26C1EDF6FD091C30F171E3784498B43191139608A5B641C`. |
+| Owner-phone update | PASS for install and retained permissions | Final `adb install --no-streaming -r` succeeded without clearing data. READ_SMS, RECEIVE_SMS and notification-listener access remained enabled. HyperOS changed autostart to `ignore` on each APK update; `cmd appops set app.finanzas 10008 allow` restored it. The final app process ran and its listener appeared bound afterward. |
+| Home content on owner phone | PASS for visible labels | The UI hierarchy showed the new balance-card label and chart section on the installed build. FLAG_SECURE prevents an ordinary screen capture; no chart plot or large-font visual audit was performed. |
+| Swipe gestures on owner financial rows | NOT RUN | No real movement was confirmed or ignored for testing. JVM policy tests and Compose compilation passed; a synthetic touch trial remains open. |
+
 ## Not run or not established
 
 | Check | Status |

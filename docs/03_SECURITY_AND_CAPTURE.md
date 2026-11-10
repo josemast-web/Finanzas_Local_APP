@@ -12,6 +12,8 @@ user exports. App lock and FLAG_SECURE are defense layers, not database encrypti
 Keep financial storage in private credential-protected storage. No direct-boot
 financial capture is required by the MVP. Review database encryption separately
 when the threat model requires it. [S9, S10]
+Resumen's eye control hides its figures and charts in local UI state. It neither
+changes stored amounts nor disables the existing app lock or FLAG_SECURE.
 
 ## Native components
 The template intentionally permits only the launcher and protected SMS receiver

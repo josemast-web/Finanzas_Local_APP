@@ -12,7 +12,8 @@ Principles:
 - Confirmed and unconfirmed money are never visually merged or summed together.
 - Uncertainty, redaction and missing permissions are explicit states, not zeros.
 - One primary action per screen. Destructive actions require a second step.
-- No charts in the MVP (see docs/01). Totals and lists come first.
+- Basic line and pie charts may summarize confirmed expenses. Numeric totals and
+  category rows remain visible alongside them; Pending never enters a chart.
 
 ## 2. Brand and voice
 Working name: Finanzas (PROPOSED). No logo work in the MVP; use a plain launcher icon.
@@ -39,12 +40,14 @@ Light or dark scheme follows the system dark-theme setting; no in-app theme swit
 | income | #2E6B30 (6.4:1) | #8ED18F (9.4:1) | Income sign and icon. |
 | expense | #B3261E (6.5:1) | #F2B8B5 (9.9:1) | Expense sign and icon. |
 | pending / warning | #8A5300 (6.3:1) | #F0BE6E (9.9:1) | Pending badge, warnings. |
+| heroStart | #E8F0F8 | #26384B | Subtle balance-card gradient into surface. |
+| chart palette | #345D8A, #5B3F92, #0C7773, #B05A20, #67717C | #A3C8F5, #C9B5F8, #80D1C9, #F4B67A, #AAB8C5 | Category slices only; does not reuse income, expense or Pending status colors. |
 | error | #B3261E | #F2B8B5 | Validation and failure text. |
 | success | #2E6B30 | #8ED18F | Verified completion only. |
 
 Rules:
 - Every color carries a second signal: sign, icon or label (section 15).
-- Transfers use onSurfaceVariant plus a transfer icon; they are neither income nor expense.
+- Transfers use primary blue plus a transfer icon; they are neither income nor expense.
 - Do not hardcode hex values in composables. Read tokens from the app theme only.
 
 ## 4. Typography
@@ -103,6 +106,16 @@ Transaction row: leading type icon, merchant/description, caption (date, account
 label, source), trailing signed amount. A Pending row adds a pending badge.
 Total card: confirmed total first; Pending count and Pending sum on a separate
 line in muted/pending style, labeled as not included.
+Resumen begins with a balance card: estimated total over active owned accounts,
+an eye control for temporarily hiding all financial figures on that screen, and
+two compact monthly income/expense pills. A line chart shows daily gross confirmed
+expenses; a pie chart shows their category shares, including uncategorized expenses.
+Refunds are excluded from these gross charts and remain reflected in net summary
+and category rows. If arithmetic overflows, show a chart-unavailable state.
+Pending rows use a subtle amber container, always with a text status and icon.
+Swiping right confirms only eligible Pending rows with a resolved account and no
+duplicate/transfer review; swiping left requests an explicit Ignore confirmation.
+Manual movements have no ignore swipe. Detail buttons remain available.
 
 ## 10. Navigation (aligned with the `ui/` packages in the design document)
 Bottom navigation, four destinations:

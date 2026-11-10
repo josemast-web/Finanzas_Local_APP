@@ -16,6 +16,14 @@ private val LightOnPrimary = Color(0xFFFFFFFF)
 private val LightIncome = Color(0xFF2E6B30)
 private val LightExpense = Color(0xFFB3261E)
 private val LightPending = Color(0xFF8A5300)
+private val LightHeroStart = Color(0xFFE8F0F8)
+private val LightChart = listOf(
+    LightPrimary,
+    Color(0xFF5B3F92),
+    Color(0xFF0C7773),
+    Color(0xFFB05A20),
+    Color(0xFF67717C)
+)
 
 private val DarkBackground = Color(0xFF121316)
 private val DarkSurface = Color(0xFF1C1D21)
@@ -27,13 +35,29 @@ private val DarkOnPrimary = Color(0xFF0B2A4A)
 private val DarkIncome = Color(0xFF8ED18F)
 private val DarkExpense = Color(0xFFF2B8B5)
 private val DarkPending = Color(0xFFF0BE6E)
+private val DarkHeroStart = Color(0xFF26384B)
+private val DarkChart = listOf(
+    DarkPrimary,
+    Color(0xFFC9B5F8),
+    Color(0xFF80D1C9),
+    Color(0xFFF4B67A),
+    Color(0xFFAAB8C5)
+)
 
 /** Semantic colors outside the Material scheme. Always paired with a sign, icon or label. */
 @Immutable
-data class SemanticColors(val income: Color, val expense: Color, val pending: Color, val success: Color)
+data class SemanticColors(
+    val income: Color,
+    val expense: Color,
+    val pending: Color,
+    val success: Color,
+    val heroStart: Color,
+    val chart: List<Color>
+)
 
-internal val LightSemantic = SemanticColors(LightIncome, LightExpense, LightPending, LightIncome)
-internal val DarkSemantic = SemanticColors(DarkIncome, DarkExpense, DarkPending, DarkIncome)
+internal val LightSemantic =
+    SemanticColors(LightIncome, LightExpense, LightPending, LightIncome, LightHeroStart, LightChart)
+internal val DarkSemantic = SemanticColors(DarkIncome, DarkExpense, DarkPending, DarkIncome, DarkHeroStart, DarkChart)
 
 // Container roles are mapped to existing tokens so no dynamic or baseline color leaks in (D13).
 internal val LightScheme = lightColorScheme(

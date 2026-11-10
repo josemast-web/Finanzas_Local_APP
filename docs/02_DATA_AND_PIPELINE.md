@@ -125,6 +125,10 @@ Credit-card debt and asset balances need separate display conventions. Define te
 before enabling card balances. Do not label a debt decrease as income. COP-only
 means two minor digits for storage, not that every source necessarily displays decimals.
 Use checked arithmetic for individual amounts and summary totals.
+The optional line and pie visualizations use confirmed gross EXPENSE movements
+only. They exclude Pending, transfers and refunds; the existing net monthly total
+still subtracts refunds. Invalid dates or overflow suppress the graphs rather
+than changing ledger totals.
 
 ## Time contract
 Store source event time and capture time as distinct instants. Preserve parsed local

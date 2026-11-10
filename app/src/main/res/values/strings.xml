@@ -60,7 +60,7 @@
     <string name="capture_history_read_ready">Lectura de bandeja SMS: concedida.</string>
     <string name="capture_history_read_missing">La importación de SMS antiguos requiere el permiso de lectura.</string>
     <string name="capture_history_preview">Vista previa de SMS antiguos</string>
-    <string name="capture_history_confirm_body">Hay %1$d SMS de fuentes registradas entre %2$s y %3$s. Se leen desde %4$s (máximo 6 meses); los SMS anteriores a la fecha de saldo inicial de la cuenta no crean movimientos. Los gastos válidos de Transferiste y Pagaste se confirmarán y aparecerán en Movimientos con una nota para asignarles categoría. Los ingresos quedarán en Pendientes para confirmar. Solo se recuperan SMS que siguen en la bandeja. Después de la primera importación, cada vez que abras la app se revisan los últimos días para recuperar SMS que se hayan perdido.</string>
+    <string name="capture_history_confirm_body">Hay %1$d SMS de fuentes registradas entre %2$s y %3$s. Se leen desde %4$s (máximo 6 meses). Los gastos válidos de Transferiste y Pagaste se confirmarán y aparecerán en Movimientos con una nota para asignarles categoría. Los anteriores al saldo actual registrado aparecerán en el historial sin descontarse de ese saldo. Los ingresos quedarán en Pendientes para confirmar. Solo se recuperan SMS que siguen en la bandeja. Después de la primera importación, cada vez que abras la app se revisan los últimos días para recuperar SMS que se hayan perdido.</string>
     <string name="capture_history_no_cutoff">el inicio de la bandeja</string>
     <string name="capture_history_period">Periodo a leer de la bandeja</string>
     <string name="capture_history_m1">1 mes</string>
@@ -178,6 +178,21 @@
         <item quantity="other">%1$d movimientos sin confirmar por %2$s (no incluido)</item>
     </plurals>
     <string name="summary_by_category">Gastos por categoría</string>
+    <string name="hero_balance">Saldo total estimado</string>
+    <string name="hero_balance_unavailable">Saldo no disponible</string>
+    <string name="hero_income">Ingresos del mes</string>
+    <string name="hero_expense">Gastos del mes</string>
+    <string name="hero_hide">Ocultar cifras</string>
+    <string name="hero_show">Mostrar cifras</string>
+    <string name="hero_hidden">Cifras ocultas</string>
+    <string name="charts_title">Así van tus gastos</string>
+    <string name="chart_daily">Gastos diarios, sin reembolsos</string>
+    <string name="chart_categories">Gastos por categoría, sin reembolsos</string>
+    <string name="chart_other">Otras</string>
+    <string name="chart_empty">Aún no hay gastos confirmados en este mes.</string>
+    <string name="chart_unavailable">No se pueden calcular las gráficas de este mes.</string>
+    <string name="chart_day">Día %1$d</string>
+    <string name="swipe_hint">Desliza a la derecha para confirmar cuando sea posible, o a la izquierda para ignorar. Las decisiones que necesitan revisión se abren tocando la fila.</string>
     <string name="summary_overflow">El total excede el rango permitido. Revisa los montos. Código LED_OVERFLOW.</string>
     <string name="no_category">Sin categoría</string>
     <string name="selected_count">%1$d seleccionados</string>

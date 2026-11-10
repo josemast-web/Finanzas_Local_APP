@@ -30,7 +30,7 @@ facts established by the original snippets or by a live bank integration.
 | D16 | Light/dark scheme follows the system setting. | No extra setting to maintain. |
 | D17 | Without a device secure lock, allow use after an explicit warning. | Owner choice; risk is stated, not hidden. |
 | D18 | Quality tools: ktlint, detekt, Android Lint. | Free, open source, run locally at build time; no service or account. |
-| D19 | Historical SMS import requires a source, preview, conservative opening-date cutoff and review of every imported movement. | Avoid silent changes to opening balances and confirmed totals. |
+| D19 | Historical SMS import requires a source and preview. Valid outgoing expenses enter history; those before the current-balance snapshot do not change that balance. | Preserve the owner's first-import rule and the recorded current balance. |
 
 D13-D18 were confirmed by the owner on 2026-10-28. D19 follows the owner's
 2026-11-09 request to add inbox import; real-message acceptance remains open.
@@ -44,10 +44,12 @@ may require becoming the default SMS app or bypassing Android protection just to
 produce a demo.
 
 ## Defer
-More banks, automatic own-transfer confirmation, budgets, charts, ML classification,
+More banks, automatic own-transfer confirmation, budgets, ML classification,
 OCR, bank login, scraping, exchange rates, cloud sync, multi-device merge, stores,
 automatic updater and social distribution. Do not add Docker, Kubernetes, a local
 HTTP backend or a vector database to this Android-only project.
+The owner requested basic line and pie charts on 2026-11-10; they use local confirmed
+expenses and do not change the backup/recovery gate in D08.
 
 ## Success metrics (proposed targets, measured on the owner's phone)
 These decide whether the first bank path is reliable enough to add a second bank.
