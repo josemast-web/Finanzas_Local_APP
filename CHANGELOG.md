@@ -1,4 +1,19 @@
 # Change log
+## 1.8.1 - 2026-11-09 (owner phone repair and GitHub preparation)
+
+- Configured the owner-provided account suffix and opening date on the phone;
+  reimport moved 73 older Pending expenses to Movements, with 9 incomes still
+  Pending. Installed the updated debug APK without clearing owner data.
+- Bulk confirmation can resolve an account configured after income import from
+  sanitized bank evidence. Untouched auto-confirmed expenses gain the missing
+  category reminder; owner-edited movements remain untouched.
+- Registered the installed bank notification apps, enabled listener access and
+  Xiaomi background autostart. Synthetic notification tests pass; real bank
+  delivery after reboot is still unverified.
+- Added Git ignore rules, collaboration guidance and a local `main` commit.
+  Personal source documents, local settings, build outputs and device logs are
+  excluded from the GitHub upload set.
+
 ## 1.8 - 2026-11-09 (first-import booking and bulk corrections)
 
 - Parser module 1.3.0 / Bancolombia parser v4 identifies the extended payment
