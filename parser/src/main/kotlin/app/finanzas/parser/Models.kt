@@ -12,7 +12,8 @@ data class SanitizedMessage(
     val source: CaptureSource,
     val body: String,
     val sourceTimestampMillis: Long,
-    val capturedAtMillis: Long
+    val capturedAtMillis: Long,
+    val merchant: String? = null
 ) {
     init {
         require(body.length <= 16_000) { "INPUT_TOO_LARGE" }
@@ -34,7 +35,8 @@ data class ParsedTransaction(
     /** Owner-confirmed template: the movement type is certain and may be booked directly. */
     val deterministic: Boolean = false,
     /** Debit card suffix is distinct from the account suffix and needs an explicit owner mapping. */
-    val sourceCardLast4: String? = null
+    val sourceCardLast4: String? = null,
+    val merchant: String? = null
 )
 
 enum class ParseFailure {

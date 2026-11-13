@@ -32,11 +32,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class MonthState(val month: YearMonth, val rows: List<TransactionRow>, val summary: MonthSummary)
+data class MonthState(
+    val month: YearMonth,
+    val rows: List<TransactionRow>,
+    val summary: MonthSummary,
+    val reportRows: List<TransactionRow> = rows
+)
 
 data class PendingState(val transactions: List<TransactionRow>, val rawMessages: List<RawMessageEntity>) {
     val count: Int get() = transactions.size + rawMessages.size
@@ -57,6 +61,8 @@ sealed interface ActionResult {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
+// Screen intents share lifecycle and action state.
+@Suppress("TooManyFunctions")
 class LedgerViewModel(private val c: AppContainer) : ViewModel() {
     private val selectedMonth = MutableStateFlow(YearMonth.now(LedgerTime.ZONE))
     private val _result = MutableStateFlow<ActionResult?>(null)
@@ -64,10 +70,29 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
 
     val monthState: StateFlow<MonthState?> = selectedMonth.flatMapLatest { month ->
         val (from, to) = LedgerTime.monthRange(month)
-        c.database.transactions().observeRange(from, to).map { rows ->
-            MonthState(month, rows, SummaryCalculator.compute(rows.map { it.toMovement() }))
+        val transactions = c.database.transactions().observeRange(from, to)
+        val allocations = c.database.classifications().observeSplits()
+        combine(transactions, allocations, c.categories.categories) { rows, splits, categories ->
+            monthProjection(month, rows, splits, categories)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null)
+
+    private fun monthProjection(
+        month: YearMonth,
+        rows: List<TransactionRow>,
+        splits: List<app.finanzas.data.db.TransactionSplitEntity>,
+        categories: List<CategoryEntity>
+    ): MonthState {
+        val byId = categories.associateBy { it.id }
+        val reports = rows.flatMap { row ->
+            app.finanzas.domain.reportLines(row.tx, splits).map { row.copy(tx = it) }
+        }
+        val grouped = reports.map { row ->
+            val parent = byId[row.tx.categoryId]?.parentId ?: row.tx.categoryId
+            row.copy(tx = row.tx.copy(categoryId = parent))
+        }
+        return MonthState(month, rows, SummaryCalculator.compute(grouped.map { it.toMovement() }), reports)
+    }
 
     val pending: StateFlow<PendingState?> = combine(
         c.database.transactions().observePending(),
@@ -99,6 +124,63 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
 
     val categories: StateFlow<List<CategoryEntity>?> =
         c.categories.categories.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null)
+
+    val tags = c.database.classifications().observeTags().stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_MS),
+        emptyList()
+    )
+    val tagLinks = c.database.classifications().observeLinks().stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_MS),
+        emptyList()
+    )
+    val splits = c.database.classifications().observeSplits().stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_MS),
+        emptyList()
+    )
+
+    fun saveTag(id: String?, name: String, archived: Boolean = false) {
+        viewModelScope.launch {
+            _result.value =
+                if (c.classifications.saveTag(
+                        id,
+                        name,
+                        archived
+                    )
+                ) {
+                    ActionResult.Saved
+                } else {
+                    ActionResult.Failed("TAG_NAME")
+                }
+        }
+    }
+
+    fun exclude(ids: Set<String>, excluded: Boolean) {
+        viewModelScope.launch {
+            _result.value =
+                ActionResult.Bulk(c.classifications.exclude(ids, excluded), ids.size, false)
+        }
+    }
+
+    fun assignTag(ids: Set<String>, tagId: String, assigned: Boolean) {
+        viewModelScope.launch {
+            _result.value =
+                ActionResult.Bulk(c.classifications.assignTag(ids, tagId, assigned), ids.size, false)
+        }
+    }
+
+    fun saveSplits(id: String, lines: List<app.finanzas.data.db.TransactionSplitEntity>) = launchLedger {
+        c.classifications.saveSplits(id, lines)
+    }
+
+    fun updateCategory(category: CategoryEntity) {
+        viewModelScope.launch {
+            _result.value =
+                if (c.categories.update(category)) ActionResult.Saved else ActionResult.Failed("CATEGORY_TREE")
+        }
+    }
 
     fun row(id: String): Flow<TransactionRow?> = c.database.transactions().observeRow(id)
 
@@ -143,9 +225,21 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch { c.accounts.setArchived(id, archived) }
     }
 
-    fun createCategory(name: String, kind: CategoryKind) {
+    fun createCategory(name: String, kind: CategoryKind, colorKey: String, iconKey: String, parentId: String?) {
         viewModelScope.launch {
-            _result.value = if (c.categories.create(name, kind)) ActionResult.Saved else ActionResult.Failed("NAME")
+            _result.value =
+                if (c.categories.create(
+                        name,
+                        kind,
+                        colorKey,
+                        iconKey,
+                        parentId
+                    )
+                ) {
+                    ActionResult.Saved
+                } else {
+                    ActionResult.Failed("NAME")
+                }
         }
     }
 
@@ -174,4 +268,4 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
     }
 }
 
-fun TransactionRow.toMovement() = Movement(tx.type, tx.amountMinor, tx.status, tx.categoryId)
+fun TransactionRow.toMovement() = Movement(tx.type, tx.amountMinor, tx.status, tx.categoryId, tx.excludeFromReports)

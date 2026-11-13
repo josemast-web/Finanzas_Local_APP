@@ -119,18 +119,55 @@ class CategoryRepository(
 ) {
     val categories = db.categories().observeAll()
 
-    suspend fun create(name: String, kind: CategoryKind): Boolean {
+    suspend fun create(
+        name: String,
+        kind: CategoryKind,
+        colorKey: String = "blue",
+        iconKey: String = "ShoppingCart",
+        parentId: String? = null
+    ): Boolean {
         val clean = name.filterNot { it.isISOControl() }.trim()
         if (clean.isEmpty() || clean.length > MAX_NAME) return false
         return restoreLock.withLock {
             val order = db.categories().maxSortOrder() + 1
-            db.categories().insert(CategoryEntity(newId(), clean, kind, order, archived = false, system = false))
+            val category =
+                CategoryEntity(
+                    newId(), clean, kind, order, archived = false, system = false,
+                    colorKey = colorKey, iconKey = iconKey, parentId = parentId
+                )
+            if (!app.finanzas.domain.CategoryStyle.valid(category, db.backup().categories())) return@withLock false
+            db.categories().insert(category)
             true
         }
     }
 
     suspend fun setArchived(category: CategoryEntity, archived: Boolean) {
-        restoreLock.withLock { db.categories().update(category.copy(archived = archived)) }
+        restoreLock.withLock {
+            db.withTransaction {
+                val current = db.categories().get(category.id) ?: return@withTransaction
+                if (!archived &&
+                    current.parentId?.let { db.categories().get(it)?.archived } == true
+                ) {
+                    return@withTransaction
+                }
+                if (archived) {
+                    db.backup().categories().filter { it.parentId == current.id }.forEach {
+                        db.categories().update(it.copy(archived = true))
+                    }
+                }
+                db.categories().update(current.copy(archived = archived))
+            }
+        }
+    }
+
+    suspend fun update(category: CategoryEntity): Boolean = restoreLock.withLock {
+        val all = db.backup().categories()
+        val clean = category.copy(name = category.name.trim())
+        if (clean.name.isBlank() || clean.name.length > MAX_NAME) return@withLock false
+        val validTree = app.finanzas.domain.CategoryStyle.valid(clean, all)
+        if (!validTree || all.none { it.id == clean.id }) return@withLock false
+        db.categories().update(clean)
+        true
     }
 
     private companion object {

@@ -14,7 +14,7 @@ facts established by the original snippets or by a live bank integration.
 |---|---|---|
 | D01 | One user, phone and bank first. | Validate capture and data integrity before breadth. |
 | D02 | No paid API, server or runtime AI. | Preserve local operation and avoid service charges. |
-| D03 | Sanitize before storage; unknown content is metadata-only. | Do not retain secrets to improve parsing. |
+| D03 | Sanitize before storage; unknown content is metadata-only. Owner amendment: a normalized merchant may be stored separately; original SMS bodies remain memory-only. | Do not retain secrets to improve parsing. |
 | D04 | Separate source trust, parse result and ledger status. | Parsing is not authentication. |
 | D05 | Separate capture identity and operation reconciliation. | SMS/notification overlap is not a repeated event. |
 | D06 | Confirm own-transfer matches in the MVP. | Equal amount/time does not establish identity. |
@@ -31,6 +31,14 @@ facts established by the original snippets or by a live bank integration.
 | D17 | Without a device secure lock, allow use after an explicit warning. | Owner choice; risk is stated, not hidden. |
 | D18 | Quality tools: ktlint, detekt, Android Lint. | Free, open source, run locally at build time; no service or account. |
 | D19 | Historical SMS import requires a source and preview. Valid outgoing expenses enter history; those before the current-balance snapshot do not change that balance. | Preserve the owner's first-import rule and the recorded current balance. |
+| D20 | Reports may exclude a movement without changing its account balance. | Reporting is separate from the ledger. |
+| D21 | Categories use fixed palette/icon keys and at most one parent level of the same kind. | Stable offline presentation and bounded aggregation. |
+| D22 | Tags are case-insensitively unique, archivable labels; assignments survive reprocessing. | Preserve owner organization. |
+| D23 | Split lines replace parent category allocation, sum exactly with checked Long arithmetic, and cannot belong to transfers. | Allocate reports without changing balances. |
+| D24 | Room and logical backup v5 preserve all v3/v4 data; older backup readers remain. | Recovery and safe upgrades. |
+
+D03 amendment and D20-D24 follow the owner's data-foundation-v5 request.
+The owner authorized reconciling docs/12 and docs/13 to the existing 3,000-row SMS preview limit.
 
 D13-D18 were confirmed by the owner on 2026-10-28. D19 follows the owner's
 2026-11-09 request to add inbox import; real-message acceptance remains open.

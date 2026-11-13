@@ -103,7 +103,7 @@ fun TransactionRowItem(
         ""
     }
     val typeLabel = stringResource(Labels.type(tx.type))
-    val title = row.categoryName ?: tx.note?.takeIf { it.isNotBlank() } ?: typeLabel
+    val title = tx.merchant ?: row.categoryName ?: tx.note?.takeIf { it.isNotBlank() } ?: typeLabel
     val account = row.accountLabel ?: stringResource(R.string.no_account)
     val unconfirmed = stringResource(R.string.badge_unconfirmed)
     val spoken = typeLabel + ", " + Money.spoken(tx.amountMinor) + (if (pending) ", $unconfirmed" else "")

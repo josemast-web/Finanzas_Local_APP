@@ -4,7 +4,13 @@ import app.finanzas.data.db.LedgerStatus
 import app.finanzas.parser.TxType
 
 /** Minimal projection used by totals; keeps the calculator free of Room types. */
-data class Movement(val type: TxType, val amountMinor: Long, val status: LedgerStatus, val categoryId: String?)
+data class Movement(
+    val type: TxType,
+    val amountMinor: Long,
+    val status: LedgerStatus,
+    val categoryId: String?,
+    val excludeFromReports: Boolean = false
+)
 
 data class CategoryTotal(val categoryId: String?, val expenseMinor: Long)
 
@@ -51,6 +57,7 @@ object SummaryCalculator {
         val byCategory = linkedMapOf<String?, Long>()
 
         fun add(m: Movement) {
+            if (m.excludeFromReports) return
             when (m.status) {
                 LedgerStatus.CONFIRMED -> addConfirmed(m)
                 LedgerStatus.PENDING -> {

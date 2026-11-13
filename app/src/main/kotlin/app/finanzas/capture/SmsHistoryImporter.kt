@@ -104,6 +104,28 @@ class SmsHistoryImporter(
         return result
     }
 
+    suspend fun fillMerchants(): SmsHistoryResult<Int> {
+        val preview = preview(HISTORY_MAX_MONTHS)
+        if (preview is SmsHistoryResult.Failed) return preview
+        val scan = (preview as SmsHistoryResult.Ok).value
+        return guarded {
+            var filled = 0
+            var scanned = 0
+            inbox.forEachRow(scan.cutoffMs, scan.sourceKeys) { row ->
+                if (++scanned <= MAX_IMPORT) {
+                    filled +=
+                        recorder.fillMerchant(
+                            row.sender,
+                            row.body?.take(MAX_BODY + 1),
+                            row.sentMs.takeIf { it > 0 } ?: row.receivedMs,
+                            row.subscriptionId.toString()
+                        )
+                }
+            }
+            filled
+        }
+    }
+
     /** On-demand review list of enrolled-sender SMS that look like money but matched no template. */
     suspend fun unrecognized(months: Int = HISTORY_MAX_MONTHS): SmsHistoryResult<List<UnrecognizedSms>> {
         val keys = enrolledKeys()

@@ -35,7 +35,9 @@ fun SelectionBar(
     onSelectAll: () -> Unit,
     onCategory: () -> Unit,
     onConfirm: (() -> Unit)?,
-    onClear: () -> Unit
+    onClear: () -> Unit,
+    onExclude: ((Boolean) -> Unit)? = null,
+    onTag: (() -> Unit)? = null
 ) {
     val spacing = LocalSpacing.current
     Surface(
@@ -51,6 +53,11 @@ fun SelectionBar(
             ) {
                 TextButton(onClick = onSelectAll) { Text(stringResource(R.string.bulk_select_all)) }
                 TextButton(onClick = onCategory) { Text(stringResource(R.string.bulk_category)) }
+                onExclude?.let { action ->
+                    TextButton(onClick = { action(true) }) { Text(stringResource(R.string.exclude_reports)) }
+                    TextButton(onClick = { action(false) }) { Text(stringResource(R.string.include_reports)) }
+                }
+                onTag?.let { TextButton(onClick = it) { Text(stringResource(R.string.tags_title)) } }
                 onConfirm?.let { TextButton(onClick = it) { Text(stringResource(R.string.confirm)) } }
                 TextButton(onClick = onClear) { Text(stringResource(R.string.cancel)) }
             }

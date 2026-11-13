@@ -85,8 +85,11 @@ their full destination identifier and support phone are masked/removed. These
 screenshots establish structure, not authentication of the enrolled SMS sender.
 The owner-supplied `Compraste` and `Factura Programada` structures use CO amount
 format regardless of the US setting used for `Pagaste` and `Transferiste` on the
-same sender. Their sanitizers remove merchant and bill reference; only a four-digit
-card or account suffix, amount and bank date/time survive. A debit purchase needs
+same sender. Their evidence sanitizers remove merchant and bill reference; only a four-digit
+card or account suffix, amount and bank date/time survive in the evidence body.
+Under the owner D03 amendment, Pagaste/Compraste also return a normalized merchant
+separately for the movement; it is included in logical backups and explicit CSV.
+Original SMS and help numbers are still never stored. A debit purchase needs
 an explicit, unique card-to-account mapping. Unsupported text remains metadata-only.
 The owner's inbox also showed exact help-footer variants: two contact numbers after
 `Compraste` or `Pagaste`, `Inquietudes number/number` after a scheduled bill, and

@@ -182,7 +182,13 @@ class AndroidDatabaseTest {
         val original = backup.snapshot()
         val invalid = original.copy(accounts = emptyList())
 
-        assertEquals(BackupResult.Failed(BackupError.RESTORE_FAILED), backup.apply(invalid))
+        assertEquals(BackupResult.Failed(BackupError.INVALID_CONTENT, "REF_ACCOUNT"), backup.apply(invalid))
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER synthetic_restore_failure BEFORE INSERT ON ledger_transaction BEGIN SELECT " +
+                "RAISE(ABORT, 'SYNTHETIC_FAILURE'); END"
+        )
+        assertEquals(BackupResult.Failed(BackupError.RESTORE_FAILED), backup.apply(original))
+        db.openHelper.writableDatabase.execSQL("DROP TRIGGER synthetic_restore_failure")
         assertEquals(original.accounts, backup.snapshot().accounts)
         assertEquals(original.transactions, backup.snapshot().transactions)
 
@@ -291,7 +297,7 @@ class AndroidDatabaseTest {
         assertTrue(raw.sanitizedBody?.contains("COMERCIO") == false)
         assertTrue(raw.sanitizedBody?.contains("6000000000") == false)
         assertEquals(TxType.EXPENSE, tx.type)
-        assertEquals(5, raw.parserVersion)
+        assertEquals(6, raw.parserVersion)
         assertEquals(123_400L, tx.amountMinor)
         assertEquals("payment-account", tx.accountId)
         assertEquals("2026-10-28T07:33:11", tx.occurredAt)

@@ -1,3 +1,14 @@
+# Data foundation v5 (2026-11-12)
+
+- Add normalized merchant extraction/editing and identity-only null backfill from enrolled inbox SMS.
+- Add report exclusion without changing balances, category styles/one-level parents and chart drill-down.
+- Add archivable tags, assignment/filter/bulk controls, and checked split allocations with transfer guards.
+- Advance Room/logical backup to v5; preserve v3/v4 migrations and v1-v4 backup readers.
+- Extend R7 CSV with merchant/tags/excluded/split_index and one row per split allocation.
+- Reconcile SMS scan contracts to the owner-authorized 3,000-row limit.
+- Add synthetic parser/domain/backup/Room classification and migration coverage. 155 JVM tests and 19 emulator Room tests pass;
+  static/build/APK gates and remaining owner-phone checks are recorded in docs/15; no new dependencies or runtime permissions.
+
 # Change log
 ## 1.12 - 2026-11-10 (Bancolombia SMS and debit-card aliases)
 

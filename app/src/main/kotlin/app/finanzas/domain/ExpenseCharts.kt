@@ -11,7 +11,8 @@ data class ChartMovement(
     val type: TxType,
     val status: LedgerStatus,
     val categoryId: String?,
-    val amountMinor: Long
+    val amountMinor: Long,
+    val excludeFromReports: Boolean = false
 )
 
 data class ExpenseSlice(val categoryId: String?, val amountMinor: Long, val other: Boolean = false)
@@ -25,7 +26,12 @@ object ExpenseCharts {
         val byCategory = linkedMapOf<String?, Long>()
         var total = 0L
         for (movement in movements) {
-            if (movement.status != LedgerStatus.CONFIRMED || movement.type != TxType.EXPENSE) continue
+            if (movement.excludeFromReports ||
+                movement.status != LedgerStatus.CONFIRMED ||
+                movement.type != TxType.EXPENSE
+            ) {
+                continue
+            }
             val time = LocalDateTime.parse(movement.occurredAt)
             if (YearMonth.from(time) != month || movement.amountMinor <= 0L) return null
             val day = time.dayOfMonth - 1

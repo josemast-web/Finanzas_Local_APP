@@ -160,10 +160,10 @@ legs and displaying proposals remain open.
 4. Recognized `recibiste` SMS with amount appears as INCOME in Pendientes until the
    owner confirms it, individually or in bulk. The international deposit notice
    lacks an amount and remains a Pending evidence item; its manual form opens as
-   income. Possible duplicates and unresolved accounts stay Pending. Merchant,
-   sender name and support phone are not retained.
+   income. Possible duplicates and unresolved accounts stay Pending. Normalized Pagaste/Compraste
+   merchant is stored separately; sender name and support phone are not retained.
 - Empty: count 0, import action disabled.
-- Failure: permission, provider, stale preview or more than 1,000 eligible SMS shows
+- Failure: permission, provider, stale preview or more than 3,000 eligible SMS shows
   a code; no success claim. A partially processed provider failure can be retried
   safely within the same installation, subject to native metadata matching.
 - Limits: no RCS, deleted SMS, Android notification history or guaranteed
@@ -184,3 +184,14 @@ legs and displaying proposals remain open.
 | 3 | F01 (lock), F06, F08, F12, F13 |
 | 4 | F09, F10, F11 |
 | 5 | F07 |
+
+## F15 - Data foundation v5
+- Movement forms edit merchant and tags; detail toggles report exclusion and edits split lines.
+  Invalid sums disable saving and show the exact-total requirement. Empty lines clear splits.
+- Movement chips filter excluded rows and one tag; bulk actions include/exclude or add/remove
+  a tag while preserving other assignments. Detail always retains the balance movement.
+- Categories pick fixed color/icon and one parent. Archiving a parent with children asks
+  explicitly to archive those children; cancel permits reassigning them first.
+- Capture > Completar comercios desde SMS reports only the number filled, or the existing
+  permission/provider/limit error. It never runs ingestion or creates movements.
+- Ajustes > Etiquetas creates/renames/archives labels; duplicates cannot be saved.

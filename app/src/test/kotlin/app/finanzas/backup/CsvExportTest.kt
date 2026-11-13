@@ -20,7 +20,7 @@ class CsvExportTest {
         val row = CsvExport.Row("1 oct 2026, 10:00", "Gasto", "Confirmado", "Ahorros", "Comida", "12000,50", "=a;\"b\"")
         val text = CsvExport.build(listOf("fecha", "tipo"), listOf(row))
         assertTrue(text.startsWith(CsvExport.BOM + "fecha;tipo\r\n"))
-        assertTrue(text.contains(";\"'=a;\"\"b\"\"\"\r\n"))
+        assertTrue(text.contains(";\"'=a;\"\"b\"\"\";;;false;0\r\n"))
         assertTrue(text.contains(";12000,50;"))
     }
 }

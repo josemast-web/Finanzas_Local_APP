@@ -41,7 +41,7 @@ General rules:
 | FS-21 | Phone lost or reset | Recover only from an owner-held encrypted backup and passphrase. | Documented recovery rehearsal. | REL-02 |
 | FS-22 | READ_SMS denied or inbox provider unavailable | Do not scan/import; preserve ledger and show READ_SMS_DENIED or SMS_PROVIDER_UNAVAILABLE/ERROR. | Import action disabled or explicit code. | HIST-01/02 |
 | FS-23 | Sources/opening dates/inbox change after preview | Reject the stale preview and ask for another scan. | PREVIEW_STALE. | HIST-02 |
-| FS-24 | Inbox contains more than 1,000 eligible rows | Do not start a bulk import without a bounded plan. | TOO_MANY_SMS. | HIST-02 |
+| FS-24 | Inbox contains more than 3,000 eligible rows | Do not start a bulk import without a bounded plan. | TOO_MANY_SMS. | HIST-02 |
 | FS-25 | HyperOS blocks listener autostart | Show disconnected on a new app process even if prior stored status was connected; guide owner to autostart and battery settings. | Capture gap warning and rebind action. | CAP-03 |
 | FS-26 | Chart data has an invalid date or checked total overflows | Do not draw a plausible graph or change totals; show chart unavailable. | "No se pueden calcular las gráficas". | UI-05 |
 | FS-27 | Swipe attempts to confirm an unresolved, duplicate or unpaired transfer | Disable the shortcut; keep the row for detail review. Ignore requires a second tap. | Row remains in Pendientes. | UI-06 |

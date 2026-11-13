@@ -1,7 +1,8 @@
 package app.finanzas.parser
 
 sealed interface SanitizationResult {
-    data class Sanitized(val body: String, val sanitizerVersion: Int = 1) : SanitizationResult
+    data class Sanitized(val body: String, val sanitizerVersion: Int = 2, val merchant: String? = null) :
+        SanitizationResult
     data class Dropped(val reasonCode: String) : SanitizationResult
     data class MetadataOnly(val reasonCode: String) : SanitizationResult
 }
@@ -68,7 +69,8 @@ object MessageMasker {
         debitPurchase(input) ?: scheduledBill(input)
 
     private fun payment(input: String): SanitizationResult.Sanitized? {
-        val match = BancolombiaPaymentTemplate.raw.matchEntire(input)
+        val rawMatch = BancolombiaPaymentTemplate.raw.matchEntire(input)
+        val match = rawMatch
             ?: BancolombiaPaymentTemplate.sanitized.matchEntire(input)
             ?: return null
         val amount = match.groups["amount"]?.value.orEmpty()
@@ -76,12 +78,14 @@ object MessageMasker {
         val date = match.groups["date"]?.value.orEmpty()
         val time = match.groups["time"]?.value.orEmpty()
         return SanitizationResult.Sanitized(
-            "Bancolombia: Pagaste $amount desde tu producto *$src el $date $time"
+            "Bancolombia: Pagaste $amount desde tu producto *$src el $date $time",
+            merchant = MerchantName.normalize(rawMatch?.groups?.get("merchant")?.value)
         )
     }
 
     private fun debitPurchase(input: String): SanitizationResult.Sanitized? {
-        val match = BancolombiaDebitPurchaseTemplate.raw.matchEntire(input)
+        val rawMatch = BancolombiaDebitPurchaseTemplate.raw.matchEntire(input)
+        val match = rawMatch
             ?: BancolombiaDebitPurchaseTemplate.sanitized.matchEntire(input)
             ?: return null
         val amount = match.groups["amount"]?.value.orEmpty()
@@ -89,7 +93,8 @@ object MessageMasker {
         val date = match.groups["date"]?.value.orEmpty()
         val time = match.groups["time"]?.value.orEmpty()
         return SanitizationResult.Sanitized(
-            "Bancolombia: Compraste $amount con tu T.Deb *$card el $date a las $time"
+            "Bancolombia: Compraste $amount con tu T.Deb *$card el $date a las $time",
+            merchant = MerchantName.normalize(rawMatch?.groups?.get("merchant")?.value)
         )
     }
 

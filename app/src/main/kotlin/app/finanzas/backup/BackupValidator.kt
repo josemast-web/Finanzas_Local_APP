@@ -32,7 +32,8 @@ object BackupValidator {
         { transactions(s) },
         { references(s) },
         { transfers(s) },
-        { evidencePrivacy(s) }
+        { evidencePrivacy(s) },
+        { ClassificationValidation.validate(s) }
     ).firstNotNullOfOrNull { it() }
 
     private fun header(s: BackupSnapshot): String? = when {
@@ -45,7 +46,7 @@ object BackupValidator {
     private fun sizes(s: BackupSnapshot): String? {
         val lists = listOf(
             s.accounts, s.debitCards, s.categories, s.rawMessages, s.aliases, s.parseAttempts, s.transactions,
-            s.evidence, s.overrides, s.decisions, s.transferGroups, s.keyEpochs
+            s.evidence, s.overrides, s.decisions, s.transferGroups, s.keyEpochs, s.tags, s.transactionTags, s.splits
         )
         return "TOO_MANY_ROWS".takeIf { lists.any { it.size > MAX_ROWS } }
     }

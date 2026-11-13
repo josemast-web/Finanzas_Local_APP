@@ -87,7 +87,14 @@ fun AppRoot(
                 if (current.dest in POP_ON_SAVE) nav.pop()
                 if (r == ActionResult.SavedSharedLast4) snackbar.showSnackbar(sharedLast4)
             }
-            is ActionResult.Failed -> saving = false
+            is ActionResult.Failed -> {
+                saving = false
+                if (current.dest !in
+                    POP_ON_SAVE
+                ) {
+                    snackbar.showSnackbar(resources.getString(R.string.error_save, r.code))
+                }
+            }
             is ActionResult.Bulk -> {
                 ledgerVm.clearResult()
                 snackbar.showSnackbar(

@@ -125,7 +125,7 @@ private fun SummaryContent(
             color = semantic.pending
         )
     }
-    if (figuresVisible) ExpenseChartsSection(month.month, month.rows, categories)
+    if (figuresVisible) ExpenseChartsSection(month.month, month.reportRows, categories)
     if (figuresVisible && s.byCategory.isNotEmpty()) {
         SectionHeader(stringResource(R.string.summary_by_category))
         val names = categories.associateBy({ it.id }, { it.name })

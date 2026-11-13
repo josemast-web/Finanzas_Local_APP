@@ -58,16 +58,19 @@ internal object EntityJson {
         "kind" to c.kind,
         "sortOrder" to c.sortOrder,
         "archived" to c.archived,
-        "system" to c.system
+        "system" to c.system, "colorKey" to c.colorKey, "iconKey" to c.iconKey, "parentId" to c.parentId
     )
 
-    fun toCategory(j: JsonObject) = CategoryEntity(
+    fun toCategory(j: JsonObject, version: Int) = CategoryEntity(
         id = j.str("id"),
         name = j.str("name"),
         kind = j.enum("kind"),
         sortOrder = j.int("sortOrder"),
         archived = j.bool("archived"),
-        system = j.bool("system")
+        system = j.bool("system"),
+        colorKey = if (version < 5) "blue" else j.str("colorKey"),
+        iconKey = if (version < 5) "ShoppingCart" else j.str("iconKey"),
+        parentId = if (version < 5) null else j.optStr("parentId")
     )
 
     fun raw(r: RawMessageEntity) = o(
@@ -116,6 +119,7 @@ internal object EntityJson {
     )
 
     fun transaction(t: TransactionEntity) = o(
+        "merchant" to t.merchant, "excludeFromReports" to t.excludeFromReports,
         "id" to t.id, "accountId" to t.accountId, "type" to t.type, "amountMinor" to t.amountMinor,
         "occurredAt" to t.occurredAt, "zoneId" to t.zoneId, "timeBasis" to t.timeBasis, "status" to t.status,
         "pendingReason" to t.pendingReason, "categoryId" to t.categoryId, "description" to t.description,
@@ -126,7 +130,9 @@ internal object EntityJson {
         "createdAtMs" to t.createdAtMs, "updatedAtMs" to t.updatedAtMs
     )
 
-    fun toTransaction(j: JsonObject) = TransactionEntity(
+    fun toTransaction(j: JsonObject, version: Int) = TransactionEntity(
+        merchant = if (version < 5) null else j.optStr("merchant"),
+        excludeFromReports = version >= 5 && j.bool("excludeFromReports"),
         id = j.str("id"), accountId = j.optStr("accountId"), type = j.enum("type"), amountMinor = j.long("amountMinor"),
         occurredAt = j.str("occurredAt"), zoneId = j.str("zoneId"), timeBasis = j.enum("timeBasis"),
         status = j.enum("status"), pendingReason = j.optEnum("pendingReason"), categoryId = j.optStr("categoryId"),

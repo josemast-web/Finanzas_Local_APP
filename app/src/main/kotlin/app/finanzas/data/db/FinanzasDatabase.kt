@@ -20,9 +20,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         UserOverrideEntity::class,
         DecisionEntity::class,
         TransferGroupEntity::class,
-        KeyEpochEntity::class
+        KeyEpochEntity::class,
+        TagEntity::class, TransactionTagEntity::class, TransactionSplitEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class FinanzasDatabase : RoomDatabase() {
@@ -33,6 +34,7 @@ abstract class FinanzasDatabase : RoomDatabase() {
     abstract fun decisions(): DecisionDao
     abstract fun keyEpochs(): KeyEpochDao
     abstract fun backup(): BackupDao
+    abstract fun classifications(): ClassificationDao
 
     companion object {
         private const val NAME = "finanzas.db"
@@ -40,7 +42,7 @@ abstract class FinanzasDatabase : RoomDatabase() {
         /** No destructive migration fallback (CLAUDE.md): a missing migration fails loudly. */
         fun build(context: Context): FinanzasDatabase =
             Room.databaseBuilder(context, FinanzasDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_3_5)
                 .addCallback(SeedCallback)
                 .build()
     }

@@ -55,7 +55,10 @@ class BackupService(
             overrides = b.overrides(),
             decisions = b.decisions(),
             transferGroups = b.transferGroups(),
-            keyEpochs = b.keyEpochs()
+            keyEpochs = b.keyEpochs(),
+            tags = db.classifications().tags(),
+            transactionTags = db.classifications().links(),
+            splits = db.classifications().splits()
         )
     }
 
@@ -125,9 +128,14 @@ class BackupService(
      * prior ledger stays. Restored key epochs are inactive: this install creates a new epoch.
      */
     suspend fun apply(snapshot: BackupSnapshot): BackupResult = restoreLock.withLock {
+        BackupValidator.validate(snapshot)?.let { return@withLock BackupResult.Failed(BackupError.INVALID_CONTENT, it) }
         try {
             db.withTransaction {
                 val b = db.backup()
+                val classification = db.classifications()
+                classification.clearAllLinks()
+                classification.clearAllSplits()
+                classification.clearTags()
                 b.clearOverrides()
                 b.clearDecisions()
                 b.clearEvidence()
@@ -142,11 +150,15 @@ class BackupService(
                 b.clearKeyEpochs()
                 b.insertAccounts(snapshot.accounts)
                 b.insertDebitCards(snapshot.debitCards)
-                b.insertCategories(snapshot.categories)
+                b.insertCategories(snapshot.categories.filter { it.parentId == null })
+                b.insertCategories(snapshot.categories.filter { it.parentId != null })
                 b.insertRawMessages(snapshot.rawMessages)
                 b.insertAliases(snapshot.aliases)
                 b.insertParseAttempts(snapshot.parseAttempts)
                 b.insertTransactions(snapshot.transactions)
+                classification.insertTags(snapshot.tags)
+                classification.insertLinks(snapshot.transactionTags)
+                classification.insertSplits(snapshot.splits)
                 b.insertEvidence(snapshot.evidence)
                 b.insertOverrides(snapshot.overrides)
                 b.insertDecisions(snapshot.decisions)

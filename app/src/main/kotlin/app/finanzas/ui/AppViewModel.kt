@@ -45,10 +45,13 @@ data class SmsHistoryUiState(
     val preview: SmsHistoryPreview? = null,
     val result: SmsHistoryImportResult? = null,
     val errorCode: String? = null,
+    val merchantsFilled: Int? = null,
     val months: Int = SmsHistoryImporter.HISTORY_MAX_MONTHS,
     val unrecognized: List<UnrecognizedSms>? = null
 )
 
+// Screen intents share lifecycle and action state.
+@Suppress("TooManyFunctions")
 class AppViewModel(private val container: AppContainer) : ViewModel() {
     private val platform = MutableStateFlow<PlatformState?>(null)
     private val _enrollResult = MutableStateFlow<EnrollResult?>(null)
@@ -146,6 +149,21 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             _history.value = when (val result = container.smsHistory.unrecognized(_history.value.months)) {
                 is SmsHistoryResult.Ok -> _history.value.copy(busy = false, unrecognized = result.value)
                 is SmsHistoryResult.Failed -> _history.value.copy(busy = false, errorCode = result.code)
+            }
+        }
+    }
+
+    fun fillMerchants() {
+        if (_history.value.busy) return
+        viewModelScope.launch {
+            _history.value = _history.value.copy(busy = true, errorCode = null, merchantsFilled = null)
+            when (val result = container.smsHistory.fillMerchants()) {
+                is SmsHistoryResult.Ok ->
+                    _history.value =
+                        _history.value.copy(busy = false, merchantsFilled = result.value)
+                is SmsHistoryResult.Failed ->
+                    _history.value =
+                        _history.value.copy(busy = false, errorCode = result.code)
             }
         }
     }

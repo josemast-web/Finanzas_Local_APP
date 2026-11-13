@@ -1,6 +1,6 @@
 package app.finanzas.parser
 
-/** Screenshot-derived SMS payment structure; merchant and support phone never leave memory. */
+/** Reviewed SMS payment: merchant is separate from evidence; support phone stays transient. */
 internal object BancolombiaPaymentTemplate {
     private const val amount = "(?:\\$|COP)[ \\t]*[0-9.,]+"
     private const val date = "[0-9]{2}/[0-9]{2}/[0-9]{4}"
@@ -13,7 +13,7 @@ internal object BancolombiaPaymentTemplate {
         "[ \\t]+Estamos cerca\\.?|\\.)?"
 
     val raw = Regex(
-        "^(?:Bancolombia:[ \\t]+)?Pagaste[ \\t]+(?<amount>$amount)[ \\t]+a[ \\t]+$merchant" +
+        "^(?:Bancolombia:[ \\t]+)?Pagaste[ \\t]+(?<amount>$amount)[ \\t]+a[ \\t]+(?<merchant>$merchant)" +
             "[ \\t]+desde tu producto[ \\t]+(?<src>[0-9]{4})[ \\t]+el[ \\t]+" +
             "(?<date>$date)[ \\t]+(?<time>$time)$footer$",
         RegexOption.IGNORE_CASE

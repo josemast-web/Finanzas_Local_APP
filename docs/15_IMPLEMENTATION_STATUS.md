@@ -1,3 +1,45 @@
+# Data foundation v5 (2026-11-13)
+
+Room schema and logical backup schema are v5. Bancolombia parser is v6 and the SMS
+sanitizer is v2. Merchants, report exclusion, category styles/parents, tags, split
+allocations and expanded R7 CSV are implemented. Original SMS bodies remain transient;
+no new dependencies, runtime permissions, exported components or runtime AI were added.
+
+Validation completed with the installed Windows JDK/SDK and pinned Gradle wrapper:
+
+| Gate | Actual result |
+|---|---|
+| :parser:test / :app:testProbeUnitTest | PASS: 96 parser + 59 app tests, zero failures. |
+| :app:ktlintCheck / :app:detekt / :app:lintDebug | PASS; Lint has 0 errors and 16 non-fatal SDK/dependency, plural and unused-resource warnings. |
+| :parser:ktlintCheck / :parser:detekt | PASS. |
+| :app:assembleDebug | PASS; probe and probe Android-test APKs also built. |
+| tools/verify_apk.py on the debug APK | PASS: no INTERNET or ACCESS_NETWORK_STATE. |
+| Final APK exported components | PASS: only MainActivity and the BROADCAST_SMS-protected SmsReceiver. |
+| Emulator database suite | PASS: 19 tests on emulator-5554 (API 37), isolated app.finanzas.probe only. |
+| Inspector tests | PASS: 13 tests. |
+
+The Room suite includes v1->v5 and v3 card-alias preservation plus explicit v3->v5
+and v4->v5 tests comparing every original movement/category/account column and the
+calculated balance. Four new Room classification tests cover null-only backfill,
+existing fingerprint identity with an unchanged snapshot, explicit-null merchant
+overrides, tag uniqueness/links, exclusions, split guards, restore and parent archival.
+New JVM cases cover MER-01/02, EXC-01, CAT-01, TAG-01, SPL-01/02/03/04 and v1-v4
+backup defaults plus v5 round-trip/validation/CSV. UI/inbox acceptance is separate.
+
+A temporary Windows checkout was used because Windows Gradle's file hashing failed
+on the WSL UNC path. Source, exported schemas, reports and APKs were copied back.
+The v5 schema uses compact field entries (673 lines) and is JSON-identical to the
+Room export; all changed files remain below 900 lines. Full gate commands and APK
+SHA-256 are in docs/10_VALIDATION_REPORT.md.
+
+Owner-phone checks still required: MER-03/04 actual inbox identity and permission/error
+paths; EXC-02, CAT-02/03, TAG-02 and SPL-03/04 touch flows; TalkBack/200% font;
+SAF encrypted export/restore with v5 and a retained v4 backup; same-signature update
+on existing data; post-restore reimport review. No owner app or data was modified.
+
+The historical status below documents earlier revisions; its v4 references describe
+those versions and are superseded by the v5 entry above.
+
 # Implementation status after the first owner-phone trial
 2026-11-10 SMS update: `Pagaste`, `Compraste` with debit card,
 `Transferiste` and `Factura Programada` have strict outgoing templates with
