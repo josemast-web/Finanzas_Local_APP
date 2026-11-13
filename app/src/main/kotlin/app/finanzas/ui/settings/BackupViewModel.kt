@@ -14,10 +14,8 @@ import app.finanzas.backup.BackupResult
 import app.finanzas.backup.BackupSnapshot
 import app.finanzas.backup.BackupSummary
 import app.finanzas.backup.CsvExport
+import app.finanzas.backup.CsvRows
 import app.finanzas.backup.PreparedRestore
-import app.finanzas.data.db.LedgerStatus
-import app.finanzas.domain.LedgerTime
-import app.finanzas.domain.Money
 import app.finanzas.ui.components.Labels
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -99,22 +97,7 @@ class BackupViewModel(private val app: FinanzasApp) : ViewModel() {
 
     fun exportCsv(uri: Uri) = launchWork {
         val snapshot = container.backup.snapshot()
-        val accounts = snapshot.accounts.associate { it.id to it.label }
-        val categories = snapshot.categories.associate { it.id to it.name }
-        val rows = snapshot.transactions
-            .filter { it.status == LedgerStatus.CONFIRMED || it.status == LedgerStatus.PENDING }
-            .sortedBy { it.occurredAt }
-            .map { t ->
-                CsvExport.Row(
-                    date = LedgerTime.display(LedgerTime.fromStorage(t.occurredAt)),
-                    type = app.getString(Labels.type(t.type)),
-                    status = app.getString(Labels.status(t.status)),
-                    account = t.accountId?.let(accounts::get).orEmpty(),
-                    category = t.categoryId?.let(categories::get).orEmpty(),
-                    amount = Money.editable(t.amountMinor).replace(".", ""),
-                    note = t.note.orEmpty()
-                )
-            }
+        val rows = CsvRows.from(snapshot, { app.getString(Labels.type(it)) }, { app.getString(Labels.status(it)) })
         val text = CsvExport.build(app.getString(R.string.csv_header).split(";"), rows)
         try {
             withContext(Dispatchers.IO) {

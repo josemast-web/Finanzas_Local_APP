@@ -117,6 +117,21 @@ class IngestionPipeline(
         }
     }
 
+    /** Matches existing event identity only. This path never ingests or reprocesses a movement. */
+    suspend fun fillMerchant(input: CaptureInput, source: EnrolledSource): Int = restoreLock.withLock {
+        if (input.route != CaptureRoute.SMS || source.bankId != SupportedBanks.BANCOLOMBIA) return@withLock 0
+        val safe = input.body?.let { app.finanzas.parser.MessageMasker.sanitize(it) } as? SanitizationResult.Sanitized
+            ?: return@withLock 0
+        val merchant = safe.merchant ?: return@withLock 0
+        val prepared = prepare(input, source, safe, 0)
+        if (prepared.parsed == null) return@withLock 0
+        val (epoch, alias) = fingerprint(input) ?: return@withLock 0
+        db.withTransaction {
+            val known = db.evidence().findAlias("sms-fp-e$epoch", alias) ?: return@withTransaction 0
+            db.classifications().fillMerchant(known.rawMessageId, merchant)
+        }
+    }
+
     /** Returns (keyEpoch, alias) or null when no key can be created. */
     private suspend fun fingerprint(input: CaptureInput): Pair<Int, String>? {
         repeat(2) {
@@ -212,7 +227,8 @@ class IngestionPipeline(
             input.route.toCaptureSource(),
             sanitized.body,
             input.sourceTimeMs,
-            input.captureTimeMs
+            input.captureTimeMs,
+            merchant = sanitized.merchant
         )
         val parser = when (source.bankId) {
             SupportedBanks.NEQUI, SupportedBanks.NU -> NotificationTransferParser(source.bankId, format)
@@ -339,11 +355,7 @@ class IngestionPipeline(
                 },
                 categoryId = null,
                 description = null,
-                note = if (status == LedgerStatus.CONFIRMED && parsed.type == app.finanzas.parser.TxType.EXPENSE) {
-                    ExpenseCategoryNote.TEXT
-                } else {
-                    null
-                },
+                note = capturedCategoryNote(status, parsed.type),
                 origin = if (imported) Origin.IMPORTED else Origin.CAPTURED,
                 transferGroupId = null,
                 derivedAmountMinor = parsed.amountMinor,
@@ -355,6 +367,7 @@ class IngestionPipeline(
                     null
                 },
                 counterpartyLast4 = parsed.counterpartyLast4,
+                merchant = parsed.merchant,
                 revision = 1,
                 createdAtMs = raw.capturedAtMs,
                 updatedAtMs = raw.capturedAtMs
@@ -412,3 +425,6 @@ internal fun CaptureRoute.toCaptureSource(): CaptureSource = when (this) {
     CaptureRoute.SMS -> CaptureSource.SMS
     CaptureRoute.NOTIFICATION -> CaptureSource.NOTIFICATION
 }
+
+private fun capturedCategoryNote(status: LedgerStatus, type: app.finanzas.parser.TxType): String? =
+    ExpenseCategoryNote.TEXT.takeIf { status == LedgerStatus.CONFIRMED && type == app.finanzas.parser.TxType.EXPENSE }

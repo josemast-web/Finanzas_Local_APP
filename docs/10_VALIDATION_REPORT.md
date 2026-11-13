@@ -1,3 +1,38 @@
+# Data foundation v5 validation - 2026-11-13
+
+All new tests use synthetic data. These checks used the installed Windows JDK/Android
+SDK through a temporary Windows checkout and the pinned Gradle wrapper. No owner
+app was installed, cleared or modified. No new owner-phone acceptance is claimed.
+
+| Command / check | Result |
+|---|---|
+| `.\gradlew.bat :parser:test :app:testProbeUnitTest` | PASS: 96 parser and 59 app tests, zero failures. |
+| `.\gradlew.bat :app:ktlintCheck :app:detekt :app:lintDebug` | PASS: Lint 0 errors, 16 non-fatal warnings. |
+| `.\gradlew.bat :parser:ktlintCheck :parser:detekt` | PASS. |
+| `.\gradlew.bat :app:assembleDebug` | PASS. |
+| `.\gradlew.bat :app:assembleProbe :app:assembleProbeAndroidTest` | PASS. |
+| `python tools/verify_apk.py --aapt2 <SDK>/build-tools/<version>/aapt2.exe --apk app/build/outputs/apk/debug/app-debug.apk` | PASS: no INTERNET or ACCESS_NETWORK_STATE. |
+| `aapt2 dump xmltree <debug-apk> --file AndroidManifest.xml` | PASS: MainActivity and protected SmsReceiver are the only exported components. |
+| `python3 tools/test_verify_apk.py` | PASS: 13 tests. |
+| `adb -s emulator-5554 shell am instrument -w -r -e class app.finanzas.data.RoomMigrationTest,app.finanzas.data.ClassificationDatabaseTest,app.finanzas.data.AndroidDatabaseTest app.finanzas.probe.test/androidx.test.runner.AndroidJUnitRunner` | PASS: 19 tests, 9.919 seconds on API 37. |
+
+Migration evidence: v3->v5 and v4->v5 compare every old movement, category and account
+column with seeded data and preserve the 4,999,400 minor-unit calculated balance.
+The v3 card-alias and v1 start-of-day migrations also pass. Classification tests
+prove identity-only backfill changes just the null merchant and creates no rows,
+protect explicit-null overrides, preserve tag/exclusion/split state through restore,
+and validate parent archival/reassignment. A synthetic trigger tests rollback after
+replacement starts; invalid content is separately rejected before writes.
+
+Debug APK SHA-256:
+`21a80299a7f73c281880457d7cd71d76c68f27399247ea4080895a22c85bcece`.
+
+Owner-phone checks (NOT RUN): real inbox backfill and permission/provider failures,
+new touch flows, TalkBack/200% fonts, v5 SAF backup/restore with a retained v4 file,
+same-signature update and post-restore reimport. See docs/15 for acceptance IDs.
+
+Historical validation records follow; their schema/version claims describe those revisions.
+
 # Validation report
 
 ## First-import expense and bulk rules — 2026-11-09

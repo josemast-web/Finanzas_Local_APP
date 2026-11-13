@@ -1,7 +1,7 @@
 # Data contract and processing pipeline
-Status: Room schema v4 is implemented; in-memory transfer, restore and exact
-capture-deduplication tests passed on the owner phone. Broader reconciliation and
-reprocessing device tests remain open (docs/15).
+Status: Room schema v5 is implemented. JVM and emulator migration/classification
+checks passed (docs/15). Earlier owner-phone tests cover the v4 baseline; v5 phone
+inbox, UI and SAF acceptance remain open.
 
 ## Entities and invariants
 Use UUIDs for durable domain identities. Suffixes, labels, amounts and dates are not
@@ -144,8 +144,8 @@ post time and SOURCE_FALLBACK; the account remains unresolved and the movement P
 The Nu recipient name is not stored. Neither template creates a confirmed transfer
 or a paired leg automatically.
 The screenshot-derived Bancolombia `Pagaste` SMS keeps amount, product suffix and
-bank-text date/time, including seconds. Merchant and support phone are removed
-before persistence. The owner rule treats it and `Transferiste` as EXPENSE. An
+bank-text date/time, including seconds. Merchant is normalized into a separate structured field; support phone is removed.
+The evidence body still omits both. The owner rule treats it and `Transferiste` as EXPENSE. An
 enrolled, resolved, non-duplicate example is confirmed on first import or live
 capture, with a category reminder note. Assigning a category removes that generated
 note. Stored transaction time accepts the
@@ -154,7 +154,7 @@ The owner-supplied `Compraste` structure uses CO amounts and the debit card suff
 several cards can belong to one Bancolombia account, but each card must resolve to
 one owned account to confirm automatically. Adding a card mapping reclassifies
 untouched Pending expenses. `Factura Programada` uses CO amounts and the savings suffix, preserving the bank date and
-falling back to the source clock for time. Merchants and references are discarded.
+falling back to the source clock for time. Scheduled-bill merchants and references are discarded.
 Reviewed two-number help footers and the Bre-b/llaves transfer footers are removed
 by the sanitizer; they never enter the transaction or backup.
 Never use device locale or travel time zone silently. Two-digit years map to 2000-2099
@@ -181,3 +181,36 @@ If the user enables it, use a reconciliation preview and do not promise exact
 cross-install idempotency from old keyed hashes. This avoids silently double-counting
 an inbox history when the original key is not exported.
 RCS conversations and messages already removed from the SMS inbox are unavailable.
+
+## Data foundation v5
+- `ledger_transaction.merchant`: nullable normalized merchant, trimmed, whitespace collapsed,
+  uppercase with Locale.ROOT, digit runs of four or more removed before truncation to
+  60 characters. Empty becomes null. Manual edits record a `merchant` user override,
+  including an explicit null. Pagaste/Compraste extract it beside the masked body;
+  canonical evidence remains unchanged. Bancolombia parser version 6; sanitizer version 2.
+- `excludeFromReports`: non-null false by default. Excluded movements remain in the
+  account ledger and CSV, but never contribute to Summary, charts or future budgets.
+- `category.colorKey`: blue, purple, teal, orange or gray (docs/11 chart palette).
+  `iconKey`: ShoppingCart, Home, Favorite, Star or Build from material-icons-core.
+  `parentId`: nullable self FK; a child cannot be a parent; kinds must match. Archiving
+  a parent explicitly archives children atomically, or the owner reassigns them first.
+- `tag(id, name COLLATE NOCASE UNIQUE, archived)` and
+  `transaction_tag(transactionId, tagId)` with composite PK and FKs. Tag names are
+  1-30 characters, trimmed, without controls or the CSV tag separator `|`.
+  Archiving preserves links. Bulk assignment adds/removes one label without replacing others.
+- `transaction_split(id, transactionId, categoryId, amountMinor, note, sortOrder)`:
+  FKs to movement/category; positive Long amounts, notes at most 200 characters,
+  unique IDs and contiguous zero-based order. Checked sums must equal the parent.
+  Empty lines remove the split; transfers and transfer-group legs reject nonempty lines.
+  Editing parent amount/type must retain a valid allocation or fail atomically.
+- Reports expand confirmed split movements into allocations and ignore the parent category.
+  Pending counts remain one per parent. Charts aggregate categories by parent and allow
+  tapping a parent legend row to show child allocations. Balance calculations never expand splits.
+- Merchant backfill requires READ_SMS, enrolled sources, the six-month window and
+  the 3,000-row preview bound. It recomputes the existing fingerprint in memory,
+  looks up an existing event alias and updates only a linked null merchant with no
+  merchant override. Ignored/deleted movements and ignored evidence are protected.
+  No movement, evidence, amount, category, date, note, revision or balance is created/changed.
+  A restored installation cannot match another installation's fingerprint key.
+- Migrations 4->5 and 3->5 add defaults and empty classification tables without
+  reprocessing the ledger. 3->5 first preserves explicit card aliases through 3->4.

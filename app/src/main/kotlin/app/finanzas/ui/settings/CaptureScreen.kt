@@ -53,7 +53,8 @@ fun CaptureScreen(
     onCancelImport: () -> Unit,
     onSelectMonths: (Int) -> Unit,
     onShowUnrecognized: () -> Unit,
-    onHideUnrecognized: () -> Unit
+    onHideUnrecognized: () -> Unit,
+    onFillMerchants: () -> Unit
 ) {
     val context = LocalContext.current
     val spacing = LocalSpacing.current
@@ -122,6 +123,10 @@ fun CaptureScreen(
                     enabled = state.platform.smsReadGranted && !history.busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
                 ) { Text(stringResource(R.string.capture_history_preview)) }
+                TextButton(onClick = onFillMerchants, enabled = state.platform.smsReadGranted && !history.busy) {
+                    Text(stringResource(R.string.fill_merchants))
+                }
+                history.merchantsFilled?.let { Text(stringResource(R.string.merchants_filled, it)) }
                 history.result?.let { result ->
                     Text(
                         stringResource(

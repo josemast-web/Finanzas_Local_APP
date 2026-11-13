@@ -2,6 +2,7 @@ package app.finanzas.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -39,16 +43,23 @@ import java.time.YearMonth
 
 @Composable
 fun ExpenseChartsSection(month: YearMonth, rows: List<TransactionRow>, categories: List<CategoryEntity>) {
-    val data = remember(month, rows) {
+    var parentId by remember(month) { mutableStateOf<String?>(null) }
+    val byId = categories.associateBy { it.id }
+    val data = remember(month, rows, categories, parentId) {
         ExpenseCharts.build(
             month,
-            rows.map { row ->
+            rows.filter { row ->
+                parentId == null ||
+                    row.tx.categoryId == parentId ||
+                    byId[row.tx.categoryId]?.parentId == parentId
+            }.map { row ->
                 ChartMovement(
                     row.tx.occurredAt,
                     row.tx.type,
                     row.tx.status,
-                    row.tx.categoryId,
-                    row.tx.amountMinor
+                    if (parentId == null) byId[row.tx.categoryId]?.parentId ?: row.tx.categoryId else row.tx.categoryId,
+                    row.tx.amountMinor,
+                    row.tx.excludeFromReports
                 )
             }
         )
@@ -59,7 +70,16 @@ fun ExpenseChartsSection(month: YearMonth, rows: List<TransactionRow>, categorie
         data.totalMinor == 0L -> Text(stringResource(R.string.chart_empty))
         else -> {
             DailyChart(data)
-            CategoryChart(data, categories)
+            if (parentId !=
+                null
+            ) {
+                androidx.compose.material3.TextButton(onClick = {
+                    parentId = null
+                }) { Text(stringResource(R.string.chart_back)) }
+            }
+            CategoryChart(data, categories) { id ->
+                if (id != null && categories.any { it.parentId == id }) parentId = id
+            }
         }
     }
 }
@@ -70,12 +90,13 @@ private fun DailyChart(data: ExpenseChartData) {
     val lineColor = MaterialTheme.colorScheme.primary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val max = data.dailyMinor.maxOrNull() ?: 0L
+    val description = stringResource(R.string.chart_access_days, data.dailyMinor.size, Money.format(data.totalMinor))
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(spacing.l), verticalArrangement = Arrangement.spacedBy(spacing.s)) {
             Text(stringResource(R.string.chart_daily), style = MaterialTheme.typography.titleMedium)
             Canvas(
                 Modifier.fillMaxWidth().height(120.dp)
-                    .semantics { contentDescription = "${data.dailyMinor.size} días; ${Money.format(data.totalMinor)}" }
+                    .semantics { contentDescription = description }
             ) {
                 drawLine(gridColor, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
                 drawLine(gridColor, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), 1.dp.toPx())
@@ -99,20 +120,28 @@ private fun DailyChart(data: ExpenseChartData) {
 }
 
 @Composable
-private fun CategoryChart(data: ExpenseChartData, categories: List<CategoryEntity>) {
+private fun CategoryChart(data: ExpenseChartData, categories: List<CategoryEntity>, onCategory: (String?) -> Unit) {
     val spacing = LocalSpacing.current
     val semantic = LocalSemanticColors.current
-    val palette = semantic.chart
+    val palette = data.slices.mapIndexed { index, slice ->
+        categories.firstOrNull {
+            it.id == slice.categoryId
+        }?.colorKey?.let { key ->
+            semantic.chart[app.finanzas.domain.CategoryStyle.colors.indexOf(key).coerceAtLeast(0)]
+        }
+            ?: semantic.chart[index]
+    }
     val categoryNames = categories.associateBy({ it.id }, { it.name })
     val noCategory = stringResource(R.string.no_category)
     val other = stringResource(R.string.chart_other)
+    val description = stringResource(R.string.chart_access_categories, data.slices.size, Money.format(data.totalMinor))
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(spacing.l), verticalArrangement = Arrangement.spacedBy(spacing.m)) {
             Text(stringResource(R.string.chart_categories), style = MaterialTheme.typography.titleMedium)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Canvas(
                     Modifier.size(164.dp).semantics {
-                        contentDescription = "${data.slices.size} categorías; ${Money.format(data.totalMinor)}"
+                        contentDescription = description
                     }
                 ) {
                     var start = -90f
@@ -134,6 +163,7 @@ private fun CategoryChart(data: ExpenseChartData, categories: List<CategoryEntit
             }
             data.slices.forEachIndexed { index, slice ->
                 Row(
+                    modifier = Modifier.clickable { onCategory(slice.categoryId) },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(spacing.s)
                 ) {

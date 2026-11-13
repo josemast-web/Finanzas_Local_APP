@@ -6,7 +6,7 @@ import java.time.ZoneId
 
 class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
     override val bankId = "bancolombia"
-    override val version = 5
+    override val version = 6
 
     override fun canHandle(message: SanitizedMessage): Boolean =
         message.bankId == bankId && message.body.startsWith("Bancolombia:", ignoreCase = true)
@@ -19,14 +19,14 @@ class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
         BancolombiaIncomeTemplate.sanitized.matchEntire(message.body)?.let { return parseIncome(it, message) }
         return if (BancolombiaPaymentTemplate.sanitized.matches(message.body)) {
             if (message.source == CaptureSource.SMS) {
-                parsePayment(message.body)
+                parsePayment(message.body).withMerchant(message.merchant)
             } else {
                 ParseResult.Failure(ParseFailure.UNSUPPORTED_BANK)
             }
         } else if (BancolombiaDebitPurchaseTemplate.sanitized.matches(message.body) &&
             message.source == CaptureSource.SMS
         ) {
-            parseDebitPurchase(message.body)
+            parseDebitPurchase(message.body).withMerchant(message.merchant)
         } else if (BancolombiaScheduledBillTemplate.sanitized.matches(message.body) &&
             message.source == CaptureSource.SMS
         ) {
@@ -177,4 +177,9 @@ class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
             )
         )
     }
+}
+
+private fun ParseResult.withMerchant(merchant: String?): ParseResult = when (this) {
+    is ParseResult.Success -> copy(transaction = transaction.copy(merchant = MerchantName.normalize(merchant)))
+    else -> this
 }

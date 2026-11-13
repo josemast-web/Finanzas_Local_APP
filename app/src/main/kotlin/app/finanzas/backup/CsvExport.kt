@@ -6,7 +6,7 @@ package app.finanzas.backup
  * are prefixed with an apostrophe so spreadsheets do not evaluate them as formulas.
  */
 object CsvExport {
-    const val BOM = ""
+    const val BOM = "\uFEFF"
     private const val SEP = ";"
     private val dangerous = setOf('=', '+', '-', '@', '\t', '\r', '\n')
 
@@ -17,7 +17,11 @@ object CsvExport {
         val account: String,
         val category: String,
         val amount: String,
-        val note: String
+        val note: String,
+        val merchant: String = "",
+        val tags: String = "",
+        val excluded: Boolean = false,
+        val splitIndex: Int = 0
     )
 
     fun build(header: List<String>, rows: List<Row>): String = buildString {
@@ -31,7 +35,8 @@ object CsvExport {
                 quote(neutralize(r.account)),
                 quote(neutralize(r.category)),
                 quote(r.amount),
-                quote(neutralize(r.note))
+                quote(neutralize(r.note)),
+                quote(neutralize(r.merchant)), quote(neutralize(r.tags)), r.excluded.toString(), r.splitIndex.toString()
             )
             append(cells.joinToString(SEP)).append("\r\n")
         }

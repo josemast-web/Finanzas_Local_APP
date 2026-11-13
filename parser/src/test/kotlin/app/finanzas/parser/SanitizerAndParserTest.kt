@@ -52,7 +52,7 @@ class SanitizerAndParserTest {
         )
         assertFalse(sanitized.body.contains("COMERCIO"))
         assertFalse(sanitized.body.contains("6000000000"))
-        assertEquals(sanitized, MessageMasker.sanitize(sanitized.body))
+        assertEquals(sanitized.copy(merchant = null), MessageMasker.sanitize(sanitized.body))
         val parsed = BancolombiaParser(AmountFormat.US).parse(message(sanitized.body)) as ParseResult.Success
         assertEquals(TxType.EXPENSE, parsed.transaction.type)
         assertTrue(parsed.transaction.deterministic)
@@ -79,9 +79,12 @@ class SanitizerAndParserTest {
         val missingFooter = "Bancolombia: Pagaste \$1,234.00 a COMERCIO DE PRUEBA " +
             "desde tu producto 1234 el 28/10/2026 07:33:11"
         val expected = "Bancolombia: Pagaste \$1,234.00 desde tu producto *1234 el 28/10/2026 07:33:11"
-        assertEquals(SanitizationResult.Sanitized(expected), MessageMasker.sanitize(missingFooter))
         assertEquals(
-            SanitizationResult.Sanitized(expected),
+            SanitizationResult.Sanitized(expected, merchant = "COMERCIO DE PRUEBA"),
+            MessageMasker.sanitize(missingFooter)
+        )
+        assertEquals(
+            SanitizationResult.Sanitized(expected, merchant = "COMERCIO DE PRUEBA"),
             MessageMasker.sanitize(missingFooter + ". Dudas? Llámanos al 6000000000. Estamos cerca.")
         )
         val mixed = missingFooter + ". ¿Dudas? Llamanos al 6000000000. Estamos cerca Codigo 123456"

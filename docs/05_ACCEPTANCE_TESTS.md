@@ -12,7 +12,7 @@ missing test with a claim that a feature is complete. Actual results are in docu
 | CAP-07 | Screenshot-derived Nequi/Nu outgoing notifications. | Title and body produce Pending transfer proposals with exact CO amounts, SOURCE_FALLBACK time and no Nu recipient text stored. |
 | CAP-09 | Fresh first launch source enrollment. | Previously observed SMS codes are enrolled; exact Nequi/Nu/Bancolombia packages are enrolled only when installed; listener permission is still user-controlled. |
 | CAP-08 | Screenshot-derived Bancolombia `Pagaste` SMS. | Enrolled US-format source with resolved account yields one confirmed expense with seconds preserved and a category reminder; re-delivery is idempotent. |
-| CAP-09 | Owner-supplied Bancolombia `Compraste` and `Factura Programada` SMS structures. | Strict CO amounts parse on an enrolled US-format sender; merchant, reference and reviewed help footers are removed. Several cards may map to one account; a uniquely mapped card or resolved savings suffix yields a confirmed expense. Adding a mapping reclassifies untouched Pending purchases; ambiguous mapping stays Pending. |
+| CAP-09 | Owner-supplied Bancolombia `Compraste` and `Factura Programada` SMS structures. | Strict CO amounts parse on an enrolled US-format sender; `Compraste` merchant is absent from evidence and retained only as a normalized structured field; scheduled-bill merchant, reference and reviewed help footers are removed. Several cards may map to one account; a uniquely mapped card or resolved savings suffix yields a confirmed expense. Adding a mapping reclassifies untouched Pending purchases; ambiguous mapping stays Pending. |
 | CAP-05 | Unknown sender / body bank prefix. | Pending only; confirmed totals unchanged. |
 | SAN-01 | Supported full identifiers. | Stored evidence contains only suffixes; parser still works. |
 | SAN-02 | OTP, unknown body, mixed content. | No secret-bearing body persisted; reason is explicit. |
@@ -72,6 +72,28 @@ missing test with a claim that a feature is complete. Actual results are in docu
 | SEC-05 | CSV text starting = + - @ or control prefixes. | Text is neutralized; plaintext warning and destination review. |
 | REL-01 | Release signing and identity. | Certificate/package/version checked; update installs without data loss. |
 | REL-02 | Lost-phone recovery rehearsal. | Encrypted backup restores using owner-held credentials. |
+
+## Data foundation v5 acceptance
+All data in automated coverage is synthetic. JVM checks do not establish phone acceptance.
+
+| ID | Test | Pass condition |
+|---|---|---|
+| MER-01 | Normalize merchant. | Trim/collapse/uppercase; remove digit runs >=4 before truncation; max 60; empty null; idempotent. |
+| MER-02 | Pagaste/Compraste extraction. | Structured merchant returned; evidence body and help-phone masking unchanged; parser/sanitizer versions advanced. |
+| MER-03 | Backfill known inbox events. | Six months/enrolled sources only; fills null only by existing alias; other fields/counts/totals unchanged; repeated run changes zero. |
+| MER-04 | Backfill after edits/deletion/restore. | Non-null and explicit-null overrides survive; ignored/deleted decisions survive; missing aliases create nothing. |
+| EXC-01 | Exclude confirmed expense/income/refund. | Summary/charts omit it; balance and exported rows remain unchanged. |
+| EXC-02 | Detail/bulk/filter. | Toggle both ways; changed count exact; excluded filter works; state survives backup and reimport. |
+| CAT-01 | Category styles/hierarchy. | Fixed palette and core icons only; same-kind parent; no self/cycle/grandchild. |
+| CAT-02 | Archive parent. | Explicitly archive children atomically or reassign first; no active child under archived parent. |
+| CAT-03 | Chart drill-down. | Parent aggregates children; tap legend shows child allocations; back returns to parents; totals equal. |
+| TAG-01 | Tag management. | Trimmed case-insensitive unique names; edits/archive preserve assignments; invalid/duplicate names rejected. |
+| TAG-02 | Form/detail/bulk/filter. | Assignment/removal preserve other tags; tag filter selects linked movements; backup retains IDs and links. |
+| SPL-01 | Split validation. | Exact positive Long sum; overflow/order/foreign-parent failure; zero/negative rejected. |
+| SPL-02 | Transfer guard. | Transfers and transfer-group members reject splits; converting split parent to transfer fails without changing data. |
+| SPL-03 | Accounting/export/restore. | Parent counted once in balance; reports use lines, parent category ignored; CSV one row/line with 1..N index, unsplit 0; backup retains all values. |
+| SPL-04 | Edit parent. | Changing amount must retain valid sum or fail atomically; removing splits restores parent category reporting. |
+| MIG-02 | Open exported v3/v4 with v5. | Every movement and category field preserved; balances unchanged; new fields default; explicit card aliases preserved. |
 
 ## Corpus plan
 Target 30-50 reviewed anonymized real cases for the first bank before claiming useful

@@ -34,10 +34,13 @@ data class BackupSnapshot(
     val decisions: List<DecisionEntity>,
     val transferGroups: List<TransferGroupEntity>,
     val keyEpochs: List<KeyEpochEntity>,
-    val debitCards: List<AccountDebitCardEntity> = emptyList()
+    val debitCards: List<AccountDebitCardEntity> = emptyList(),
+    val tags: List<app.finanzas.data.db.TagEntity> = emptyList(),
+    val transactionTags: List<app.finanzas.data.db.TransactionTagEntity> = emptyList(),
+    val splits: List<app.finanzas.data.db.TransactionSplitEntity> = emptyList()
 ) {
     companion object {
-        const val SCHEMA_VERSION = 4
+        const val SCHEMA_VERSION = 5
     }
 }
 

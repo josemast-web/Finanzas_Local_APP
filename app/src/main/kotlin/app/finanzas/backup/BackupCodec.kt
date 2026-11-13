@@ -11,6 +11,9 @@ object BackupCodec {
     fun encode(s: BackupSnapshot): ByteArray = JsonObject(
         mapOf(
             "schemaVersion" to JsonPrimitive(s.schemaVersion),
+            "tags" to JsonArray(s.tags.map(ClassificationJson::tag)),
+            "transactionTags" to JsonArray(s.transactionTags.map(ClassificationJson::link)),
+            "splits" to JsonArray(s.splits.map(ClassificationJson::split)),
             "createdAtMs" to JsonPrimitive(s.createdAtMs),
             "appVersion" to JsonPrimitive(s.appVersion),
             "zoneId" to JsonPrimitive(s.zoneId),
@@ -61,17 +64,26 @@ object BackupCodec {
             zoneId = root.str("zoneId"),
             currency = root.str("currency"),
             accounts = accounts.map { it.copy(debitCardLast4 = null) },
-            categories = root.list("categories", EntityJson::toCategory),
+            categories = root.list("categories") { EntityJson.toCategory(it, version) },
             rawMessages = root.list("rawMessages", EntityJson::toRaw),
             aliases = root.list("aliases", EntityJson::toAlias),
             parseAttempts = root.list("parseAttempts", EntityJson::toAttempt),
-            transactions = root.list("transactions", EntityJson::toTransaction),
+            transactions = root.list("transactions") { EntityJson.toTransaction(it, version) },
             evidence = root.list("evidence", EntityJson::toEvidence),
             overrides = root.list("overrides", EntityJson::toOverride),
             decisions = root.list("decisions", EntityJson::toDecision),
             transferGroups = root.list("transferGroups", EntityJson::toGroup),
             keyEpochs = root.list("keyEpochs", EntityJson::toEpoch),
-            debitCards = cards
+            debitCards = cards,
+            tags = if (version < 5) emptyList() else root.list("tags", ClassificationJson::toTag),
+            transactionTags = if (version <
+                5
+            ) {
+                emptyList()
+            } else {
+                root.list("transactionTags", ClassificationJson::toLink)
+            },
+            splits = if (version < 5) emptyList() else root.list("splits", ClassificationJson::toSplit)
         )
     }
 

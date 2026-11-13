@@ -57,7 +57,9 @@ fun MovementFormScreen(
     saving: Boolean,
     errorCode: String?,
     onSave: (MovementInput) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tags: List<app.finanzas.data.db.TagEntity> = emptyList(),
+    existingTagIds: Set<String> = emptySet()
 ) {
     val spacing = LocalSpacing.current
     val creating = existing == null
@@ -69,6 +71,8 @@ fun MovementFormScreen(
     var date by rememberSaveable { mutableStateOf(start.toLocalDate().toString()) }
     var time by rememberSaveable { mutableStateOf(start.toLocalTime().withSecond(0).withNano(0).toString()) }
     var categoryId by rememberSaveable { mutableStateOf(existing?.categoryId) }
+    var merchant by remember { mutableStateOf(existing?.merchant.orEmpty()) }
+    var tagIds by remember(existing?.id, existingTagIds) { mutableStateOf(existingTagIds) }
     var note by rememberSaveable { mutableStateOf(existing?.note.orEmpty()) }
     var showErrors by rememberSaveable { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Picker?>(null) }
@@ -172,6 +176,13 @@ fun MovementFormScreen(
             ) { picker = Picker.CATEGORY }
         }
         OutlinedTextField(
+            value = merchant,
+            onValueChange = { merchant = it.take(120) },
+            label = { Text(stringResource(R.string.field_merchant)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        TagSelector(tags, tagIds) { id -> tagIds = tagIds.toggle(id) }
+        OutlinedTextField(
             value = note,
             onValueChange = { note = it.filterNot(Char::isISOControl).take(MAX_NOTE + 1) },
             label = { Text(stringResource(R.string.field_note)) },
@@ -194,7 +205,8 @@ fun MovementFormScreen(
                             amountMinor = parsedAmount,
                             occurredAt = LocalDateTime.of(LocalDate.parse(date), LocalTime.parse(time)),
                             categoryId = categoryId.takeIf { !isTransfer },
-                            note = note.trim().ifEmpty { null }
+                            note = note.trim().ifEmpty { null },
+                            merchant = merchant, tagIds = tagIds
                         )
                     )
                 }

@@ -11,7 +11,7 @@ class BancolombiaIncomeTest {
 
     private fun parse(raw: String): ParseResult {
         val safe = MessageMasker.sanitize(raw) as SanitizationResult.Sanitized
-        assertEquals(safe, MessageMasker.sanitize(safe.body))
+        assertEquals(safe.copy(merchant = null), MessageMasker.sanitize(safe.body))
         return parser.parse(SanitizedMessage("bancolombia", CaptureSource.SMS, safe.body, 1_000L, 2_000L))
     }
 

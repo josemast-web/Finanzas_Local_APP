@@ -46,7 +46,8 @@ fun MovementDetailScreen(
     onEdit: (confirm: Boolean) -> Unit,
     onConfirm: () -> Unit,
     onDiscard: (delete: Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    classification: @Composable () -> Unit = {}
 ) {
     val spacing = LocalSpacing.current
     if (row == null) {
@@ -69,6 +70,8 @@ fun MovementDetailScreen(
         InfoRow(stringResource(R.string.field_account), row.accountLabel ?: stringResource(R.string.no_account))
         InfoRow(stringResource(R.string.field_category), row.categoryName ?: stringResource(R.string.no_category))
         InfoRow(stringResource(R.string.field_date), LedgerTime.display(LedgerTime.fromStorage(tx.occurredAt)))
+        tx.merchant?.let { InfoRow(stringResource(R.string.field_merchant), it) }
+        classification()
         tx.counterpartyLast4?.let { InfoRow(stringResource(R.string.field_counterparty), "*$it") }
         tx.note?.takeIf { it.isNotBlank() }?.let { InfoRow(stringResource(R.string.field_note), it) }
         InfoRow(

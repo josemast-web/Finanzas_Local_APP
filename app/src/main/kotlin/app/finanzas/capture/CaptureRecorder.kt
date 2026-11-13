@@ -50,6 +50,22 @@ class CaptureRecorder(
         return outcome
     }
 
+    suspend fun fillMerchant(sender: String?, body: String?, sentMs: Long, scope: String): Int {
+        val key = SourceRules.normalizeSmsSender(sender) ?: return 0
+        val source = sources.classify(CaptureRoute.SMS, key) ?: return 0
+        return pipeline.fillMerchant(
+            CaptureInput(
+                CaptureRoute.SMS,
+                key,
+                body,
+                sentMs,
+                System.currentTimeMillis(),
+                CaptureNative("", scope, true)
+            ),
+            source
+        )
+    }
+
     suspend fun onNotification(packageName: String, text: String?, postTimeMs: Long, captureTimeMs: Long, key: String) {
         onNotification(packageName, listOfNotNull(text), postTimeMs, captureTimeMs, key)
     }

@@ -45,10 +45,14 @@ fun PendingScreen(
     onSetCategory: (Set<String>, String?) -> Unit,
     onConfirmMany: (Set<String>) -> Unit,
     onIgnoreTransaction: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tags: List<app.finanzas.data.db.TagEntity> = emptyList(),
+    onExclude: (Set<String>, Boolean) -> Unit = { _, _ -> },
+    onTag: (Set<String>, String, Boolean) -> Unit = { _, _, _ -> }
 ) {
     val spacing = LocalSpacing.current
     var selected by remember { mutableStateOf(emptySet<String>()) }
+    var tagging by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
     if (state == null) {
@@ -76,7 +80,12 @@ fun PendingScreen(
                             onConfirmMany(selected)
                             selected = emptySet()
                         },
-                        onClear = { selected = emptySet() }
+                        onClear = { selected = emptySet() },
+                        onExclude = {
+                            onExclude(selected, it)
+                            selected = emptySet()
+                        },
+                        onTag = { tagging = true }
                     )
                 } else {
                     Column {
@@ -142,6 +151,14 @@ fun PendingScreen(
                 }
             }
         }
+    }
+    if (tagging) {
+        TagBulkDialog(tags, { id, assigned ->
+            onTag(selected, id, assigned)
+            tagging = false
+            selected =
+                emptySet()
+        }) { tagging = false }
     }
     if (picking) {
         CategoryPickerDialog(

@@ -43,14 +43,21 @@ data class AccountEntity(
 )
 data class AccountDebitCardEntity(val accountId: String, val last4: String)
 
-@Entity(tableName = "category")
+@Entity(
+    tableName = "category",
+    foreignKeys = [ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["parentId"])],
+    indices = [Index("parentId")]
+)
 data class CategoryEntity(
     @PrimaryKey val id: String,
     val name: String,
     val kind: CategoryKind,
     val sortOrder: Int,
     val archived: Boolean,
-    val system: Boolean
+    val system: Boolean,
+    @ColumnInfo(defaultValue = "'blue'") val colorKey: String = "blue",
+    @ColumnInfo(defaultValue = "'ShoppingCart'") val iconKey: String = "ShoppingCart",
+    val parentId: String? = null
 )
 
 /** Sanitized evidence only; the original body is never stored (docs/02, docs/03). */
@@ -134,7 +141,9 @@ data class TransactionEntity(
     val counterpartyLast4: String?,
     val revision: Int,
     val createdAtMs: Long,
-    val updatedAtMs: Long
+    val updatedAtMs: Long,
+    val merchant: String? = null,
+    @ColumnInfo(defaultValue = "0") val excludeFromReports: Boolean = false
 )
 
 /** MVP: one message supports at most one movement (unique rawMessageId). */

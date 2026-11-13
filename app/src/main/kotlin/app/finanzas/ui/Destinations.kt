@@ -27,6 +27,7 @@ import app.finanzas.ui.settings.CategoriesScreen
 import app.finanzas.ui.settings.DiagnosticsScreen
 import app.finanzas.ui.settings.SettingsScreen
 import app.finanzas.ui.settings.SourcesScreen
+import app.finanzas.ui.settings.TagsScreen
 
 /** Renders one route. Screens are stateless; state and actions come from the two ViewModels. */
 @Composable
@@ -45,6 +46,8 @@ fun Destination(
     val accounts by ledgerVm.accounts.collectAsStateWithLifecycle()
     val categories by ledgerVm.categories.collectAsStateWithLifecycle()
     val pending by ledgerVm.pending.collectAsStateWithLifecycle()
+    val tags by ledgerVm.tags.collectAsStateWithLifecycle()
+    val links by ledgerVm.tagLinks.collectAsStateWithLifecycle()
     when (route.dest) {
         Dest.HOME -> HomeScreen(
             app = app,
@@ -66,7 +69,10 @@ fun Destination(
             categories = categories.orEmpty(),
             onSetCategory = { ids, categoryId -> ledgerVm.bulk(ids, false) { setCategory(ids, categoryId) } },
             onConfirmOne = { id -> ledgerVm.bulk(setOf(id), true) { confirmMany(listOf(id)) } },
-            onIgnore = { id -> ledgerVm.discard(id, false) }
+            onIgnore = { id -> ledgerVm.discard(id, false) },
+            tags = tags, tagLinks = links,
+            onExclude = ledgerVm::exclude,
+            onTag = ledgerVm::assignTag
         )
         Dest.PENDING -> PendingScreen(
             state = pending,
@@ -76,7 +82,8 @@ fun Destination(
             categories = categories.orEmpty(),
             onSetCategory = { ids, categoryId -> ledgerVm.bulk(ids, false) { setCategory(ids, categoryId) } },
             onConfirmMany = { ids -> ledgerVm.bulk(ids, true) { confirmMany(ids) } },
-            onIgnoreTransaction = { id -> ledgerVm.discard(id, false) }
+            onIgnoreTransaction = { id -> ledgerVm.discard(id, false) },
+            tags = tags, onExclude = ledgerVm::exclude, onTag = ledgerVm::assignTag
         )
         Dest.SETTINGS -> SettingsScreen(onOpen = { nav.push(Route(it)) })
         Dest.DETAIL -> DetailRoute(route, ledgerVm, nav)
@@ -101,7 +108,13 @@ fun Destination(
                 )
             }
         }
-        Dest.CATEGORIES -> CategoriesScreen(categories, ledgerVm::createCategory, ledgerVm::setCategoryArchived)
+        Dest.CATEGORIES -> CategoriesScreen(
+            categories,
+            ledgerVm::createCategory,
+            ledgerVm::setCategoryArchived,
+            ledgerVm::updateCategory
+        )
+        Dest.TAGS -> TagsScreen(tags, ledgerVm::saveTag)
         Dest.CAPTURE -> {
             val history by appVm.history.collectAsStateWithLifecycle()
             CaptureScreen(
@@ -113,7 +126,8 @@ fun Destination(
                 onCancelImport = appVm::cancelSmsImport,
                 onSelectMonths = appVm::setHistoryMonths,
                 onShowUnrecognized = appVm::showUnrecognizedSms,
-                onHideUnrecognized = appVm::hideUnrecognizedSms
+                onHideUnrecognized = appVm::hideUnrecognizedSms,
+                onFillMerchants = appVm::fillMerchants
             )
         }
         Dest.SOURCES -> {
@@ -143,12 +157,35 @@ private fun DetailRoute(route: Route, ledgerVm: LedgerViewModel, nav: Navigator)
     val evidenceFlow = remember(id) { ledgerVm.evidence(id) }
     val row by rowFlow.collectAsStateWithLifecycle(initialValue = null)
     val evidence by evidenceFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val tags by ledgerVm.tags.collectAsStateWithLifecycle()
+    val links by ledgerVm.tagLinks.collectAsStateWithLifecycle()
+    val splits by ledgerVm.splits.collectAsStateWithLifecycle()
+    val categories by ledgerVm.categories.collectAsStateWithLifecycle()
     MovementDetailScreen(
         row = row,
         evidence = evidence,
         onEdit = { confirm -> nav.push(Route(Dest.FORM, id, confirm)) },
         onConfirm = { ledgerVm.confirm(id) },
-        onDiscard = { delete -> ledgerVm.discard(id, delete) }
+        onDiscard = { delete -> ledgerVm.discard(id, delete) },
+        classification = {
+            row?.tx?.let { tx ->
+                app.finanzas.ui.ledger.DetailClassification(
+                    tx,
+                    tags,
+                    links.filter {
+                        it.transactionId == id
+                    }.map { it.tagId }.toSet(),
+                    splits.filter {
+                        it.transactionId ==
+                            id
+                    },
+                    categories.orEmpty(),
+                    { ledgerVm.exclude(setOf(id), it) },
+                    { tagId, assigned -> ledgerVm.assignTag(setOf(id), tagId, assigned) },
+                    { ledgerVm.saveSplits(id, it) }
+                )
+            }
+        }
     )
 }
 
@@ -176,6 +213,8 @@ private fun FormRoute(
         LoadingContent()
         return
     }
+    val tags by ledgerVm.tags.collectAsStateWithLifecycle()
+    val links by ledgerVm.tagLinks.collectAsStateWithLifecycle()
     MovementFormScreen(
         existing = row?.tx,
         initialTime = initialTime,
@@ -183,6 +222,8 @@ private fun FormRoute(
         accounts = accounts,
         categories = categories,
         saving = saving,
+        tags = tags,
+        existingTagIds = links.filter { it.transactionId == editId }.map { it.tagId }.toSet(),
         errorCode = errorCode,
         onSave = { input ->
             onSubmit()

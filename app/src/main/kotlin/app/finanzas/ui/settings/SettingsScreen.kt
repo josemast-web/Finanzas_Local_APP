@@ -24,6 +24,7 @@ private data class SettingsEntry(val dest: Dest, val title: Int, val description
 private val entries = listOf(
     SettingsEntry(Dest.ACCOUNTS, R.string.settings_accounts, R.string.settings_accounts_desc),
     SettingsEntry(Dest.CATEGORIES, R.string.settings_categories, R.string.settings_categories_desc),
+    SettingsEntry(Dest.TAGS, R.string.tags_title, R.string.tags_description),
     SettingsEntry(Dest.BACKUP, R.string.settings_backup, R.string.settings_backup_desc),
     SettingsEntry(Dest.CAPTURE, R.string.settings_capture, R.string.settings_capture_desc),
     SettingsEntry(Dest.SOURCES, R.string.settings_sources, R.string.settings_sources_desc),

@@ -38,11 +38,12 @@ Do not include original messages, full identifiers, OTPs, signing keys, device l
 secrets or the non-exportable Android Keystore fingerprint key. Disable restored
 source enrollment until it is reviewed on a new device. The old keyed fingerprints
 remain historical identifiers, not recomputable new-device keys.
-Logical schemaVersion 4 includes `account.openingAt` and `debitCards` aliases.
+Logical schemaVersion 5 includes merchant, exclusion, category style/parents, tags,
+transaction tags and splits, in addition to the version-4 content. Version 4 includes `account.openingAt` and `debitCards` aliases.
 The reader accepts schemaVersion 1 and derives midnight from each account's
 `openingDate`; versions 1 and 2 have no card mapping. Version 3 moves the single
-`account.debitCardLast4` suffix into an alias row. Future versions are rejected.
-Encrypted envelope version 1 is unchanged. Older APKs may reject a version-4 backup.
+`account.debitCardLast4` suffix into an alias row. Versions 1-4 migrate missing v5 fields to safe defaults and empty tables. Future versions are rejected.
+Encrypted envelope version 1 is unchanged. Older APKs may reject a version-5 backup.
 Rehearse restore with the installed version before relying on imported history.
 
 ## Consistent export
@@ -90,3 +91,17 @@ Correct password round trip; wrong password; tampered header/payload; truncation
 unsupported version/KDF; excessive work factor/file size; malformed JSON; duplicate
 IDs; missing account/category; invalid transfer; old schema; interrupted write; current
 ledger unchanged on failure; overridden/ignored records retained; equivalent totals.
+
+V5 validation rejects invalid category trees/style keys, noncanonical merchants,
+case-insensitive duplicate tag names, duplicate/missing tag links, orphan/duplicate
+split rows, nonpositive or overflowing splits, unequal sums and split transfers.
+Restore clears classification children before ledger/category parents and inserts
+root categories before child categories, all inside the existing restore lock and
+Room transaction. Owner merchant overrides (including null), reporting exclusions,
+assignments and allocations are retained.
+
+CSV retains R7: UTF-8 BOM, semicolon separator, CRLF, decimal comma, positive amount
+and separate type. Appended columns: `merchant`, `tags` (names sorted and joined by `|`),
+`excluded` (true/false), `split_index`. Unsplit rows use index 0; split rows use 1..N
+and their line amount/category/note. Excluded movements are still exported. Formula
+neutralization applies to merchant and tag text as well as existing free-text fields.

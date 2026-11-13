@@ -165,3 +165,12 @@ clipping. Tablets and foldables are not MVP targets; layouts must not break ther
 
 ## 16. Open design questions
 - Final app name and launcher icon.
+
+## Data foundation v5 classification controls
+Stable category color keys map in order to the existing chart palette: blue,
+purple, teal, orange, gray. Icon keys map to Outlined ShoppingCart, Home, Favorite,
+Star and Build in material-icons-core. Pickers show a Spanish label and selected
+state alongside color/icon; no dynamic colors or extended icon dependency.
+Category legend rows are tappable for parent-to-child drill-down, with a return
+button. Detail exposes report exclusion, tags and a split editor. Movements exposes
+excluded/tag chips and bulk include/exclude/tag actions. Ajustes manages tags.

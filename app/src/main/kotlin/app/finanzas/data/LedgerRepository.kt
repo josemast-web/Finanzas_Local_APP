@@ -31,7 +31,9 @@ data class MovementInput(
     val amountMinor: Long,
     val occurredAt: LocalDateTime,
     val categoryId: String?,
-    val note: String?
+    val note: String?,
+    val merchant: String? = null,
+    val tagIds: Set<String>? = null
 )
 
 sealed interface LedgerResult {
@@ -53,6 +55,7 @@ class LedgerRepository(
         val now = clock()
         return write {
             validateAccounts(input)?.let { return@write it }
+            validateMovementTags(db, input.tagIds, null)?.let { return@write it }
             if (input.type == TxType.TRANSFER_OUT) {
                 val plan = TransferPairing.plan(input.type, input.accountId, input.toAccountId)
                     ?: return@write LedgerResult.Invalid("TRANSFER_ACCOUNTS")
@@ -60,12 +63,15 @@ class LedgerRepository(
                 val inId = newId()
                 val groupId = newId()
                 db.transactions().insert(manual(outId, input, TxType.TRANSFER_OUT, input.accountId, groupId, now))
+                applyMovementTags(db, outId, input.tagIds)
                 db.transactions().insert(manual(inId, input, TxType.TRANSFER_IN, plan.inAccountId, groupId, now))
                 db.decisions().insertTransferGroup(
                     TransferGroupEntity(groupId, outId, inId, TransferState.CONFIRMED, now)
                 )
             } else {
-                db.transactions().insert(manual(newId(), input, input.type, input.accountId, null, now))
+                val id = newId()
+                db.transactions().insert(manual(id, input, input.type, input.accountId, null, now))
+                applyMovementTags(db, id, input.tagIds)
             }
             fromRawId?.let { decide(DecisionTarget.RAW_MESSAGE, it, DecisionChoice.CONFIRM, 1) }
             LedgerResult.Ok
@@ -79,6 +85,7 @@ class LedgerRepository(
             val current = db.transactions().get(id) ?: return@write LedgerResult.Invalid("NOT_FOUND")
             if (current.transferGroupId != null) return@write LedgerResult.Invalid("TRANSFER_LEG")
             validateAccounts(input)?.let { return@write it }
+            validateMovementTags(db, input.tagIds, id)?.let { return@write it }
             val pairing = TransferPairing.plan(input.type, input.accountId, input.toAccountId)
             if (pairing != null && !confirm && current.status != LedgerStatus.CONFIRMED) {
                 return@write LedgerResult.Invalid("TRANSFER_PAIR_REQUIRED")
@@ -87,12 +94,17 @@ class LedgerRepository(
             val revision = current.revision + 1
             val groupId = pairing?.let { newId() }
             val updated = edited(current, input, confirm, groupId, now)
+            app.finanzas.domain.SplitPolicy.validate(updated, db.classifications().splitsFor(id))?.let {
+                return@write LedgerResult.Invalid(it)
+            }
+            db.decisions().upsertOverride(UserOverrideEntity(id, "merchant", updated.merchant, revision, now))
             overrides(current, updated).forEach { (field, value) ->
                 db.decisions().upsertOverride(UserOverrideEntity(id, field, value, revision, now))
             }
             db.transactions().update(updated)
-            if (pairing != null && groupId != null) {
-                insertCounterpart(id, input, pairing, groupId, now)
+            applyMovementTags(db, id, input.tagIds, revision, now)
+            if (pairing != null) {
+                insertCounterpart(id, input, pairing, checkNotNull(groupId), now)
             }
             decide(
                 DecisionTarget.TRANSACTION,
@@ -213,6 +225,7 @@ class LedgerRepository(
             occurredAt = occurredAt,
             timeBasis = if (occurredAt == current.occurredAt) current.timeBasis else TimeBasis.MANUAL,
             categoryId = input.categoryId.takeIf { groupId == null },
+            merchant = app.finanzas.parser.MerchantName.normalize(input.merchant),
             note = input.note.takeUnless { input.categoryId != null && it == ExpenseCategoryNote.TEXT },
             status = if (confirmed) LedgerStatus.CONFIRMED else current.status,
             pendingReason = if (confirmed) null else current.pendingReason,
@@ -258,6 +271,7 @@ class LedgerRepository(
             categoryId = input.categoryId.takeIf { groupId == null },
             description = null,
             note = input.note,
+            merchant = app.finanzas.parser.MerchantName.normalize(input.merchant),
             origin = Origin.MANUAL,
             transferGroupId = groupId,
             derivedAmountMinor = null,
@@ -277,6 +291,7 @@ class LedgerRepository(
         if (old.occurredAt != new.occurredAt) add("occurredAt" to new.occurredAt)
         if (old.categoryId != new.categoryId) add("categoryId" to new.categoryId)
         if (old.note != new.note) add("note" to new.note)
+        if (old.merchant != new.merchant) add("merchant" to new.merchant)
     }
 
     private companion object {

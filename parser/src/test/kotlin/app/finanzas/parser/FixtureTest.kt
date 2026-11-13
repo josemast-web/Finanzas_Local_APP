@@ -60,7 +60,7 @@ class FixtureTest {
             assertEquals(expected.str("counterpartyLast4"), tx.counterpartyLast4)
             assertEquals(expected.str("counterpartyKind"), tx.counterpartyKind.name)
             assertEquals(expected.str("occurredAt"), tx.occurredAt.toString())
-            assertEquals(5, tx.parserVersion)
+            assertEquals(6, tx.parserVersion)
         } else {
             assertTrue(parsed is ParseResult.Failure, "EXPECTED_FAILURE")
             assertEquals(expected.str("reason"), (parsed as ParseResult.Failure).reason.name)

@@ -14,6 +14,7 @@ enum class Dest(@StringRes val title: Int, val tab: Boolean = false) {
     ACCOUNTS(R.string.settings_accounts),
     ACCOUNT_FORM(R.string.account_form_title),
     CATEGORIES(R.string.settings_categories),
+    TAGS(R.string.tags_title),
     CAPTURE(R.string.capture_title),
     SOURCES(R.string.sources_title),
     DIAGNOSTICS(R.string.diagnostics_title),
