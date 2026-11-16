@@ -91,3 +91,13 @@ The running app does not connect to a service. Local compilation needs installed
 SDK/JDK tools and cached dependencies. First installation and dependency updates
 normally require downloads. User-selected storage providers can synchronize an
 export independently [S4]. Existing hardware and power are assumed. See sources.
+
+## Automation v6 decisions
+
+| ID | Decision | Reason |
+|---|---|---|
+| D25 | Rules run in ascending priority, stable ID order for ties; first matching rule per field wins. Matching uses original values. | Predictable classification without cascading effects. |
+| D26 | Rules only classify, label, exclude reports or request Pending; user overrides and user status decisions win. | D11; rules cannot confirm or rewrite financial facts. |
+| D27 | Captured own-transfer proposals require mutual uniqueness within 30 minutes; explicit confirmation converts the two directions into transfer legs. | D06; amount/time alone does not prove ownership of a transfer. |
+| D28 | Rejected transfer pairs are durable independent rows, retained through backup. | A rejection must survive retries without blocking a different pair forever. |
+| D29 | Retroactive rules require a preview whose rules, affected rows and patches still match at commit. | Reject stale previews rather than applying unreviewed changes. |

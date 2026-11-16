@@ -1,7 +1,7 @@
 # UX flows
 Revision 1.5 | 2026-11-09 | Status: F01-F06 and F08-F13 have local code;
 synthetic F04/F05/F08 phone smoke passed, full device acceptance remains open.
-F07 candidate pairing is still proposed.
+F07 candidate pairing has v6 local code; phone validation remains open.
 Each flow lists steps and the expected loading, empty, success and failure behavior.
 Visual rules are in docs/11_DESIGN_SYSTEM.md. Test IDs refer to docs/05.
 Flows are listed in roadmap order. A flow is done only when its tests pass on the device.
@@ -92,14 +92,16 @@ Flows are listed in roadmap order. A flow is done only when its tests pass on th
 - Tests: DED-01..05, REP-01, REP-02, UI-01.
 
 ## F07 - Confirm an own transfer (Phase 5)
-The manual counter-leg path from F06 is implemented locally. Matching two captured
-legs and displaying proposals remain open.
-1. A proposed pair appears in Pendientes as "Posible transferencia propia".
-2. Detail shows both legs, accounts, amounts and time difference.
-3. Actions: Confirmar par, No es transferencia, Elegir otro movimiento.
-- Multiple candidates: never auto-select; the user picks one or rejects all.
-- Fee present: shown as a separate expense, not part of the pair.
-- Tests: TRF-01, TRF-02.
+The manual counter-leg path from F06 remains available. V6 also searches captured
+pairs on new captures or via "Buscar transferencias" in Pendientes.
+1. Mutually unique candidates appear under "Transferencias propuestas".
+2. Each card links both details and shows accounts, amounts and time difference.
+3. "Confirmar par" converts both legs atomically; "No es transferencia" retains a
+   permanent pair rejection. An individual proposed leg cannot confirm separately.
+- Multiple candidates: no proposal; candidates remain Pending/NEEDS_CLASSIFICATION.
+- Fee/refund: never part of the pair. Existing income/expense booking remains until
+  explicit pair confirmation. Busy operations disable repeated taps.
+- Tests: TRF-01/02, TRP-01..05; phone validation remains open.
 
 ## F08 - Monthly summary (Phase 3)
 1. Resumen shows the selected month: confirmed income, expense and net.
@@ -195,3 +197,22 @@ legs and displaying proposals remain open.
 - Capture > Completar comercios desde SMS reports only the number filled, or the existing
   permission/provider/limit error. It never runs ingestion or creates movements.
 - Ajustes > Etiquetas creates/renames/archives labels; duplicates cannot be saved.
+
+## F16 - User rules (v6)
+Ajustes > Reglas lists rules in priority order, with enable, edit, delete (second
+step) and move-up/down actions. Add/edit offers ALL/ANY, literal conditions and
+classification actions. Invalid/empty conditions or actions disable saving.
+The movement detail shortcut and the offer after bulk category assignment prefill
+the merchant and category. A missing merchant needs completing before save.
+"Vista previa en movimientos anteriores" lists affected movements and count;
+"Aplicar" commits only that unchanged preview. Empty lists disable apply, busy
+operations disable repeated submissions, stale/failed changes show a retry message.
+Tests: RUL-01..06.
+
+F07 v6 update: Pendientes offers "Buscar transferencias" even when empty and shows
+"Transferencias propuestas" above the regular queue. Each proposal links both
+movement details, shows account/date/amount and time difference, and offers
+"Confirmar par" / "No es transferencia". Search also runs for each new capture.
+Ambiguity produces no pair and leaves candidates for classification. Confirmation
+is atomic; rejection is retained across restart/restore. Phone touch/accessibility
+acceptance remains required. Tests: TRP-01..05.

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.finanzas.R
 import app.finanzas.data.db.AccountEntity
 import app.finanzas.data.db.CategoryEntity
 import app.finanzas.data.db.PendingReason
@@ -25,6 +26,7 @@ import app.finanzas.ui.settings.BackupScreen
 import app.finanzas.ui.settings.CaptureScreen
 import app.finanzas.ui.settings.CategoriesScreen
 import app.finanzas.ui.settings.DiagnosticsScreen
+import app.finanzas.ui.settings.RulesScreen
 import app.finanzas.ui.settings.SettingsScreen
 import app.finanzas.ui.settings.SourcesScreen
 import app.finanzas.ui.settings.TagsScreen
@@ -42,12 +44,36 @@ fun Destination(
     onSubmit: () -> Unit,
     refresh: () -> Unit
 ) {
+    val proposals by ledgerVm.automation.proposals.collectAsStateWithLifecycle()
+    val automationError by ledgerVm.automation.error.collectAsStateWithLifecycle()
+    val automationBusy by ledgerVm.automation.busy.collectAsStateWithLifecycle()
     val month by ledgerVm.monthState.collectAsStateWithLifecycle()
     val accounts by ledgerVm.accounts.collectAsStateWithLifecycle()
     val categories by ledgerVm.categories.collectAsStateWithLifecycle()
     val pending by ledgerVm.pending.collectAsStateWithLifecycle()
     val tags by ledgerVm.tags.collectAsStateWithLifecycle()
     val links by ledgerVm.tagLinks.collectAsStateWithLifecycle()
+    val shortcut by ledgerVm.ruleShortcut.collectAsStateWithLifecycle()
+    shortcut?.let { id ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { ledgerVm.ruleShortcut.value = null },
+            title = {
+                androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.rule_from_movement))
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    ledgerVm.ruleShortcut.value = null
+                    ledgerVm.automation.fromMovement(id)
+                    nav.push(Route(Dest.RULES))
+                }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.rule_add)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { ledgerVm.ruleShortcut.value = null }) {
+                    androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
     when (route.dest) {
         Dest.HOME -> HomeScreen(
             app = app,
@@ -67,7 +93,7 @@ fun Destination(
             onShiftMonth = ledgerVm::shiftMonth,
             onOpen = { nav.push(Route(Dest.DETAIL, it)) },
             categories = categories.orEmpty(),
-            onSetCategory = { ids, categoryId -> ledgerVm.bulk(ids, false) { setCategory(ids, categoryId) } },
+            onSetCategory = { ids, categoryId -> ledgerVm.bulkCategory(ids, categoryId) },
             onConfirmOne = { id -> ledgerVm.bulk(setOf(id), true) { confirmMany(listOf(id)) } },
             onIgnore = { id -> ledgerVm.discard(id, false) },
             tags = tags, tagLinks = links,
@@ -80,10 +106,21 @@ fun Destination(
             onCreateFromRaw = { nav.push(Route(Dest.FORM, rawFormArg(it))) },
             onIgnoreRaw = { ledgerVm.ignoreRaw(it.id) },
             categories = categories.orEmpty(),
-            onSetCategory = { ids, categoryId -> ledgerVm.bulk(ids, false) { setCategory(ids, categoryId) } },
+            onSetCategory = { ids, categoryId -> ledgerVm.bulkCategory(ids, categoryId) },
             onConfirmMany = { ids -> ledgerVm.bulk(ids, true) { confirmMany(ids) } },
             onIgnoreTransaction = { id -> ledgerVm.discard(id, false) },
-            tags = tags, onExclude = ledgerVm::exclude, onTag = ledgerVm::assignTag
+            tags = tags, onExclude = ledgerVm::exclude, onTag = ledgerVm::assignTag,
+            proposals = proposals, automationBusy = automationBusy, automationError = automationError,
+            onSearchTransfers = ledgerVm.automation::search,
+            onDecideTransfer = ledgerVm.automation::decide
+        )
+        Dest.RULES -> RulesScreen(
+            ledgerVm.automation,
+            categories.orEmpty(),
+            tags,
+            accounts.orEmpty().map {
+                it.account
+            }
         )
         Dest.SETTINGS -> SettingsScreen(onOpen = { nav.push(Route(it)) })
         Dest.DETAIL -> DetailRoute(route, ledgerVm, nav)
@@ -168,6 +205,10 @@ private fun DetailRoute(route: Route, ledgerVm: LedgerViewModel, nav: Navigator)
         onConfirm = { ledgerVm.confirm(id) },
         onDiscard = { delete -> ledgerVm.discard(id, delete) },
         classification = {
+            androidx.compose.material3.TextButton(onClick = {
+                ledgerVm.automation.fromMovement(id)
+                nav.push(Route(Dest.RULES))
+            }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.rule_from_movement)) }
             row?.tx?.let { tx ->
                 app.finanzas.ui.ledger.DetailClassification(
                     tx,

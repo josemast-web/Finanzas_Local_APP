@@ -16,6 +16,7 @@ object SwipeReviewPolicy {
     ): Boolean = status == LedgerStatus.PENDING &&
         reason in setOf(PendingReason.INCOME_REVIEW, PendingReason.IMPORTED_REVIEW) &&
         accountId != null &&
+        transferGroupId == null &&
         !TransferPairing.requiresPair(type, transferGroupId)
 
     fun canIgnore(status: LedgerStatus, origin: Origin): Boolean =

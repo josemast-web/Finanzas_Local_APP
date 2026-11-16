@@ -111,3 +111,21 @@ Use no full SMS bodies or secrets in the report.
 Block real-data reliance until manual entry, one capture path, idempotency, user
 correction preservation, migration and full restore pass. Budget/chart availability
 does not compensate for a failed integrity or recovery gate.
+
+## Automation v6 acceptance
+| ID | Test | Pass condition |
+|---|---|---|
+| RUL-01 | Priority, ALL/ANY, disabled rules and original-value matching. | Stable priority/ID order; first match per field; no cascading; ALL/ANY correct. |
+| RUL-02 | Null/false overrides, owner confirmations and ignored/deleted records. | No protected field/status changes; decisions retained. |
+| RUL-03 | Allowed/forbidden actions and bounded literal conditions. | Only classification actions decode; no confirm/amount/date/type/account actions or regex. |
+| RUL-04 | New capture with category or force Pending. | Rule trace saved; generated category reminder removed; force Pending survives reclassification/reimport. |
+| RUL-05 | Retroactive preview and concurrent edits. | Exact affected list/count; one transaction; stale preview rejected; second identical apply changes nothing. |
+| RUL-06 | Settings and movement shortcuts. | Create/edit/delete/toggle/reorder rules; detail and bulk-category shortcuts prefill merchant/category. |
+| TRP-01 | Unique pair in either time order and at 30-minute boundary. | PROPOSED only, distinct owned accounts/equal amount; no auto-confirmation. |
+| TRP-02 | Ambiguity in either direction, unequal amounts or outside window. | No proposal; ambiguity marked NEEDS_CLASSIFICATION. |
+| TRP-03 | Reject, restart/search, backup/restore. | Same pair never returns; leg may match a different eligible movement; decisions retained. |
+| TRP-04 | Confirm pair and repeat action. | Both legs converted/confirmed atomically; principal absent from reports/charts; repeat changes nothing. |
+| TRP-05 | Edit/ignore/split/manual/grouped legs. | Search preserves user decisions and excludes ineligible candidates. |
+| FIX-01 | Export unrecognized fixture privacy. | Reviewed masked body only; no original text, sender number or account digits; empty expected fields for manual completion. Masking contract clarification pending. |
+| FIX-02 | Fixture coverage summary. | Per-template passed/total counts in ASCII, including failures without hiding failed tests. |
+| MIG-03 | Open v4/v5 with v6 and restore old backups. | Every original field/balance retained, automation tables empty; v1-v5 readers and v6 rules/rejections round-trip. |

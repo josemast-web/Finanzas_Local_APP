@@ -58,7 +58,9 @@ class BackupService(
             keyEpochs = b.keyEpochs(),
             tags = db.classifications().tags(),
             transactionTags = db.classifications().links(),
-            splits = db.classifications().splits()
+            splits = db.classifications().splits(),
+            rules = db.automation().rules(),
+            rejectedPairs = db.automation().rejections()
         )
     }
 
@@ -136,6 +138,8 @@ class BackupService(
                 classification.clearAllLinks()
                 classification.clearAllSplits()
                 classification.clearTags()
+                db.automation().clearRules()
+                db.automation().clearRejections()
                 b.clearOverrides()
                 b.clearDecisions()
                 b.clearEvidence()
@@ -159,6 +163,8 @@ class BackupService(
                 classification.insertTags(snapshot.tags)
                 classification.insertLinks(snapshot.transactionTags)
                 classification.insertSplits(snapshot.splits)
+                snapshot.rules.forEach { db.automation().saveRule(it) }
+                snapshot.rejectedPairs.forEach { db.automation().reject(it) }
                 b.insertEvidence(snapshot.evidence)
                 b.insertOverrides(snapshot.overrides)
                 b.insertDecisions(snapshot.decisions)

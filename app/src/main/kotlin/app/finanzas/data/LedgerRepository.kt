@@ -121,8 +121,13 @@ class LedgerRepository(
     /** IGNORED or DELETED; both legs of a manual transfer change together. A tombstone stays. */
     suspend fun discard(id: String, delete: Boolean): LedgerResult = write {
         val current = db.transactions().get(id) ?: return@write LedgerResult.Invalid("NOT_FOUND")
-        val ids = current.transferGroupId?.let { db.decisions().groupById(it) }
-            ?.let { listOf(it.outTransactionId, it.inTransactionId) } ?: listOf(id)
+        val group = current.transferGroupId?.let { db.decisions().groupById(it) }
+        val ids = if (group?.state == TransferState.PROPOSED) {
+            TransferAutomation(db).decide(group.id, false)
+            listOf(id)
+        } else {
+            group?.let { listOf(it.outTransactionId, it.inTransactionId) } ?: listOf(id)
+        }
         val status = if (delete) LedgerStatus.DELETED else LedgerStatus.IGNORED
         val choice = if (delete) DecisionChoice.DELETE else DecisionChoice.IGNORE
         ids.forEach { txId ->

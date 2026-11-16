@@ -338,43 +338,58 @@ class IngestionPipeline(
         // Only deterministic expenses bypass imported-history review.
         val booked = !imported || parsed.deterministic
         val status = if (booked) outcome.status else LedgerStatus.PENDING
-        db.transactions().insert(
-            TransactionEntity(
-                id = txId,
-                accountId = accountId,
-                type = parsed.type,
-                amountMinor = parsed.amountMinor,
-                occurredAt = occurredAt,
-                zoneId = LedgerTime.ZONE_ID,
-                timeBasis = if (parsed.timeFromSource) TimeBasis.SOURCE_FALLBACK else TimeBasis.BANK_TEXT,
-                status = status,
-                pendingReason = if (booked || parsed.type == app.finanzas.parser.TxType.INCOME) {
-                    outcome.reason
-                } else {
-                    PendingReason.IMPORTED_REVIEW
-                },
-                categoryId = null,
-                description = null,
-                note = capturedCategoryNote(status, parsed.type),
-                origin = if (imported) Origin.IMPORTED else Origin.CAPTURED,
-                transferGroupId = null,
-                derivedAmountMinor = parsed.amountMinor,
-                derivedType = parsed.type,
-                derivedOccurredAt = occurredAt,
-                derivedAccountLast4 = parsed.sourceAccountLast4 ?: if (parsed.sourceCardLast4 != null) {
-                    owned.singleOrNull { it.id == accountId }?.last4
-                } else {
-                    null
-                },
-                counterpartyLast4 = parsed.counterpartyLast4,
-                merchant = parsed.merchant,
-                revision = 1,
-                createdAtMs = raw.capturedAtMs,
-                updatedAtMs = raw.capturedAtMs
-            )
+        val transaction = TransactionEntity(
+            id = txId,
+            accountId = accountId,
+            type = parsed.type,
+            amountMinor = parsed.amountMinor,
+            occurredAt = occurredAt,
+            zoneId = LedgerTime.ZONE_ID,
+            timeBasis = if (parsed.timeFromSource) TimeBasis.SOURCE_FALLBACK else TimeBasis.BANK_TEXT,
+            status = status,
+            pendingReason = if (booked || parsed.type == app.finanzas.parser.TxType.INCOME) {
+                outcome.reason
+            } else {
+                PendingReason.IMPORTED_REVIEW
+            },
+            categoryId = null,
+            description = null,
+            note = capturedCategoryNote(status, parsed.type),
+            origin = if (imported) Origin.IMPORTED else Origin.CAPTURED,
+            transferGroupId = null,
+            derivedAmountMinor = parsed.amountMinor,
+            derivedType = parsed.type,
+            derivedOccurredAt = occurredAt,
+            derivedAccountLast4 = parsed.sourceAccountLast4 ?: if (parsed.sourceCardLast4 != null) {
+                owned.singleOrNull { it.id == accountId }?.last4
+            } else {
+                null
+            },
+            counterpartyLast4 = parsed.counterpartyLast4,
+            merchant = parsed.merchant,
+            revision = 1,
+            createdAtMs = raw.capturedAtMs,
+            updatedAtMs = raw.capturedAtMs
         )
+        return bookMovement(transaction, raw)
+    }
+
+    private suspend fun bookMovement(transaction: TransactionEntity, raw: RawMessageEntity): IngestOutcome {
+        val txId = transaction.id
+        val rules = app.finanzas.data.RuleApplication(db)
+        val patch = rules.plan(transaction, db.automation().rules(), raw)
+        db.transactions().insert(transaction)
+        rules.apply(transaction, patch)
         db.evidence().insertEvidence(TransactionEvidenceEntity(txId, raw.id, EvidenceRole.PRIMARY))
-        return if (status == LedgerStatus.CONFIRMED) IngestOutcome.STORED_CONFIRMED else IngestOutcome.STORED_PENDING
+        app.finanzas.data.TransferAutomation(db).search()
+        val finalStatus = db.transactions().get(txId)?.status
+        return if (finalStatus ==
+            LedgerStatus.CONFIRMED
+        ) {
+            IngestOutcome.STORED_CONFIRMED
+        } else {
+            IngestOutcome.STORED_PENDING
+        }
     }
 
     /**

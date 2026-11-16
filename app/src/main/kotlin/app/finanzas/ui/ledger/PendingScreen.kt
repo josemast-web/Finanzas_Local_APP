@@ -48,7 +48,12 @@ fun PendingScreen(
     modifier: Modifier = Modifier,
     tags: List<app.finanzas.data.db.TagEntity> = emptyList(),
     onExclude: (Set<String>, Boolean) -> Unit = { _, _ -> },
-    onTag: (Set<String>, String, Boolean) -> Unit = { _, _, _ -> }
+    onTag: (Set<String>, String, Boolean) -> Unit = { _, _, _ -> },
+    proposals: List<app.finanzas.data.db.TransferGroupEntity> = emptyList(),
+    automationBusy: Boolean = false,
+    automationError: Boolean = false,
+    onSearchTransfers: () -> Unit = {},
+    onDecideTransfer: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val spacing = LocalSpacing.current
     var selected by remember { mutableStateOf(emptySet<String>()) }
@@ -59,16 +64,44 @@ fun PendingScreen(
         LoadingContent(modifier)
         return
     }
-    if (state.count == 0) {
-        Text(
-            stringResource(R.string.pending_empty),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = modifier.padding(spacing.screenPadding)
-        )
+    if (state.count == 0 && proposals.isEmpty()) {
+        Column {
+            if (automationError) {
+                Text(
+                    stringResource(R.string.automation_failed),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            TextButton(onClick = onSearchTransfers, enabled = !automationBusy) {
+                Text(stringResource(R.string.transfer_search))
+            }
+            Text(
+                stringResource(R.string.pending_empty),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = modifier.padding(spacing.screenPadding)
+            )
+        }
         return
     }
     val grouped = state.transactions.groupBy { it.tx.pendingReason ?: PendingReason.NEEDS_CLASSIFICATION }
     LazyColumn(modifier.fillMaxSize().padding(horizontal = spacing.screenPadding)) {
+        item(key = "transfer-search") {
+            if (automationError) {
+                Text(
+                    stringResource(R.string.automation_failed),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            TextButton(onClick = onSearchTransfers, enabled = !automationBusy) {
+                Text(stringResource(R.string.transfer_search))
+            }
+        }
+        if (proposals.isNotEmpty()) {
+            item(key = "transfer-title") { SectionHeader(stringResource(R.string.transfer_proposals)) }
+            items(proposals, key = { "proposal-" + it.id }) { group ->
+                TransferProposalCard(group, onOpen, automationBusy, onDecideTransfer)
+            }
+        }
         if (state.transactions.isNotEmpty()) {
             item(key = "selection") {
                 if (selected.isNotEmpty()) {

@@ -89,7 +89,7 @@ fun MovementDetailScreen(
             tx.status,
             tx.transferGroupId != null,
             tx.accountId == null,
-            TransferPairing.requiresPair(tx.type, tx.transferGroupId),
+            TransferPairing.requiresPair(tx.type, tx.transferGroupId) || tx.transferGroupId != null,
             onEdit,
             onConfirm
         ) { discard = it }

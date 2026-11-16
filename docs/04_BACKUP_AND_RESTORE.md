@@ -105,3 +105,10 @@ and separate type. Appended columns: `merchant`, `tags` (names sorted and joined
 `excluded` (true/false), `split_index`. Unsplit rows use index 0; split rows use 1..N
 and their line amount/category/note. Excluded movements are still exported. Formula
 neutralization applies to merchant and tag text as well as existing free-text fields.
+
+Automation v6 extends logical schemaVersion to 6 with `rules` and `rejectedPairs`.
+Readers for versions 1-5 supply empty automation lists. Rules are validated against
+allowed condition/action fields and existing category/tag IDs; rejected pairs
+require distinct existing movement IDs. Restore/export retain proposals, application
+reasons and owner decisions. Both new tables share the existing atomic replacement
+and restore lock. The encryption envelope and KDF are unchanged.

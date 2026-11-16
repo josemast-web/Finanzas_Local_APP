@@ -34,7 +34,7 @@ class BackupCodecTest {
     @Test
     fun versionOneBackupGetsStartOfDayAnchorWithoutLosingAccounts() {
         val v1 = String(BackupCodec.encode(Samples.snapshot()))
-            .replace("\"schemaVersion\":5", "\"schemaVersion\":1")
+            .replace("\"schemaVersion\":6", "\"schemaVersion\":1")
             .replace("\"openingAt\":\"2026-01-01T00:00:00\",", "")
             .replace("\"debitCardLast4\":null,", "")
         val decoded = decodeOk(v1.toByteArray())
@@ -51,7 +51,7 @@ class BackupCodecTest {
         assertEquals(withCards, decodeOk(BackupCodec.encode(withCards)))
         assertNull(BackupValidator.validate(withCards))
         val v2 = String(BackupCodec.encode(Samples.snapshot()))
-            .replace("\"schemaVersion\":5", "\"schemaVersion\":2")
+            .replace("\"schemaVersion\":6", "\"schemaVersion\":2")
             .replace(Regex("\"debitCardLast4\":(?:\"[0-9]{4}\"|null),"), "")
         val decodedV2 = decodeOk(v2.toByteArray())
         assertTrue(decodedV2.debitCards.isEmpty())
@@ -61,7 +61,7 @@ class BackupCodecTest {
                 if (a.id == "a1") a.copy(debitCardLast4 = "5678") else a
             }
         )
-        val v3 = String(BackupCodec.encode(legacy)).replace("\"schemaVersion\":5", "\"schemaVersion\":3")
+        val v3 = String(BackupCodec.encode(legacy)).replace("\"schemaVersion\":6", "\"schemaVersion\":3")
         val decodedV3 = decodeOk(v3.toByteArray())
         assertEquals(listOf(AccountDebitCardEntity("a1", "5678")), decodedV3.debitCards)
         assertTrue(decodedV3.accounts.all { it.debitCardLast4 == null })
@@ -80,7 +80,7 @@ class BackupCodecTest {
         assertEquals(BackupError.MALFORMED_JSON, (BackupCodec.decode("[]".toByteArray()) as DecodeResult.Failed).error)
         val future = String(
             BackupCodec.encode(Samples.snapshot())
-        ).replace("\"schemaVersion\":5", "\"schemaVersion\":6")
+        ).replace("\"schemaVersion\":6", "\"schemaVersion\":7")
         assertEquals(
             BackupError.UNSUPPORTED_SCHEMA,
             (BackupCodec.decode(future.toByteArray()) as DecodeResult.Failed).error

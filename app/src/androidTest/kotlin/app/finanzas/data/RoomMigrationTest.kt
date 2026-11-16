@@ -10,13 +10,15 @@ import app.finanzas.data.db.MIGRATION_2_3
 import app.finanzas.data.db.MIGRATION_3_4
 import app.finanzas.data.db.MIGRATION_3_5
 import app.finanzas.data.db.MIGRATION_4_5
+import app.finanzas.data.db.MIGRATION_4_6
+import app.finanzas.data.db.MIGRATION_5_6
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Creates exported old schemas, then opens them with Room v5 and real migration SQL. */
+/** Creates exported old schemas, then opens them with Room v6 and real migration SQL. */
 @RunWith(AndroidJUnit4::class)
 class RoomMigrationTest {
     @Test
@@ -51,7 +53,14 @@ class RoomMigrationTest {
             sqlite.close()
         }
         val migrated = Room.databaseBuilder(context, FinanzasDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+            .addMigrations(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6,
+                MIGRATION_4_6
+            ).build()
         try {
             val account = migrated.accounts().get("a1")
             assertEquals(5_000_000L, account?.openingBalanceMinor)
@@ -97,7 +106,7 @@ class RoomMigrationTest {
             sqlite.close()
         }
         val migrated = Room.databaseBuilder(context, FinanzasDatabase::class.java, name)
-            .addMigrations(MIGRATION_3_5).build()
+            .addMigrations(MIGRATION_3_5, MIGRATION_5_6).build()
         try {
             assertEquals(5_000_000L, migrated.accounts().get("a1")?.openingBalanceMinor)
             assertEquals(null, migrated.accounts().get("a1")?.debitCardLast4)
@@ -113,6 +122,9 @@ class RoomMigrationTest {
 
     @Test
     fun versionFourPreservesEveryMovementCategoryAndBalance() = verifyFoundationMigration(4)
+
+    @Test
+    fun versionFivePreservesEveryMovementCategoryAndBalance() = verifyFoundationMigration(5)
 
     private fun verifyFoundationMigration(version: Int) = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -143,7 +155,9 @@ class RoomMigrationTest {
                     "openingDate,archived,createdAtMs,openingAt) VALUES ('a','Prueba','SAVINGS',1," +
                     "'bancolombia','1234','COP',5000000,'2026-01-01',0,1,'2026-01-01T00:00:00')"
             )
-            sqlite.execSQL("INSERT INTO category VALUES ('c','Prueba','EXPENSE',1,0,0)")
+            sqlite.execSQL(
+                "INSERT INTO category (id,name,kind,sortOrder,archived,system) VALUES ('c','Prueba','EXPENSE',1,0,0)"
+            )
             for (i in 1..3) {
                 sqlite.execSQL(
                     "INSERT INTO ledger_transaction (id,accountId,type,amountMinor,occurredAt,zoneId," +
@@ -166,7 +180,7 @@ class RoomMigrationTest {
             sqlite.close()
         }
         val migrated = Room.databaseBuilder(context, FinanzasDatabase::class.java, name)
-            .addMigrations(MIGRATION_3_5, MIGRATION_4_5).build()
+            .addMigrations(MIGRATION_3_5, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_4_6).build()
         try {
             val database = migrated.openHelper.writableDatabase
             before.forEach { (table, rows) ->

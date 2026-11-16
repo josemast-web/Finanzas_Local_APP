@@ -33,7 +33,8 @@ object BackupValidator {
         { references(s) },
         { transfers(s) },
         { evidencePrivacy(s) },
-        { ClassificationValidation.validate(s) }
+        { ClassificationValidation.validate(s) },
+        { AutomationValidation.validate(s) }
     ).firstNotNullOfOrNull { it() }
 
     private fun header(s: BackupSnapshot): String? = when {
@@ -121,7 +122,7 @@ object BackupValidator {
             val inn = byId[g.inTransactionId]
             when {
                 out == null || inn == null -> "TRANSFER_LEG"
-                out.type != TxType.TRANSFER_OUT || inn.type != TxType.TRANSFER_IN -> "TRANSFER_TYPE"
+                !validTransferTypes(g.state, out.type, inn.type) -> "TRANSFER_TYPE"
                 out.amountMinor != inn.amountMinor -> "TRANSFER_AMOUNT"
                 out.accountId == null || out.accountId == inn.accountId -> "TRANSFER_ACCOUNTS"
                 g.state == TransferState.CONFIRMED && (out.transferGroupId != g.id || inn.transferGroupId != g.id) ->
@@ -129,6 +130,13 @@ object BackupValidator {
                 else -> null
             }
         }
+    }
+
+    private fun validTransferTypes(state: TransferState, out: TxType, inn: TxType): Boolean = when (state) {
+        TransferState.CONFIRMED -> out == TxType.TRANSFER_OUT && inn == TxType.TRANSFER_IN
+        TransferState.PROPOSED -> out in setOf(TxType.EXPENSE, TxType.TRANSFER_OUT) &&
+            inn in setOf(TxType.INCOME, TxType.TRANSFER_IN)
+        else -> true
     }
 
     private fun evidencePrivacy(s: BackupSnapshot): String? = s.rawMessages.firstNotNullOfOrNull { r ->

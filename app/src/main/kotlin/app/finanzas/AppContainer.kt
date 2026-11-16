@@ -37,6 +37,7 @@ class AppContainer(context: Context) {
     val ledger = LedgerRepository(database, restoreLock)
     val accounts = AccountRepository(database, restoreLock)
     val categories = CategoryRepository(database, restoreLock)
+    val automation = app.finanzas.data.AutomationRepository(database, restoreLock)
     val classifications = app.finanzas.data.ClassificationRepository(database, restoreLock)
     private val pipeline = IngestionPipeline(database, FingerprintKeys(database.keyEpochs()), restoreLock)
     val backup = BackupService(database, restoreLock, BuildConfig.VERSION_NAME)

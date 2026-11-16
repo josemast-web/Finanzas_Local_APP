@@ -11,6 +11,8 @@ object BackupCodec {
     fun encode(s: BackupSnapshot): ByteArray = JsonObject(
         mapOf(
             "schemaVersion" to JsonPrimitive(s.schemaVersion),
+            "rules" to JsonArray(s.rules.map(AutomationJson::rule)),
+            "rejectedPairs" to JsonArray(s.rejectedPairs.map(AutomationJson::rejection)),
             "tags" to JsonArray(s.tags.map(ClassificationJson::tag)),
             "transactionTags" to JsonArray(s.transactionTags.map(ClassificationJson::link)),
             "splits" to JsonArray(s.splits.map(ClassificationJson::split)),
@@ -83,7 +85,9 @@ object BackupCodec {
             } else {
                 root.list("transactionTags", ClassificationJson::toLink)
             },
-            splits = if (version < 5) emptyList() else root.list("splits", ClassificationJson::toSplit)
+            splits = if (version < 5) emptyList() else root.list("splits", ClassificationJson::toSplit),
+            rules = if (version < 6) emptyList() else root.list("rules", AutomationJson::toRule),
+            rejectedPairs = if (version < 6) emptyList() else root.list("rejectedPairs", AutomationJson::toRejection)
         )
     }
 
