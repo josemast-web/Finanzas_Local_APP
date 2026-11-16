@@ -1,11 +1,11 @@
-# Automation v6 (in progress, 2026-11-16)
+# Automation v6 (2026-11-16)
 
 - Add ordered ALL/ANY user rules, safe classification actions, per-field override protection and rule decision reasons.
 - Add capture integration, rule management/shortcuts and a stale-checked transactional retroactive preview.
 - Add mutually unique captured transfer proposals within 30 minutes, explicit pair confirmation and durable rejection history.
 - Advance Room/logical backup to v6 with v4/v5 migrations and v1-v5 backup readers.
 - Print ASCII per-template fixture coverage, including templates with zero fixture cases.
-- Unrecognized-SMS fixture export remains pending clarification of the masking contract (docs/15); this change is not ready for Prompt 3.
+- Add owner-authorized fixture-only masking of all Unicode digits/emails/links, editable mandatory review and SAF JSON export with empty expected fields; ingestion sanitization is unchanged.
 
 # Data foundation v5 (2026-11-12)
 

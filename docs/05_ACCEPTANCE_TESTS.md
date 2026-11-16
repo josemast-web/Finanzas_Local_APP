@@ -126,6 +126,6 @@ does not compensate for a failed integrity or recovery gate.
 | TRP-03 | Reject, restart/search, backup/restore. | Same pair never returns; leg may match a different eligible movement; decisions retained. |
 | TRP-04 | Confirm pair and repeat action. | Both legs converted/confirmed atomically; principal absent from reports/charts; repeat changes nothing. |
 | TRP-05 | Edit/ignore/split/manual/grouped legs. | Search preserves user decisions and excludes ineligible candidates. |
-| FIX-01 | Export unrecognized fixture privacy. | Reviewed masked body only; no original text, sender number or account digits; empty expected fields for manual completion. Masking contract clarification pending. |
+| FIX-01 | Export unrecognized fixture privacy. | Reviewed masked body only; no original text, sender number or account digits; empty expected fields for manual completion. Unicode/supplementary digits, short suffixes, emails/links and edited text are covered; mandatory preview/review before SAF; failed writes/close never report success. |
 | FIX-02 | Fixture coverage summary. | Per-template passed/total counts in ASCII, including failures without hiding failed tests. |
 | MIG-03 | Open v4/v5 with v6 and restore old backups. | Every original field/balance retained, automation tables empty; v1-v5 readers and v6 rules/rejections round-trip. |

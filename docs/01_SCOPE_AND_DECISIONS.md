@@ -101,3 +101,6 @@ export independently [S4]. Existing hardware and power are assumed. See sources.
 | D27 | Captured own-transfer proposals require mutual uniqueness within 30 minutes; explicit confirmation converts the two directions into transfer legs. | D06; amount/time alone does not prove ownership of a transfer. |
 | D28 | Rejected transfer pairs are durable independent rows, retained through backup. | A rejection must survive retries without blocking a different pair forever. |
 | D29 | Retroactive rules require a preview whose rules, affected rows and patches still match at commit. | Reject stale previews rather than applying unreviewed changes. |
+| D30 | Owner-authorized fixture-only MessageMasker output masks every Unicode digit and emails/links; require editable preview and explicit review before SAF export. | Unsupported messages cannot supply ingestion-safe evidence; fixture drafts have a separate export boundary. |
+
+D30 was authorized by the owner on 2026-11-16 after the FIX-01 contract clarification.

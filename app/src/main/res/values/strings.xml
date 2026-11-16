@@ -450,4 +450,12 @@
     <string name="transfer_reject">No es transferencia</string>
     <string name="transfer_difference">Diferencia en minutos: %1$d</string>
     <string name="rule_range">Entre (inclusive)</string>
+    <string name="fixture_export">Exportar como fixture</string>
+    <string name="fixture_preview">Revisar fixture</string>
+    <string name="fixture_warning">Este archivo no está cifrado. Se ocultaron todos los dígitos, correos y enlaces, pero pueden quedar nombres y otras referencias personales: elimínalos antes de guardar. El borrador requiere completar el identificador, el formato del monto y los campos expected antes de añadirlo a las pruebas.</string>
+    <string name="fixture_body">Texto para exportar</string>
+    <string name="fixture_reviewed">Revisé el contenido y eliminé las referencias personales</string>
+    <string name="fixture_choose_file">Elegir destino</string>
+    <string name="fixture_saved">Fixture guardado</string>
+    <string name="fixture_failed">No se pudo guardar el fixture. Revisa el contenido o intenta otro destino.</string>
 </resources>

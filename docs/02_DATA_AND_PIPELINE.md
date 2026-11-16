@@ -260,3 +260,19 @@ both legs atomically; summaries/charts already omit transfer principal. Rejectio
 removes the proposal/link, retains original financial values/status, and stores
 the rejected IDs plus owner decisions. Direct single-leg confirmation of a proposal
 is blocked. Fees/refunds are not paired. User choices are preserved.
+
+## Reviewed fixture export
+The unrecognized-SMS review list offers an export-only draft, separate from ingestion.
+`MessageMasker.maskForFixture` returns a typed `FixtureBody`, or null for blank,
+oversized or security-code text. It replaces every Unicode decimal digit (including
+supplementary code points), hides emails/links before truncating, normalizes whitespace
+and bounds output to 300 characters. It never changes `sanitize` or parser versions.
+The export receives review-list masked text, never inbox originals or sender metadata.
+
+The user can remove personal names/references in the preview. Edits are remasked and
+reset the review checkbox. Only the approved typed text reaches SAF. JSON is an array
+in the fixtures/bancolombia.json shape: fixed bank/source, a replaceable draft ID,
+empty amountFormat and expected string fields, and null expected amountMinor. No
+received/source timestamps or sender fields are exported. Complete the draft manually
+before adding it to the runnable corpus. No plaintext temporary file, Room row, log
+or saved-state body is created. Success requires the provider stream to close.

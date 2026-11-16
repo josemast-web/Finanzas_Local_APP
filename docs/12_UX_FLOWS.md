@@ -216,3 +216,19 @@ movement details, shows account/date/amount and time difference, and offers
 Ambiguity produces no pair and leaves candidates for classification. Confirmation
 is atomic; rejection is retained across restart/restore. Phone touch/accessibility
 acceptance remains required. Tests: TRP-01..05.
+
+## F17 - Export an unrecognized SMS fixture (D30)
+1. Captura > unrecognized SMS review > "Exportar como fixture" on one item.
+2. A preview shows only the export mask, an editable body and the exact JSON draft.
+   It warns that names/references can remain and that the file is not encrypted.
+3. Remove personal references and mark "Revisé el contenido". Every edit remasks
+   digits/emails/links and clears the checkbox. Blank/unsafe input disables proceeding.
+4. "Elegir destino" opens SAF for application/json. Only approved masked text is
+   written; "Fixture guardado" appears after the stream closes successfully.
+- Expected fields, ID and amount format require manual completion before corpus use.
+- Busy/picker state blocks duplicate exports. Cancellation writes nothing and makes
+  no success claim. A missing stream, denied provider, write/close failure or lost
+  in-memory approval shows a retry message. A partial masked document may remain.
+- Empty review list offers no item export. Nothing is logged or stored in Room or
+  saved UI state. Phone SAF, cancellation, recreation and accessibility remain open.
+- Tests: FIX-01/02, SEC-05.

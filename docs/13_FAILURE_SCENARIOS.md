@@ -49,3 +49,9 @@ General rules:
 Open questions:
 - Whether FS-11 should offer a read-only export of an undamaged subset (deferred).
 - Exact OEM battery-optimization guidance for the selected phone (record in docs/05 device log).
+
+## Fixture export failures
+
+| ID | Scenario | Expected behavior | User-visible result | Test |
+|---|---|---|---|---|
+| FS-28 | Fixture SAF provider denied/unavailable, write/close failure, or activity recreation while choosing destination | No success until close; lost in-memory approval prevents writing; retry requires preview/review again. A partial masked file may remain. | Explicit retry message; cancellation does not claim a save. | FIX-01 |
