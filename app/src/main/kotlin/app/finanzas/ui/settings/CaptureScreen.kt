@@ -307,6 +307,7 @@ private fun UnrecognizedSection(history: SmsHistoryUiState, onShow: () -> Unit, 
     items.forEach { item ->
         Text(BogotaTime.format(item.receivedMs), style = MaterialTheme.typography.labelSmall)
         Text(item.maskedText, style = MaterialTheme.typography.bodySmall)
+        FixtureExportButton(item.maskedText)
     }
     TextButton(onClick = onHide) { Text(stringResource(R.string.capture_unrecognized_hide)) }
 }

@@ -16,6 +16,11 @@ internal suspend fun confirmPending(
 ): LedgerResult {
     val current = db.transactions().get(id) ?: return LedgerResult.Invalid("NOT_FOUND")
     if (current.status != LedgerStatus.PENDING) return LedgerResult.Invalid("NOT_PENDING")
+    if (current.transferGroupId?.let { db.decisions().groupById(it)?.state } ==
+        app.finanzas.data.db.TransferState.PROPOSED
+    ) {
+        return LedgerResult.Invalid("TRANSFER_PAIR_REQUIRED")
+    }
     val accountId = current.accountId ?: run {
         val last4 = current.derivedAccountLast4 ?: return LedgerResult.Invalid("ACCOUNT_REQUIRED")
         val bankId = db.evidence().evidenceOf(id).singleOrNull()?.bankId

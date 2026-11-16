@@ -41,6 +41,19 @@ class SwipeReviewPolicyTest {
     }
 
     @Test
+    fun proposedGroupRequiresPairDecision() {
+        assertFalse(
+            SwipeReviewPolicy.canConfirm(
+                LedgerStatus.PENDING,
+                PendingReason.INCOME_REVIEW,
+                TxType.INCOME,
+                "a1",
+                "proposal"
+            )
+        )
+    }
+
+    @Test
     fun ignoreGestureAppliesOnlyToCapturedRows() {
         assertTrue(SwipeReviewPolicy.canIgnore(LedgerStatus.CONFIRMED, Origin.CAPTURED))
         assertTrue(SwipeReviewPolicy.canIgnore(LedgerStatus.PENDING, Origin.IMPORTED))

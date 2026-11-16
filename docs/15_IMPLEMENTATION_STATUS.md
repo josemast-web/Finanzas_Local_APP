@@ -1,3 +1,80 @@
+# Automation v6 (2026-11-16)
+
+Prompt 1 is merged: PR #1, main commit `c43d21c`, contains the v5 data foundation.
+Branch `feature/automation-v6` adds user rules, captured transfer proposals and
+reviewed sanitized fixture export.
+Room/logical backup are v6; the Bancolombia parser remains v6 and its evidence
+sanitizer remains v2. No dependencies, runtime permissions, exported components,
+network libraries or runtime AI were added.
+
+FIX-01 is implemented following the owner-authorized D30 clarification. Local
+validation is recorded below; phone acceptance remains open.
+
+## Validation of automation and fixture export
+
+| Gate | Actual result |
+|---|---|
+| :parser:test / :app:testProbeUnitTest | PASS: 100 parser + 75 app JVM tests; zero failures/errors/skips. |
+| :app:ktlintCheck / :app:detekt / :app:lintDebug | PASS; Lint has 0 errors and 16 existing non-fatal warnings. |
+| :parser:ktlintCheck / :parser:detekt | PASS. |
+| :app:assembleDebug | PASS. |
+| :app:assembleProbe / :app:assembleProbeAndroidTest | PASS for rules/proposals at e0418a8; NOT RUN again for the fixture-only follow-up. |
+| tools/verify_apk.py on the final debug APK | PASS: no INTERNET or ACCESS_NETWORK_STATE. |
+| Exported-component inspection | PASS: only launcher and BROADCAST_SMS-protected receiver. |
+| Emulator database suite | PASS: 23 tests at e0418a8 on emulator-5554 (API 37), isolated app.finanzas.probe only; NOT RUN again for the fixture-only follow-up (no DB changes). |
+| Inspector unit tests | PASS: 13 tests. |
+| FIX-01 export/digit-leak test | PASS: 8 new JVM cases cover masking, JSON shape/escaping, safe stream contents and open/write/close failures. |
+| Owner-phone validation | NOT RUN for v6. |
+
+JVM cases cover rule priority, ALL/ANY, inclusive composite ranges inside ANY,
+original-value matching, null/false overrides, disabled rules, forbidden actions,
+unique/ambiguous/rejected transfer pairs, the 30-minute boundary, v1-v5 backup
+readers, v6 rules/rejection round-trip and proposed-leg swipe protection.
+The emulator covers live pipeline rule application, category reminder removal,
+force Pending surviving the old reclassifier and reimport, stale retroactive preview
+rejection, owner overrides/confirmations, proposal rejection surviving restore and
+a different-pair confirmation. Migration tests open v1/v3/v4/v5 with v6, compare
+original movement/category/account columns and preserve calculated balances/card aliases.
+
+FixtureTest now prints ASCII passed/total counts for every supported template,
+including 0/0 gaps. This summarizes only fixtures/bancolombia.json; separate parser
+tests are not counted as fixture cases. Only synthetic content was used; no owner SMS was collected or exported.
+Builds used the existing Windows JDK/SDK temporary checkout described below. The v6
+schema is JSON-equivalent to the Room export with compact field entries under 900 lines.
+Final debug APK SHA-256: 25ecbcd33c7192c7f4498168df0be8a43192a00f95e2f51ba0b8a61ef9763898.
+
+## FIX-01 resolution (D30)
+The owner authorized a fixture-only mask on 2026-11-16. Unsupported SMS still produce
+MetadataOnly during ingestion; the new MessageMasker.maskForFixture method produces
+an export-only FixtureBody. All Unicode decimal digits, emails and links are masked,
+including short account suffixes and supplementary Unicode digits. Names/references
+need manual removal in the editable preview. Edits reset review; SAF requires an
+explicit checkbox and exports the exact reviewed draft JSON with empty expectations.
+No sender/timestamp metadata or original body crosses the export boundary. Approval
+and content are memory-only; lost approval prevents writing after recreation.
+
+New JVM tests also verify that financial sanitization remains unchanged, reject
+security-code/oversized/blank inputs and require a successful stream close before
+reporting save success. Phone preview, provider, rotation and touch checks remain
+NOT RUN; this is distinct from the tested pure mask/JSON/I/O logic.
+
+## Owner-phone checks still required
+
+- RUL-04/06: real live/inbox capture with category/force-Pending rules, generated
+  reminder removal, Settings create/edit/delete/toggle/reorder, detail/bulk shortcuts.
+- RUL-02/05: explicit null/false overrides, user-confirmed status and stale previews
+  during real editing; repeat import and restart must preserve owner choices.
+- TRP-01..05: real owned-account pairs and ambiguity, confirm/reject/search, rejection
+  across restart/restore, fee separation and unchanged account balance estimates;
+  confirmed principal must disappear from income/expense totals and charts.
+- BAK-02/04/05, MIG-03: SAF encrypted v6 export/restore and retained v5 backup,
+  same-signature update over existing v5 data, interruption/provider failure and recovery.
+- UI-04: TalkBack, 200% font and all new touch flows. FIX-01 preview editing/review, SAF export,
+  cancellation, provider errors and activity recreation still require phone checks.
+
+The owner app and phone data were not modified. Historical results below describe
+prior revisions and do not establish v6 phone acceptance.
+
 # Data foundation v5 (2026-11-13)
 
 Room schema and logical backup schema are v5. Bancolombia parser is v6 and the SMS

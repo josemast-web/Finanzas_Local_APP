@@ -7,14 +7,18 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.TestInstance
 
 /** Data-driven cases from fixtures/bancolombia.json (Phase 1 step 2). Case IDs only in output. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FixtureTest {
+    private val passed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val cases: List<JsonObject> by lazy {
         val text = checkNotNull(javaClass.getResource("/bancolombia.json")) { "FIXTURE_MISSING" }.readText()
         Json.parseToJsonElement(text).jsonArray.map { it.jsonObject }
@@ -37,7 +41,22 @@ class FixtureTest {
 
     @TestFactory
     fun fixtures(): List<DynamicTest> = cases.map { case ->
-        DynamicTest.dynamicTest("fixture/${case.str("id")}") { check(case) }
+        DynamicTest.dynamicTest("fixture/${case.str("id")}") {
+            check(case)
+            passed.add(checkNotNull(case.str("id")))
+        }
+    }
+
+    @AfterAll
+    fun coverageSummary() {
+        val templates = listOf("Transferiste", "Pagaste", "Compraste", "Factura Programada", "recibiste")
+        val grouped = cases.groupBy { case ->
+            templates.firstOrNull { case.str("body").orEmpty().contains(it, ignoreCase = true) } ?: "other"
+        }
+        (templates + "other").forEach { template ->
+            val rows = grouped[template].orEmpty()
+            println("TEMPLATE $template: ${rows.count { it.str("id") in passed }} / ${rows.size}")
+        }
     }
 
     private fun check(case: JsonObject) {

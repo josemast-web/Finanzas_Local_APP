@@ -28,6 +28,9 @@ internal object TransferTemplate {
 }
 
 object MessageMasker {
+    /** Explicitly reviewed fixture export only; never used by sanitize or financial parsing. */
+    fun maskForFixture(body: String): FixtureBody? = FixtureMask.mask(body)
+
     private val knownOtp = Regex(
         """^Bancolombia:[ \t]+Tu[ \t]+(?:c[o\u00f3]digo de seguridad|clave din[a\u00e1]mica|OTP)""" +
             """[ \t]+(?:es[ \t]+)?[0-9]{4,8}\.?(?:[ \t]+No lo compartas\.)?$""",

@@ -42,8 +42,14 @@ data class MonthState(
     val reportRows: List<TransactionRow> = rows
 )
 
-data class PendingState(val transactions: List<TransactionRow>, val rawMessages: List<RawMessageEntity>) {
-    val count: Int get() = transactions.size + rawMessages.size
+data class PendingState(
+    val transactions: List<TransactionRow>,
+    val rawMessages: List<RawMessageEntity>,
+    val proposedGroups: List<app.finanzas.data.db.TransferGroupEntity> = emptyList()
+) {
+    val count: Int get() = transactions.size + rawMessages.size + proposedGroups.count { group ->
+        transactions.none { it.tx.id in setOf(group.outTransactionId, group.inTransactionId) }
+    }
 }
 
 data class AccountView(val account: AccountEntity, val balanceMinor: Long?, val debitCardLast4s: List<String>)
@@ -64,6 +70,7 @@ sealed interface ActionResult {
 // Screen intents share lifecycle and action state.
 @Suppress("TooManyFunctions")
 class LedgerViewModel(private val c: AppContainer) : ViewModel() {
+    val automation = app.finanzas.ui.settings.AutomationViewModel(c, viewModelScope)
     private val selectedMonth = MutableStateFlow(YearMonth.now(LedgerTime.ZONE))
     private val _result = MutableStateFlow<ActionResult?>(null)
     val result: StateFlow<ActionResult?> = _result.asStateFlow()
@@ -96,8 +103,9 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
 
     val pending: StateFlow<PendingState?> = combine(
         c.database.transactions().observePending(),
-        c.database.evidence().observePendingRaw()
-    ) { tx, raw -> PendingState(tx, raw) }
+        c.database.evidence().observePendingRaw(),
+        c.database.automation().observeProposals()
+    ) { tx, raw, groups -> PendingState(tx, raw, groups) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null)
 
     val accounts: StateFlow<List<AccountView>?> = combine(
@@ -204,6 +212,18 @@ class LedgerViewModel(private val c: AppContainer) : ViewModel() {
     fun discard(id: String, delete: Boolean) = launchLedger { c.ledger.discard(id, delete) }
 
     fun ignoreRaw(id: String) = launchLedger { c.ledger.ignoreRawMessage(id) }
+
+    val ruleShortcut = MutableStateFlow<String?>(null)
+    fun bulkCategory(ids: Set<String>, categoryId: String?) {
+        viewModelScope.launch {
+            val changed = c.ledger.setCategory(ids, categoryId)
+            _result.value = ActionResult.Bulk(changed, ids.size, false)
+            ruleShortcut.value = ids.firstOrNull { id ->
+                val tx = c.database.transactions().get(id)
+                tx?.merchant != null && tx.categoryId == categoryId && categoryId != null
+            }
+        }
+    }
 
     fun bulk(ids: Set<String>, confirm: Boolean, op: suspend LedgerRepository.() -> Int) {
         viewModelScope.launch { _result.value = ActionResult.Bulk(c.ledger.op(), ids.size, confirm) }

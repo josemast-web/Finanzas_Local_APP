@@ -1,6 +1,6 @@
 # Data contract and processing pipeline
-Status: Room schema v5 is implemented. JVM and emulator migration/classification
-checks passed (docs/15). Earlier owner-phone tests cover the v4 baseline; v5 phone
+Status: Room schema v6 adds automation to the merged v5 foundation. Current
+validation is tracked in docs/15; earlier phone trials cover v4, and v5/v6 phone
 inbox, UI and SAF acceptance remain open.
 
 ## Entities and invariants
@@ -100,8 +100,8 @@ Manual entries can also be proposed for reconciliation with later captured evide
 
 ## Own transfers are not duplicate events
 A transfer has two account legs. Preserve both for account movement calculations,
-but exclude the confirmed principal from household income/expense. The suggested
-window is 10 minutes, configurable and not proof of a match. Different owned accounts,
+but exclude the confirmed principal from household income/expense. The v6
+window is 30 minutes, configurable and not proof of a match. Different owned accounts,
 equal amounts, compatible directions and unique pairing are mandatory to propose.
 Fees are separate expenses. Refunds/reversals must not become transfer pairs.
 One missing leg remains unresolved; a manual counter-leg needs explicit user action.
@@ -214,3 +214,65 @@ RCS conversations and messages already removed from the SMS inbox are unavailabl
   A restored installation cannot match another installation's fingerprint key.
 - Migrations 4->5 and 3->5 add defaults and empty classification tables without
   reprocessing the ledger. 3->5 first preserves explicit card aliases through 3->4.
+
+## Automation v6
+Room v6 adds `rule(id, name, enabled, priority, matchMode, conditionsJson,
+actionsJson, createdAtMs, updatedAtMs)` and
+`rejected_transfer_pair(outId, inId, rejectedAtMs)` (composite primary key).
+Migrations 5->6 and 4->6 preserve ledger/classification rows; the latter composes
+4->5 and 5->6. No destructive fallback. Logical backup v6 includes both tables;
+versions 1-5 read with empty automation tables.
+
+`RuleEngine`, `RuleJson` and `TransferProposals` are plain Kotlin without Android
+imports. Conditions are bounded literal text comparisons (equals/contains/starts
+with, case-insensitive), positive Long amount min/max, type/account/capture route/
+bank equality, inclusive day-of-month ranges/bounds and weekday sets (ISO 1..7).
+A composite range is one condition, including inside ANY.
+ALL requires every condition, ANY requires one; empty conditions are rejected.
+No user regex. Actions have a strict JSON whitelist: category, normalized merchant,
+add tags, report exclusion and force Pending. Unknown/forbidden actions fail closed.
+Categories must be active and kind-compatible; archived/missing tags are skipped.
+Each field's first matching rule wins, including the tag-addition field as a whole.
+The engine matches original values, independent of previous rules' assignments.
+
+New captures apply rules after parsing/account resolution within their insert
+transaction. Applied rules produce `decision.reason = RULE:<id>` (not an owner
+override). Rule category assignment removes only the generated category reminder.
+Rule-applied captures advance revision so the older Pending reclassifier cannot
+confirm them later. Explicit null/false owner overrides protect their fields;
+owner decisions protect status. Ignored/deleted rows are excluded from previews.
+Split/group membership protects category; group membership also protects status.
+A preview lists affected rows; commit recomputes it under the restore lock and
+one Room transaction, and refuses changed rules/rows/patches.
+
+Transfer search runs on each new movement and explicitly from Pendientes. Candidates
+have captured/imported evidence, one outgoing (EXPENSE/TRANSFER_OUT) and one incoming
+(INCOME/TRANSFER_IN) direction, equal positive amount, distinct active owned COP
+accounts and bank times at most 30 minutes apart (TransferProposals.WINDOW_MINUTES).
+Manual, split, already-grouped and owner-edited/confirmed movements are excluded;
+prior pair rejection alone does not exclude a leg from a different pair.
+Both directions must have exactly one candidate after excluding stored rejected
+pairs. Ambiguous candidates become Pending/NEEDS_CLASSIFICATION. Unique pairs create
+PROPOSED groups and leg references without changing financial types or confirming.
+Existing income/expense booking continues until explicit pair confirmation.
+Confirmation converts both types to transfer, clears their categories and confirms
+both legs atomically; summaries/charts already omit transfer principal. Rejection
+removes the proposal/link, retains original financial values/status, and stores
+the rejected IDs plus owner decisions. Direct single-leg confirmation of a proposal
+is blocked. Fees/refunds are not paired. User choices are preserved.
+
+## Reviewed fixture export
+The unrecognized-SMS review list offers an export-only draft, separate from ingestion.
+`MessageMasker.maskForFixture` returns a typed `FixtureBody`, or null for blank,
+oversized or security-code text. It replaces every Unicode decimal digit (including
+supplementary code points), hides emails/links before truncating, normalizes whitespace
+and bounds output to 300 characters. It never changes `sanitize` or parser versions.
+The export receives review-list masked text, never inbox originals or sender metadata.
+
+The user can remove personal names/references in the preview. Edits are remasked and
+reset the review checkbox. Only the approved typed text reaches SAF. JSON is an array
+in the fixtures/bancolombia.json shape: fixed bank/source, a replaceable draft ID,
+empty amountFormat and expected string fields, and null expected amountMinor. No
+received/source timestamps or sender fields are exported. Complete the draft manually
+before adding it to the runnable corpus. No plaintext temporary file, Room row, log
+or saved-state body is created. Success requires the provider stream to close.

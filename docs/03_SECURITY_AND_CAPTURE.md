@@ -124,3 +124,16 @@ Use the provided no-network APK check on the exact distributed artifact, signatu
 verification, local tests and the manual release checklist. Keep signing material
 out of Git. Inspect staged files and history if a secret has ever been committed.
 A repository scan is supplementary, not a privacy guarantee.
+
+## Explicit fixture export (D30)
+The owner authorized a separate fixture-only mask on 2026-11-16. Unsupported SMS
+remain metadata-only in ingestion. The fixture method cannot authenticate, parse or
+create a movement. Export starts from the already masked on-demand review list and
+removes all Unicode digit code points, email addresses and links; account suffixes,
+amounts and dates therefore contain no digits either. Sender and native timestamps
+are absent from the JSON shape. Names and alphabetic references can remain: the
+editable preview and explicit review checkbox are mandatory before SAF launch.
+Editing remasks and revokes the prior review. Draft/approved text stays in memory,
+never saved state; recreation loses approval and prevents writing unreviewed content.
+The file is plaintext and owner-managed, with empty expected values for completion.
+Provider/cancellation failures never claim success; a partial masked file may remain.
