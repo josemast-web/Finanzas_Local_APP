@@ -1,9 +1,11 @@
 package app.finanzas.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.finanzas.R
 import app.finanzas.data.db.AccountEntity
 import app.finanzas.data.db.CategoryEntity
@@ -20,6 +22,11 @@ import app.finanzas.ui.ledger.MovementFormScreen
 import app.finanzas.ui.ledger.MovementsScreen
 import app.finanzas.ui.ledger.NO_CATEGORY
 import app.finanzas.ui.ledger.PendingScreen
+import app.finanzas.ui.planning.BudgetsScreen
+import app.finanzas.ui.planning.PlanningCards
+import app.finanzas.ui.planning.PlanningViewModel
+import app.finanzas.ui.planning.RecurringScreen
+import app.finanzas.ui.planning.StatementScreen
 import app.finanzas.ui.settings.AccountFormScreen
 import app.finanzas.ui.settings.AccountsScreen
 import app.finanzas.ui.settings.BackupScreen
@@ -74,6 +81,8 @@ fun Destination(
             }
         )
     }
+    val planning: PlanningViewModel = viewModel(factory = PlanningViewModel.Factory)
+    LaunchedEffect(route.dest) { planning.clearResult() }
     when (route.dest) {
         Dest.HOME -> HomeScreen(
             app = app,
@@ -83,7 +92,12 @@ fun Destination(
             onShiftMonth = ledgerVm::shiftMonth,
             onAddMovement = { nav.push(Route(Dest.FORM)) },
             onSetupCapture = { nav.push(Route(Dest.CAPTURE)) },
-            onCategory = { nav.reset(Dest.MOVEMENTS, it ?: NO_CATEGORY) }
+            onCategory = { nav.reset(Dest.MOVEMENTS, it ?: NO_CATEGORY) },
+            planning = { visible ->
+                val budgets by planning.progress.collectAsStateWithLifecycle()
+                val upcoming by planning.upcoming.collectAsStateWithLifecycle()
+                PlanningCards(budgets, upcoming, visible)
+            }
         )
         Dest.MOVEMENTS -> MovementsScreen(
             month = month,
@@ -122,6 +136,17 @@ fun Destination(
                 it.account
             }
         )
+        Dest.BUDGETS -> {
+            val budgets by planning.budgets.collectAsStateWithLifecycle()
+            val action by planning.action.collectAsStateWithLifecycle()
+            BudgetsScreen(budgets, categories.orEmpty(), action, planning::budget)
+        }
+        Dest.RECURRING -> {
+            val series by planning.series.collectAsStateWithLifecycle()
+            val action by planning.action.collectAsStateWithLifecycle()
+            RecurringScreen(series, action, planning::series)
+        }
+        Dest.STATEMENT -> StatementScreen(accounts.orEmpty().map { it.account }.filter { it.owned && !it.archived })
         Dest.SETTINGS -> SettingsScreen(onOpen = { nav.push(Route(it)) })
         Dest.DETAIL -> DetailRoute(route, ledgerVm, nav)
         Dest.FORM -> FormRoute(route, ledgerVm, accounts?.map { it.account }, categories, saving, errorCode, onSubmit)

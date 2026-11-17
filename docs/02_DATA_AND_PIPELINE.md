@@ -1,7 +1,6 @@
 # Data contract and processing pipeline
-Status: Room schema v6 adds automation to the merged v5 foundation. Current
-validation is tracked in docs/15; earlier phone trials cover v4, and v5/v6 phone
-inbox, UI and SAF acceptance remain open.
+Status: Room schema v7 adds statement reconciliation, budgets and recurring
+payment review to the v5 and v6 foundations. Validation is tracked in docs/15.
 
 ## Entities and invariants
 Use UUIDs for durable domain identities. Suffixes, labels, amounts and dates are not
@@ -189,7 +188,7 @@ RCS conversations and messages already removed from the SMS inbox are unavailabl
   including an explicit null. Pagaste/Compraste extract it beside the masked body;
   canonical evidence remains unchanged. Bancolombia parser version 6; sanitizer version 2.
 - `excludeFromReports`: non-null false by default. Excluded movements remain in the
-  account ledger and CSV, but never contribute to Summary, charts or future budgets.
+  account ledger and CSV, but never contribute to Summary, charts or budgets.
 - `category.colorKey`: blue, purple, teal, orange or gray (docs/11 chart palette).
   `iconKey`: ShoppingCart, Home, Favorite, Star or Build from material-icons-core.
   `parentId`: nullable self FK; a child cannot be a parent; kinds must match. Archiving
@@ -276,3 +275,44 @@ empty amountFormat and expected string fields, and null expected amountMinor. No
 received/source timestamps or sender fields are exported. Complete the draft manually
 before adding it to the runnable corpus. No plaintext temporary file, Room row, log
 or saved-state body is created. Success requires the provider stream to close.
+
+## Control and planning v7
+
+- `statement_import` stores a UUID, account and reviewed inclusive period, SHA-256
+  over the original file bytes, result counts and creation timestamp. The unique
+  account/hash index and the movement inserts share one Room transaction. A
+  compare-and-commit check rejects changed results before any writes.
+- `statement_profile` keeps one mapping per account. The mapping stores numeric
+  column positions and explicit date, amount and direction choices. The delimiter
+  is redetected for each file. The parser accepts UTF-8 CSV with a header and
+  comma, semicolon or tab separators. Date/time comparisons use Bogotá ledger
+  dates. Defaults use the earliest and latest parsed transaction dates.
+- Reconciliation compares the selected account's confirmed directional movements,
+  including transfer legs and report-excluded entries. The matcher consumes each
+  movement once and gives same-day matches priority over either adjacent day.
+  Ties are stable by date, input order and movement ID. Amount differences are
+  flagged for mutually unique unmatched same-direction candidates within one day.
+  An unresolved candidate near an outstanding Pending, ignored or deleted entry
+  remains for review. App-side flags are limited to the reviewed period.
+- Accepted missing rows use the statement date at midnight Bogotá, origin
+  IMPORTED, status CONFIRMED and income or expense according to direction. The
+  file and original fields stay in memory. Result previews show a reduced
+  description. No original statement header, transaction description or provider
+  URI is persisted. Existing ledger entries, status and evidence are preserved.
+- `budget` stores one record per expense-capable category, with monthly positive COP
+  minor-unit limit, active flag and creation timestamp. Progress sums current
+  Bogotá-month confirmed gross expenses after exclusions and confirmed transfer
+  removal. Allocations come from split lines when available. A parent includes
+  direct child categories. Allowance is nonnegative remaining minor units divided
+  by calendar days left including today, rounded down.
+- `recurring_series` stores one row per normalized merchant key with estimated
+  median amount, rounded-down median cadence, last occurrence, next due date and
+  SUGGESTED, ACTIVE or DISMISSED status. Detection uses confirmed reportable expense
+  events and uses the full payment across its split allocations. The group needs
+  three occurrences, a median interval of 26–35 days, and a max-to-min amount
+  spread no greater than 10% of the minimum. Two canonically identified
+  `Factura Programada` occurrences also qualify. For those messages without a
+  retained merchant or description, the fallback groups by owned account. Fallback
+  keys are derived from existing descriptions with numeric tokens, links and
+  email removed. Detection runs at app start and after statement and SMS imports.
+  Projections are informational and remain outside the ledger.

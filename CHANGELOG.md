@@ -1,5 +1,15 @@
 # Automation v6 (2026-11-16)
 
+## Control and planning v7
+
+- Added generic, offline CSV statement reconciliation with reusable account
+  mappings, duplicate-file protection and reviewed creation of missing movements.
+- Added category budgets and current-month spending and daily allowance in Resumen.
+- Added recurring payment suggestions and a 30-day view of active series.
+- Advanced Room and logical backups to v7. Backups v1–v6 remain readable.
+- Bancolombia preset awaits a sanitized owner CSV. Phone SAF and release validation
+  remain open.
+
 - Add ordered ALL/ANY user rules, safe classification actions, per-field override protection and rule decision reasons.
 - Add capture integration, rule management/shortcuts and a stale-checked transactional retroactive preview.
 - Add mutually unique captured transfer proposals within 30 minutes, explicit pair confirmation and durable rejection history.

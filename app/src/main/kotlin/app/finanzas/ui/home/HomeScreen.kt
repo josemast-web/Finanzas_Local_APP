@@ -51,7 +51,8 @@ fun HomeScreen(
     onAddMovement: () -> Unit,
     onSetupCapture: () -> Unit,
     onCategory: (String?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    planning: @Composable (Boolean) -> Unit = {}
 ) {
     val spacing = LocalSpacing.current
     var figuresVisible by rememberSaveable { mutableStateOf(true) }
@@ -77,6 +78,7 @@ fun HomeScreen(
             MonthSummary.Overflow -> WarningBanner(stringResource(R.string.summary_overflow))
             is MonthSummary.Ok -> {
                 BalanceHero(accounts, s, figuresVisible) { figuresVisible = !figuresVisible }
+                planning(figuresVisible)
                 if (month.rows.isEmpty()) {
                     EmptyMonth(onAddMovement, onSetupCapture)
                 } else {

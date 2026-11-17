@@ -60,7 +60,11 @@ class BackupService(
             transactionTags = db.classifications().links(),
             splits = db.classifications().splits(),
             rules = db.automation().rules(),
-            rejectedPairs = db.automation().rejections()
+            rejectedPairs = db.automation().rejections(),
+            budgets = db.planning().budgets(),
+            recurringSeries = db.planning().series(),
+            statementImports = db.planning().statements(),
+            statementProfiles = db.planning().profiles()
         )
     }
 
@@ -135,6 +139,11 @@ class BackupService(
             db.withTransaction {
                 val b = db.backup()
                 val classification = db.classifications()
+                val planning = db.planning()
+                planning.clearBudgets()
+                planning.clearSeries()
+                planning.clearStatements()
+                planning.clearProfiles()
                 classification.clearAllLinks()
                 classification.clearAllSplits()
                 classification.clearTags()
@@ -156,6 +165,10 @@ class BackupService(
                 b.insertDebitCards(snapshot.debitCards)
                 b.insertCategories(snapshot.categories.filter { it.parentId == null })
                 b.insertCategories(snapshot.categories.filter { it.parentId != null })
+                snapshot.budgets.forEach { planning.saveBudget(it) }
+                snapshot.recurringSeries.forEach { planning.saveSeries(it) }
+                snapshot.statementImports.forEach { check(planning.insertStatement(it) != -1L) }
+                snapshot.statementProfiles.forEach { planning.saveProfile(it) }
                 b.insertRawMessages(snapshot.rawMessages)
                 b.insertAliases(snapshot.aliases)
                 b.insertParseAttempts(snapshot.parseAttempts)

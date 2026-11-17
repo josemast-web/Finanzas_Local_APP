@@ -232,3 +232,23 @@ acceptance remains required. Tests: TRP-01..05.
 - Empty review list offers no item export. Nothing is logged or stored in Room or
   saved UI state. Phone SAF, cancellation, recreation and accessibility remain open.
 - Tests: FIX-01/02, SEC-05.
+
+## Control and planning v7
+
+- In Ajustes → Conciliar extracto, select a ledger account, then a UTF-8 CSV in
+  the system picker. Check the detected delimiter and choose the column and format
+  settings. A saved mapping preselects the settings for the account. Optionally
+  enter statement bounds to include dates with no statement rows.
+- The review shows Coinciden, Faltan en la app and Faltan en el extracto, with
+  Importes distintos and ambiguous cases separately. Missing app rows start
+  unselected. To book movements, select rows and explicitly confirm the total
+  count. Saving zero selected rows records the reconciliation only. On a stale
+  comparison, re-review the updated lists. A repeated file and provider failure
+  have distinct messages.
+- Ajustes → Presupuestos lets the user set, edit or deactivate each limit.
+  Resumen shows current-month spending and the remaining daily allowance.
+  Spending status uses a label and the normal, warning or expense theme token.
+- Ajustes → Pagos recurrentes lists suggested and active series. The user can
+  activate a suggestion or confirm a durable dismissal. Resumen displays active
+  estimates due from today through 30 days ahead. Its eye control hides the
+  planning figures along with other summary figures.

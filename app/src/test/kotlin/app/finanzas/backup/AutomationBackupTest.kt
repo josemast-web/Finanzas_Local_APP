@@ -27,7 +27,7 @@ class AutomationBackupTest {
     )
 
     @Test
-    fun rulesAndRejectionsSurviveV6RoundTrip() {
+    fun rulesAndRejectionsSurviveCurrentRoundTrip() {
         val snapshot = Samples.snapshot().copy(
             rules = listOf(rule),
             rejectedPairs = listOf(RejectedTransferPairEntity("t2", "t3", 3))
@@ -58,7 +58,7 @@ class AutomationBackupTest {
                 } + ("schemaVersion" to JsonPrimitive(version))
             )
             val decoded = (BackupCodec.decode(legacy.toString().toByteArray()) as DecodeResult.Ok).snapshot
-            assertEquals(6, decoded.schemaVersion)
+            assertEquals(BackupSnapshot.SCHEMA_VERSION, decoded.schemaVersion)
             assertTrue(decoded.rules.isEmpty() && decoded.rejectedPairs.isEmpty())
             assertNull(BackupValidator.validate(decoded))
         }

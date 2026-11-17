@@ -129,3 +129,20 @@ does not compensate for a failed integrity or recovery gate.
 | FIX-01 | Export unrecognized fixture privacy. | Reviewed masked body only; no original text, sender number or account digits; empty expected fields for manual completion. Unicode/supplementary digits, short suffixes, emails/links and edited text are covered; mandatory preview/review before SAF; failed writes/close never report success. |
 | FIX-02 | Fixture coverage summary. | Per-template passed/total counts in ASCII, including failures without hiding failed tests. |
 | MIG-03 | Open v4/v5 with v6 and restore old backups. | Every original field/balance retained, automation tables empty; v1-v5 readers and v6 rules/rejections round-trip. |
+
+## Control and planning v7
+
+Local gate results and outstanding phone checks are recorded in docs/15.
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| STM-01 | Open a synthetic UTF-8 statement with quoted fields. Select the date, description, amount and direction columns and explicit formats. | Separator is detected. Wrong formats, invalid dates, overflow and both debit and credit populated fail before preview. A valid mapping is reusable for the same account. |
+| STM-02 | Reconcile same-day and adjacent-day amounts, duplicate amounts, mismatches and unmatched app rows. | One-to-one matches with same-day priority, separate amount differences, and view-only app-side flags within the reviewed period. Ambiguous rows show for review. |
+| STM-03 | Compare, change the ledger, then confirm selected missing rows; retry the same file. | A changed comparison requires a fresh review. Only selected eligible rows become IMPORTED. The same SHA-256 is then refused for that account and is independent for another account. |
+| STM-04 | Try the phone system picker, cancel or revoke provider access, and import a reviewed real CSV. | Cancellation or read failure writes nothing. Compare against the real statement for M1 and M4 and record any period or format differences. |
+| BUD-01 | Set a parent and child budget with split, report-excluded, confirmed transfer, Pending, refund and prior-month rows. | Only current month confirmed reportable expense allocations count. Parent includes child allocations. |
+| BUD-02 | Test 80%, 100% and the last Bogotá calendar day. | Warning and limit states have labels and semantic colors. The last day retains the full remaining allowance. Over-limit allowance is zero. |
+| BUD-03 | Edit and deactivate a budget, restore v7 and upgrade v5/v6. | One record per category, saved limits restored, older ledgers survive migration, inactive budgets stay off Resumen. |
+| REC-01 | Test ordinary and scheduled bills at count, interval and spread boundaries. | Three ordinary events or two scheduled bill events, median 26–35 days, amount spread at most 10%. |
+| REC-02 | Dismiss a suggestion, rerun detection and restore from a v7 backup. | The dismissed series remains suppressed. |
+| REC-03 | Activate a suggestion with a due date in the next 30 days; inspect Resumen after importing new data. | Only active series in the date window appear. Review and new projections leave balances and monthly totals untouched. |

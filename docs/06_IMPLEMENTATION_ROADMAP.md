@@ -10,7 +10,7 @@ The estimates are intentionally omitted. Finish each acceptance gate before the 
 | 4 | Encrypted full backup, validated restore and migrations. | Recovery and failed-restore rollback pass before real-data reliance. |
 | 5 | Reconciliation, confirmed own transfers and rules. | Equal-amount distinct operations are retained; fees/refunds handled. |
 | 6 | Local signed release and update test. | Signature/network/privacy/update/recovery checks pass. |
-| Later | More templates/banks, budgets, charts and limited sharing. | Each addition has fixtures and regression tests; no paid runtime service. |
+| Later | More templates/banks and limited sharing. | Each addition has fixtures and regression tests; no paid runtime service. |
 
 ## Definition of done for each change
 Complete changed files, a short changelog, explicit test commands/results, updated

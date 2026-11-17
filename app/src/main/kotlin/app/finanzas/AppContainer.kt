@@ -34,6 +34,8 @@ class AppContainer(context: Context) {
     val sources = SourceRepository(context.sourcesStore)
     val diagnostics = DiagnosticsRepository(context.diagnosticsStore, System.currentTimeMillis())
     private val restoreLock = Mutex()
+    val planning = app.finanzas.data.PlanningRepository(database, restoreLock)
+    val statements = app.finanzas.data.StatementRepository(database, restoreLock)
     val ledger = LedgerRepository(database, restoreLock)
     val accounts = AccountRepository(database, restoreLock)
     val categories = CategoryRepository(database, restoreLock)
@@ -47,11 +49,13 @@ class AppContainer(context: Context) {
         sources,
         captureRecorder,
         diagnostics,
-        PendingReclassifier(database, restoreLock)
+        PendingReclassifier(database, restoreLock),
+        planning::detect
     )
     val appLock = AppLock()
 
     init {
+        appScope.launch { planning.detect() }
         appScope.launch {
             if (BuildConfig.APPLICATION_ID == "app.finanzas" && !settings.settings.first().onboardingDone) {
                 sources.enrollInstalledBankApps(InstalledBankApps.installed(context.packageManager))

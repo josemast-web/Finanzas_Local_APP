@@ -55,3 +55,8 @@ Open questions:
 | ID | Scenario | Expected behavior | User-visible result | Test |
 |---|---|---|---|---|
 | FS-28 | Fixture SAF provider denied/unavailable, write/close failure, or activity recreation while choosing destination | No success until close; lost in-memory approval prevents writing; retry requires preview/review again. A partial masked file may remain. | Explicit retry message; cancellation does not claim a save. | FIX-01 |
+
+Statement provider failures and malformed CSV show a local error before any write.
+An account-scoped duplicate hash is refused. If a ledger change invalidates the
+preview, the commit writes nothing and the owner must review the updated
+comparison. Budget arithmetic overflow shows the unavailable total state.

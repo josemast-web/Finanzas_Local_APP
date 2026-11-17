@@ -49,7 +49,8 @@ class SmsHistoryImporter(
     private val sources: SourceRepository,
     private val recorder: CaptureRecorder,
     private val diagnostics: DiagnosticsRepository,
-    private val reclassifier: PendingReclassifier
+    private val reclassifier: PendingReclassifier,
+    private val afterImport: suspend () -> Unit = {}
 ) {
     private val appContext = context.applicationContext
     private val inbox = SmsInbox(appContext)
@@ -86,6 +87,7 @@ class SmsHistoryImporter(
         val result = guarded { process(preview.cutoffMs, preview.sourceKeys) }
         if (result is SmsHistoryResult.Ok) diagnostics.recordHistoryScan(startedMs)
         reclassifyPending()
+        if (result is SmsHistoryResult.Ok) afterImport()
         return result
     }
 
@@ -100,7 +102,10 @@ class SmsHistoryImporter(
         if (keys.isEmpty()) return SmsHistoryResult.Failed("NO_SMS_SOURCES")
         val start = maxOf(minOf(last, nowMs - CATCH_UP_OVERLAP_MS), cutoffMs(HISTORY_MAX_MONTHS))
         val result = guarded { process(start, keys) }
-        if (result is SmsHistoryResult.Ok) diagnostics.recordHistoryScan(nowMs)
+        if (result is SmsHistoryResult.Ok) {
+            diagnostics.recordHistoryScan(nowMs)
+            if (result.value.processed > result.value.duplicates) afterImport()
+        }
         return result
     }
 

@@ -174,3 +174,7 @@ state alongside color/icon; no dynamic colors or extended icon dependency.
 Category legend rows are tappable for parent-to-child drill-down, with a return
 button. Detail exposes report exclusion, tags and a split editor. Movements exposes
 excluded/tag chips and bulk include/exclude/tag actions. Ajustes manages tags.
+
+Budget progress uses the primary token below 80%, warning at 80% and expense at
+100% or more. Each bar has a visible status label and the spent amount and limit.
+The Resumen eye control also hides budgets and upcoming payments.

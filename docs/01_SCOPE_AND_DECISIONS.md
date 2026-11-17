@@ -52,7 +52,7 @@ may require becoming the default SMS app or bypassing Android protection just to
 produce a demo.
 
 ## Defer
-More banks, automatic own-transfer confirmation, budgets, ML classification,
+More banks, automatic own-transfer confirmation, ML classification,
 OCR, bank login, scraping, exchange rates, cloud sync, multi-device merge, stores,
 automatic updater and social distribution. Do not add Docker, Kubernetes, a local
 HTTP backend or a vector database to this Android-only project.
@@ -104,3 +104,17 @@ export independently [S4]. Existing hardware and power are assumed. See sources.
 | D30 | Owner-authorized fixture-only MessageMasker output masks every Unicode digit and emails/links; require editable preview and explicit review before SAF export. | Unsupported messages cannot supply ingestion-safe evidence; fixture drafts have a separate export boundary. |
 
 D30 was authorized by the owner on 2026-11-16 after the FIX-01 contract clarification.
+
+## Control and planning v7 decisions
+
+| ID | Decision | Reason |
+|---|---|---|
+| D31 | Generic UTF-8 CSV uses explicit column, direction, date and COP amount formats. Reconciliation is account-scoped and file hashes are unique per account. | Measure M1 and M4 without retaining statement files or guessing a bank format. |
+| D32 | Reconciliation reads the account ledger and creates only explicitly selected and confirmed missing rows. Unmatched app movements, amount differences and ambiguous rows remain review evidence for the current session. | Preserve D11, existing confirmed amounts and account history. |
+| D33 | Each expense category has one editable monthly budget record. Parents include child allocations. Gross confirmed reportable expenses determine progress and the remaining allowance. | Budget checks use the same reporting allocation as Resumen. |
+| D34 | Recurring payment detection is local and deterministic. Dismissal is durable, and only active series appear in the next 30 days. | A projection never books a movement or changes a total. |
+| D35 | Room and logical backup advance to v7. Older backups default planning tables to empty. The v7 backup retains statement deduplication, mappings and recurring decisions. | Preserve recovery and idempotency through migration and restore. |
+
+The Bancolombia preset is pending a reviewed, sanitized owner statement in
+`fixtures/statements/`. The synthetic generic CSV in that folder does not
+represent a bank format.

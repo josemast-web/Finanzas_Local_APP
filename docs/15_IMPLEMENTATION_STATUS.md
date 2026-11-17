@@ -1,3 +1,35 @@
+# Control and planning v7 (2026-11-17)
+
+The v5 and v6 foundations are merged in PRs #1 and #2. Room and logical backup
+schema are v7 (encrypted envelope v1). The v5 migration goes through v6; older
+logical backups v1–v6 keep existing defaults and start with empty planning tables.
+
+Generic CSV reconciliation, current-month category budgets and recurring payment
+review are available under Ajustes. Resumen shows budget progress and active
+upcoming payments. The generic fixture is synthetic. Bancolombia preset support
+awaits a reviewed owner sample, and M1/M4 still need a real-statement comparison.
+
+## Local validation
+
+| Gate | Result |
+|---|---|
+| `:parser:test :app:testProbeUnitTest` | PASS, 100 parser and 86 app tests. |
+| `:app:ktlintCheck :app:detekt :app:lintDebug` | PASS. Android Lint reported 12 existing warnings and zero errors. |
+| `:app:assembleDebug` | PASS. Probe and probe Android-test APKs also built. |
+| `python tools/verify_apk.py` on the debug APK | PASS. No INTERNET or ACCESS_NETWORK_STATE. |
+| Room suite on isolated API 37 emulator | PASS, all 26 database tests, including v5/v6 upgrades, stale and duplicate import checks, and planning restore. |
+
+Debug APK SHA-256: `c00aa089410b59cc94cb9c6cc4e0af7046c8b44204f26acc1abc2784a427dfca`.
+
+## Owner-phone checks
+
+- STM-04 with the actual CSV provider, including cancellation, provider failure
+  and a reconciliation measuring M1/M4.
+- STM-01–03, BUD-02–03 and REC-03 touch and accessibility acceptance at 200%
+  font scale and with TalkBack.
+- Same-signature update on the owner's existing database and encrypted SAF
+  export/restore with existing v5/v6 and new v7 backups.
+
 # Automation v6 (2026-11-16)
 
 Prompt 1 is merged: PR #1, main commit `c43d21c`, contains the v5 data foundation.
