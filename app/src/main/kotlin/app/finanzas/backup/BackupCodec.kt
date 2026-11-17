@@ -11,6 +11,10 @@ object BackupCodec {
     fun encode(s: BackupSnapshot): ByteArray = JsonObject(
         mapOf(
             "schemaVersion" to JsonPrimitive(s.schemaVersion),
+            "budgets" to JsonArray(s.budgets.map(PlanningJson::budget)),
+            "recurringSeries" to JsonArray(s.recurringSeries.map(PlanningJson::series)),
+            "statementImports" to JsonArray(s.statementImports.map(PlanningJson::statement)),
+            "statementProfiles" to JsonArray(s.statementProfiles.map(PlanningJson::profile)),
             "rules" to JsonArray(s.rules.map(AutomationJson::rule)),
             "rejectedPairs" to JsonArray(s.rejectedPairs.map(AutomationJson::rejection)),
             "tags" to JsonArray(s.tags.map(ClassificationJson::tag)),
@@ -87,9 +91,17 @@ object BackupCodec {
             },
             splits = if (version < 5) emptyList() else root.list("splits", ClassificationJson::toSplit),
             rules = if (version < 6) emptyList() else root.list("rules", AutomationJson::toRule),
-            rejectedPairs = if (version < 6) emptyList() else root.list("rejectedPairs", AutomationJson::toRejection)
+            rejectedPairs = if (version < 6) emptyList() else root.list("rejectedPairs", AutomationJson::toRejection),
+            budgets = root.planningList(version, "budgets", PlanningJson::toBudget),
+            recurringSeries = root.planningList(version, "recurringSeries", PlanningJson::toSeries),
+            statementImports = root.planningList(version, "statementImports", PlanningJson::toStatement),
+            statementProfiles = root.planningList(version, "statementProfiles", PlanningJson::toProfile)
         )
     }
 
+    private fun <T> JsonObject.planningList(version: Int, key: String, decode: (JsonObject) -> T): List<T> =
+        if (version < PLANNING_SCHEMA_VERSION) emptyList() else list(key, decode)
+
+    private const val PLANNING_SCHEMA_VERSION = 7
     private const val MULTI_CARD_SCHEMA_VERSION = 4
 }

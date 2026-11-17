@@ -19,6 +19,9 @@ enum class Dest(@StringRes val title: Int, val tab: Boolean = false) {
     CAPTURE(R.string.capture_title),
     SOURCES(R.string.sources_title),
     DIAGNOSTICS(R.string.diagnostics_title),
+    BUDGETS(R.string.budgets_title),
+    STATEMENT(R.string.statement_title),
+    RECURRING(R.string.recurring_title),
     BACKUP(R.string.settings_backup)
 }
 

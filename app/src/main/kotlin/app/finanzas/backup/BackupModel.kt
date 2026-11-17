@@ -39,10 +39,14 @@ data class BackupSnapshot(
     val transactionTags: List<app.finanzas.data.db.TransactionTagEntity> = emptyList(),
     val splits: List<app.finanzas.data.db.TransactionSplitEntity> = emptyList(),
     val rules: List<app.finanzas.data.db.RuleEntity> = emptyList(),
-    val rejectedPairs: List<app.finanzas.data.db.RejectedTransferPairEntity> = emptyList()
+    val rejectedPairs: List<app.finanzas.data.db.RejectedTransferPairEntity> = emptyList(),
+    val budgets: List<app.finanzas.data.db.BudgetEntity> = emptyList(),
+    val recurringSeries: List<app.finanzas.data.db.RecurringSeriesEntity> = emptyList(),
+    val statementImports: List<app.finanzas.data.db.StatementImportEntity> = emptyList(),
+    val statementProfiles: List<app.finanzas.data.db.StatementProfileEntity> = emptyList()
 ) {
     companion object {
-        const val SCHEMA_VERSION = 6
+        const val SCHEMA_VERSION = 7
     }
 }
 

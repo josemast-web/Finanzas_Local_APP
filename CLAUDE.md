@@ -110,7 +110,7 @@ not a direct bank balance. See `docs/02_DATA_AND_PIPELINE.md`.
 Retain Kotlin, Compose Material 3, Room/KSP, Hilt, Coroutines/Flow, WorkManager,
 DataStore and androidx.biometric. Use kotlinx-serialization-json for the eventual
 JSON adapter; use JUnit 5 for JVM tests and Android test libraries for device tests.
-Defer Vico, budgets and other additions until the baseline is reliable.
+Defer Vico and other additions outside the accepted scope in docs/01.
 At project creation, select mutually compatible stable versions, then pin exact
 versions in `gradle/libs.versions.toml`; no `+`, snapshots or silent upgrades.
 Keep comments concise and in English. Logs must be ASCII and contain only approved

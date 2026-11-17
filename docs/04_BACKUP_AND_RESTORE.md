@@ -112,3 +112,14 @@ allowed condition/action fields and existing category/tag IDs; rejected pairs
 require distinct existing movement IDs. Restore/export retain proposals, application
 reasons and owner decisions. Both new tables share the existing atomic replacement
 and restore lock. The encryption envelope and KDF are unchanged.
+
+## Control and planning v7
+
+Logical schemaVersion 7 adds required arrays `budgets`, `recurringSeries`,
+`statementImports` and `statementProfiles`. Versions 1–6 decode to empty
+planning arrays and keep the existing migration defaults. Envelope version 1 is
+unchanged. Validation checks unique category budgets, positive limits, valid
+series cadence and dates, account-scoped unique statement hashes and canonical
+CSV mappings. The four tables are replaced inside the existing atomic restore
+transaction. Import hashes continue to prevent duplicates after restoration.
+Original statement files, header text and external provider URIs are excluded.

@@ -34,7 +34,8 @@ object BackupValidator {
         { transfers(s) },
         { evidencePrivacy(s) },
         { ClassificationValidation.validate(s) },
-        { AutomationValidation.validate(s) }
+        { AutomationValidation.validate(s) },
+        { PlanningValidation.validate(s) }
     ).firstNotNullOfOrNull { it() }
 
     private fun header(s: BackupSnapshot): String? = when {

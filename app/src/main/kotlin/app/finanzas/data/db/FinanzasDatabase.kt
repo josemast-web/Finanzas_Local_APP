@@ -22,9 +22,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TransferGroupEntity::class,
         KeyEpochEntity::class,
         TagEntity::class, TransactionTagEntity::class, TransactionSplitEntity::class,
-        RuleEntity::class, RejectedTransferPairEntity::class
+        RuleEntity::class, RejectedTransferPairEntity::class,
+        BudgetEntity::class, RecurringSeriesEntity::class, StatementImportEntity::class, StatementProfileEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class FinanzasDatabase : RoomDatabase() {
@@ -37,6 +38,7 @@ abstract class FinanzasDatabase : RoomDatabase() {
     abstract fun backup(): BackupDao
     abstract fun classifications(): ClassificationDao
     abstract fun automation(): AutomationDao
+    abstract fun planning(): PlanningDao
 
     companion object {
         private const val NAME = "finanzas.db"
@@ -51,7 +53,8 @@ abstract class FinanzasDatabase : RoomDatabase() {
                     MIGRATION_4_5,
                     MIGRATION_3_5,
                     MIGRATION_5_6,
-                    MIGRATION_4_6
+                    MIGRATION_4_6,
+                    MIGRATION_6_7
                 )
                 .addCallback(SeedCallback)
                 .build()
