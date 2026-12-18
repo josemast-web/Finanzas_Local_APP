@@ -103,8 +103,12 @@ not a direct bank balance. See `docs/02_DATA_AND_PIPELINE.md`.
   become confirmed expenses, including on history import; debit purchases require an
   explicit unique card-suffix-to-account mapping; several cards may map to one
   owned account, but a card shared by accounts stays unresolved; recognized income stays
-  Pending for owner confirmation. Withdrawals and arbitrary bank messages are not
-  implemented; Nu/Nequi notification coverage is limited to the two documented structures.
+  Pending for owner confirmation. Parser v7 (2026-12-09) adds the older `le informa`
+  transfer/purchase wording, QR, Bre-B key, button payment and the income variants seen on
+  the owner's phone (recepcion, nomina, QR, consignacion), rebuilt into the same canonical
+  sentences. Recognized service notices (card on/off, limits, enrollments) are discarded.
+  Withdrawals and promotions stay metadata-only. Nu/Nequi keep the two exact structures plus
+  synthetic verb-and-single-amount coverage (enviaste/recibiste/pagaste) that needs review.
 
 ## Dependencies and code style
 Retain Kotlin, Compose Material 3, Room/KSP, Hilt, Coroutines/Flow, WorkManager,

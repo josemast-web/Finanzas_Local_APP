@@ -60,3 +60,8 @@ Statement provider failures and malformed CSV show a local error before any writ
 An account-scoped duplicate hash is refused. If a ledger change invalidates the
 preview, the commit writes nothing and the owner must review the updated
 comparison. Budget arithmetic overflow shows the unavailable total state.
+
+The importer rejects oversized or unreadable email JSON files before preview. Invalid
+records are counted in the preview. A database change that alters the review
+requires confirmation of the refreshed preview. A commit error rolls back the
+full batch and presents a retry message.

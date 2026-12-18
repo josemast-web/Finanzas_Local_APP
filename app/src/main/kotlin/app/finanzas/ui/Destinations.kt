@@ -23,7 +23,6 @@ import app.finanzas.ui.ledger.MovementsScreen
 import app.finanzas.ui.ledger.NO_CATEGORY
 import app.finanzas.ui.ledger.PendingScreen
 import app.finanzas.ui.planning.BudgetsScreen
-import app.finanzas.ui.planning.PlanningCards
 import app.finanzas.ui.planning.PlanningViewModel
 import app.finanzas.ui.planning.RecurringScreen
 import app.finanzas.ui.planning.StatementScreen
@@ -33,6 +32,7 @@ import app.finanzas.ui.settings.BackupScreen
 import app.finanzas.ui.settings.CaptureScreen
 import app.finanzas.ui.settings.CategoriesScreen
 import app.finanzas.ui.settings.DiagnosticsScreen
+import app.finanzas.ui.settings.EmailImportScreen
 import app.finanzas.ui.settings.RulesScreen
 import app.finanzas.ui.settings.SettingsScreen
 import app.finanzas.ui.settings.SourcesScreen
@@ -59,7 +59,6 @@ fun Destination(
     val categories by ledgerVm.categories.collectAsStateWithLifecycle()
     val pending by ledgerVm.pending.collectAsStateWithLifecycle()
     val tags by ledgerVm.tags.collectAsStateWithLifecycle()
-    val links by ledgerVm.tagLinks.collectAsStateWithLifecycle()
     val shortcut by ledgerVm.ruleShortcut.collectAsStateWithLifecycle()
     shortcut?.let { id ->
         androidx.compose.material3.AlertDialog(
@@ -93,11 +92,7 @@ fun Destination(
             onAddMovement = { nav.push(Route(Dest.FORM)) },
             onSetupCapture = { nav.push(Route(Dest.CAPTURE)) },
             onCategory = { nav.reset(Dest.MOVEMENTS, it ?: NO_CATEGORY) },
-            planning = { visible ->
-                val budgets by planning.progress.collectAsStateWithLifecycle()
-                val upcoming by planning.upcoming.collectAsStateWithLifecycle()
-                PlanningCards(budgets, upcoming, visible)
-            }
+            onReview = { nav.reset(Dest.PENDING) }
         )
         Dest.MOVEMENTS -> MovementsScreen(
             month = month,
@@ -109,10 +104,7 @@ fun Destination(
             categories = categories.orEmpty(),
             onSetCategory = { ids, categoryId -> ledgerVm.bulkCategory(ids, categoryId) },
             onConfirmOne = { id -> ledgerVm.bulk(setOf(id), true) { confirmMany(listOf(id)) } },
-            onIgnore = { id -> ledgerVm.discard(id, false) },
-            tags = tags, tagLinks = links,
-            onExclude = ledgerVm::exclude,
-            onTag = ledgerVm::assignTag
+            onIgnore = { id -> ledgerVm.discard(id, false) }
         )
         Dest.PENDING -> PendingScreen(
             state = pending,
@@ -123,9 +115,7 @@ fun Destination(
             onSetCategory = { ids, categoryId -> ledgerVm.bulkCategory(ids, categoryId) },
             onConfirmMany = { ids -> ledgerVm.bulk(ids, true) { confirmMany(ids) } },
             onIgnoreTransaction = { id -> ledgerVm.discard(id, false) },
-            tags = tags, onExclude = ledgerVm::exclude, onTag = ledgerVm::assignTag,
             proposals = proposals, automationBusy = automationBusy, automationError = automationError,
-            onSearchTransfers = ledgerVm.automation::search,
             onDecideTransfer = ledgerVm.automation::decide
         )
         Dest.RULES -> RulesScreen(
@@ -147,6 +137,7 @@ fun Destination(
             RecurringScreen(series, action, planning::series)
         }
         Dest.STATEMENT -> StatementScreen(accounts.orEmpty().map { it.account }.filter { it.owned && !it.archived })
+        Dest.EMAIL_IMPORT -> EmailImportScreen()
         Dest.SETTINGS -> SettingsScreen(onOpen = { nav.push(Route(it)) })
         Dest.DETAIL -> DetailRoute(route, ledgerVm, nav)
         Dest.FORM -> FormRoute(route, ledgerVm, accounts?.map { it.account }, categories, saving, errorCode, onSubmit)
@@ -219,39 +210,12 @@ private fun DetailRoute(route: Route, ledgerVm: LedgerViewModel, nav: Navigator)
     val evidenceFlow = remember(id) { ledgerVm.evidence(id) }
     val row by rowFlow.collectAsStateWithLifecycle(initialValue = null)
     val evidence by evidenceFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-    val tags by ledgerVm.tags.collectAsStateWithLifecycle()
-    val links by ledgerVm.tagLinks.collectAsStateWithLifecycle()
-    val splits by ledgerVm.splits.collectAsStateWithLifecycle()
-    val categories by ledgerVm.categories.collectAsStateWithLifecycle()
     MovementDetailScreen(
         row = row,
         evidence = evidence,
         onEdit = { confirm -> nav.push(Route(Dest.FORM, id, confirm)) },
         onConfirm = { ledgerVm.confirm(id) },
-        onDiscard = { delete -> ledgerVm.discard(id, delete) },
-        classification = {
-            androidx.compose.material3.TextButton(onClick = {
-                ledgerVm.automation.fromMovement(id)
-                nav.push(Route(Dest.RULES))
-            }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.rule_from_movement)) }
-            row?.tx?.let { tx ->
-                app.finanzas.ui.ledger.DetailClassification(
-                    tx,
-                    tags,
-                    links.filter {
-                        it.transactionId == id
-                    }.map { it.tagId }.toSet(),
-                    splits.filter {
-                        it.transactionId ==
-                            id
-                    },
-                    categories.orEmpty(),
-                    { ledgerVm.exclude(setOf(id), it) },
-                    { tagId, assigned -> ledgerVm.assignTag(setOf(id), tagId, assigned) },
-                    { ledgerVm.saveSplits(id, it) }
-                )
-            }
-        }
+        onDiscard = { delete -> ledgerVm.discard(id, delete) }
     )
 }
 

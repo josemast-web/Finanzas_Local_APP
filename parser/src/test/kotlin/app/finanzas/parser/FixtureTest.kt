@@ -35,7 +35,9 @@ class FixtureTest {
             assertTrue(case.str("provenance") in setOf("source-derived-anonymized", "synthetic"))
             AmountFormat.valueOf(checkNotNull(case.str("amountFormat")))
             CaptureSource.valueOf(checkNotNull(case.str("captureSource")))
-            assertTrue(case["expected"]?.jsonObject?.str("result") in setOf("SUCCESS", "FAILURE"))
+            assertTrue(
+                case["expected"]?.jsonObject?.str("result") in setOf("SUCCESS", "FAILURE", "DROPPED", "UNSUPPORTED")
+            )
         }
     }
 
@@ -49,7 +51,10 @@ class FixtureTest {
 
     @AfterAll
     fun coverageSummary() {
-        val templates = listOf("Transferiste", "Pagaste", "Compraste", "Factura Programada", "recibiste")
+        val templates = listOf(
+            "Transferiste", "Pagaste", "Compraste", "le informa Compra", "Factura Programada", "recibiste", "recepcion",
+            "Nomina", "Recibiste"
+        )
         val grouped = cases.groupBy { case ->
             templates.firstOrNull { case.str("body").orEmpty().contains(it, ignoreCase = true) } ?: "other"
         }
@@ -61,12 +66,28 @@ class FixtureTest {
 
     private fun check(case: JsonObject) {
         val expected = checkNotNull(case["expected"]).jsonObject
+        // A "raw" case is an SMS as received: the sanitizer runs first, as in the pipeline.
+        val raw = case["raw"]?.jsonPrimitive?.contentOrNull == "true"
+        val sanitized = if (raw) MessageMasker.sanitize(checkNotNull(case.str("body"))) else null
+        when (expected.str("result")) {
+            "DROPPED" -> {
+                assertTrue(sanitized is SanitizationResult.Dropped, "EXPECTED_DROPPED")
+                return
+            }
+            "UNSUPPORTED" -> {
+                assertTrue(sanitized is SanitizationResult.MetadataOnly, "EXPECTED_UNSUPPORTED")
+                return
+            }
+        }
+        if (raw) assertTrue(sanitized is SanitizationResult.Sanitized, "EXPECTED_SANITIZED")
+        val safe = sanitized as? SanitizationResult.Sanitized
         val message = SanitizedMessage(
             bankId = checkNotNull(case.str("bankId")),
             source = CaptureSource.valueOf(checkNotNull(case.str("captureSource"))),
-            body = checkNotNull(case.str("body")),
+            body = safe?.body ?: checkNotNull(case.str("body")),
             sourceTimestampMillis = 1L,
-            capturedAtMillis = 2L
+            capturedAtMillis = 2L,
+            merchant = safe?.merchant
         )
         val format = AmountFormat.valueOf(checkNotNull(case.str("amountFormat")))
         val parsed = ParserRegistry(listOf(BancolombiaParser(format))).parse(message)
@@ -79,7 +100,7 @@ class FixtureTest {
             assertEquals(expected.str("counterpartyLast4"), tx.counterpartyLast4)
             assertEquals(expected.str("counterpartyKind"), tx.counterpartyKind.name)
             assertEquals(expected.str("occurredAt"), tx.occurredAt.toString())
-            assertEquals(6, tx.parserVersion)
+            assertEquals(7, tx.parserVersion)
         } else {
             assertTrue(parsed is ParseResult.Failure, "EXPECTED_FAILURE")
             assertEquals(expected.str("reason"), (parsed as ParseResult.Failure).reason.name)

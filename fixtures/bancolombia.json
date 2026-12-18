@@ -435,5 +435,461 @@
       "result": "FAILURE",
       "reason": "INVALID_AMOUNT"
     }
+  },
+  {
+    "id": "v7-transfer-le-informa",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia le informa Transferencia por $45,000.50 desde cta *1234 a cta 0987654321098765. 03/11/2026 14:05. Inquietudes al 6045109095/018000931987.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 4500050,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "8765",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-03T14:05"
+    }
+  },
+  {
+    "id": "v7-transfer-no-star-src",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Transferiste $20,000.00 desde tu cuenta 1234 a la cuenta *00123456789 el 05/11/2026 a las 09:15. ¿Dudas? Llamanos al 018000931987. Estamos cerca.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 2000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "6789",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-05T09:15"
+    }
+  },
+  {
+    "id": "v7-transfer-qr-ymd",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Transferiste $12,500.00 por QR desde tu cuenta 1234 a la cuenta 5566, el 2026/11/07 18:40. ¿Dudas? Llamanos al 018000931987. Estamos cerca.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 1250000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "5566",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-07T18:40"
+    }
+  },
+  {
+    "id": "v7-transfer-de-tu-cuenta",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Transferiste $80,000 de tu cuenta **1234 la cuenta *00011122233, el 08/11/2026 07:30. ¿Dudas? Llamanos 018000931987. Estamos cerca",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 8000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "2233",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-08T07:30"
+    }
+  },
+  {
+    "id": "v7-transfer-llave",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: ANA, transferiste $35,000.00 a la llave 3001112233 desde tu cuenta *1234 a Luis Gomez el 09/11/26 a las 12:01. Con Bre-b es de una y gratis. Dudas al 018000931987.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 3500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-09T12:01"
+    }
+  },
+  {
+    "id": "v7-transfer-llave-alias",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: ANA, transferiste $9,900.00 a la llave @tienda123 desde tu cuenta *1234 a TIENDA LA 10 el 09/11/26 a las 12:30. Con Bre-b es de una y gratis. Dudas al 018000931987.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 990000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-09T12:30"
+    }
+  },
+  {
+    "id": "v7-transfer-llave-producto",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: ANA, transferiste $150,000.00 de tu producto *1234 a la llave 3001112233 de Luis Gomez el 10/11/26 a las 08:00. Con llaves es de una y gratis. Dudas al 018000931987.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 15000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-10T08:00"
+    }
+  },
+  {
+    "id": "v7-qr-key-payment",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: ANA MARIA PEREZ pagaste $25,000.00 por codigo QR desde tu cuenta *1234 a la llave 0091234567 el 11/11/2026 a las 19:45. Con codigo QR es facil y de una. Dudas al 018000931987.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 2500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-11T19:45"
+    }
+  },
+  {
+    "id": "v7-realizaste-qr",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Realizaste una transferencia con QR por $30,000.00, desde cta 1234 a cta 7788. 2026/11/12 10:10. Dudas al 018000931987. Bancolombia",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 3000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": "7788",
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-12T10:10"
+    }
+  },
+  {
+    "id": "v7-pagaste-star-src",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Pagaste $120,000.00 a EMPRESA DE GAS SA desde tu producto *1234 el 13/11/2026 08:20:11. ¿Dudas? Llamanos al 6045109095 o 018000931987. Estamos cerca.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 12000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "MERCHANT",
+      "occurredAt": "2026-11-13T08:20:11"
+    }
+  },
+  {
+    "id": "v7-pagaste-no-seconds",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Pagaste $65,000.00 a Telefonia fija y desde tu producto *1234 el 14/11/2026 08:20. ¿Dudas? Llamanos al 6045109095. Estamos cerca",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 6500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "MERCHANT",
+      "occurredAt": "2026-11-14T08:20"
+    }
+  },
+  {
+    "id": "v7-boton-payment",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Transferiste $70,000.00 por Boton Bancolombia a OPERADOR MOVIL SA desde producto *1234. 15/11/2026 21:02:03 ¿Dudas? 018000931987.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 7000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "MERCHANT",
+      "occurredAt": "2026-11-15T21:02:03"
+    }
+  },
+  {
+    "id": "v7-compra-le-informa",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "CO",
+    "raw": true,
+    "body": "Bancolombia le informa Compra por $45.900,00 en SUPERMERCADO CENTRO 16:42. 16/11/2026 T.Deb *4321. Inquietudes al 6045109095/018000931987.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "EXPENSE",
+      "amountMinor": 4590000,
+      "sourceAccountLast4": null,
+      "counterpartyLast4": null,
+      "counterpartyKind": "MERCHANT",
+      "occurredAt": "2026-11-16T16:42"
+    }
+  },
+  {
+    "id": "v7-income-recepcion",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia te informa recepcion transferencia de LUIS GOMEZ por $50,000 en la cuenta *1234. 17/11/2026 11:11. Dudas 018000931987",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "INCOME",
+      "amountMinor": 5000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-17T11:11"
+    }
+  },
+  {
+    "id": "v7-income-recepcion-pago",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia le informa recepcion de pago de EMPRESA SAS por $800,000.00 en su cuenta AHORROS 09:30 18/11/2026. Dudas al 018000931987",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "INCOME",
+      "amountMinor": 80000000,
+      "sourceAccountLast4": null,
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-18T09:30"
+    }
+  },
+  {
+    "id": "v7-income-nomina-le",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia le informa un Pago de Nomina de EMPRESA SAS por $1,500,000.00 en su Cuenta Ahorros. 07:00 30/11/2026. Inquietudes al 018000931987.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "INCOME",
+      "amountMinor": 150000000,
+      "sourceAccountLast4": null,
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-30T07:00"
+    }
+  },
+  {
+    "id": "v7-income-nomina",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Recibiste un pago de Nomina de EMPRESA SAS por $2,000,000.00 en tu cuenta de Ahorros el 30/11/2026 a las 06:45. Si tienes dudas, llamanos al 018000931987. A tu lado siempre.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "INCOME",
+      "amountMinor": 200000000,
+      "sourceAccountLast4": null,
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-30T06:45"
+    }
+  },
+  {
+    "id": "v7-income-qr",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Recibiste $18,000.00 por QR de LUIS GOMEZ en tu cuenta *1234 el 2026/11/19 a las 13:13. ¿Dudas? Llama al 018000931987. Estamos cerca.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "INCOME",
+      "amountMinor": 1800000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-19T13:13"
+    }
+  },
+  {
+    "id": "v7-income-double-star",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Recibiste una transferencia por $300,000 de LUIS GOMEZ en tu cuenta **1234, el 20/11/2026 a las 15:00. Si tienes dudas, hablemos: 018000931987. Bancolombia a tu lado.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "INCOME",
+      "amountMinor": 30000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-20T15:00"
+    }
+  },
+  {
+    "id": "v7-income-consignacion",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Recibiste una consignacion por $250,000 desde el corresponsal TIENDA EL SOL en CIUDAD, el 21/11/26 10:20. Si tienes dudas, llamanos: 018000931987. A tu lado siempre.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "INCOME",
+      "amountMinor": 25000000,
+      "sourceAccountLast4": null,
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-21T10:20"
+    }
+  },
+  {
+    "id": "v7-income-llave",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: ANA, recibiste una transferencia de LUIS GOMEZ por $40,000.00 en tu cuenta *1234 conectada a la llave 3001112233 el 22/11/26 a las 17:17. Con llaves es de una y gratis. Dudas al 018000931987.",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "INCOME",
+      "amountMinor": 4000000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-22T17:17"
+    }
+  },
+  {
+    "id": "v7-income-qr-no-prefix",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Recibiste una transferencia con QR de LUIS GOMEZ por $15,000.00 en la cta 1234. 2026/11/23 08:08. Dudas al 018000931987. Bancolombia",
+    "expected": {
+      "result": "SUCCESS",
+      "type": "INCOME",
+      "amountMinor": 1500000,
+      "sourceAccountLast4": "1234",
+      "counterpartyLast4": null,
+      "counterpartyKind": "UNKNOWN",
+      "occurredAt": "2026-11-23T08:08"
+    }
+  },
+  {
+    "id": "v7-notice-card-on",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Encendiste tu tarjeta debito *4321 el 01/11/2026 a las 10:00. Activaste transacciones, retiros y pagos programados con ella. ¿Dudas? 018000931987",
+    "expected": {
+      "result": "DROPPED"
+    }
+  },
+  {
+    "id": "v7-notice-card-off",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Apagaste tu tarjeta debito *4321 el 01/11/2026 10:05. Desactivaste las transacciones, retiros y pagos programados con ella. ¿Dudas? 018000931987",
+    "expected": {
+      "result": "DROPPED"
+    }
+  },
+  {
+    "id": "v7-notice-limits",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Genial. Actualizaste los topes de tus transacciones a traves de la app.",
+    "expected": {
+      "result": "DROPPED"
+    }
+  },
+  {
+    "id": "v7-notice-enrolled-bill",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Inscribiste las facturas internet convenio OPERADOR en estado Inscrita. Si tienes dudas, encuentranos aqui: 6045109095 o 018000931987. Siempre a tu lado.",
+    "expected": {
+      "result": "DROPPED"
+    }
+  },
+  {
+    "id": "v7-notice-with-amount-not-dropped",
+    "provenance": "synthetic",
+    "bankId": "bancolombia",
+    "captureSource": "SMS",
+    "amountFormat": "US",
+    "raw": true,
+    "body": "Bancolombia: Inscribiste un pago automatico por $50,000.00 a OPERADOR.",
+    "expected": {
+      "result": "UNSUPPORTED"
+    }
   }
 ]

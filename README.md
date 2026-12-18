@@ -61,3 +61,12 @@ documentos originales del propietario están excluidos de Git. No incluir SMS
 reales, nombres, números de cuenta, archivos de respaldo ni datos del teléfono
 en issues, pruebas o commits. Los ejemplos versionados deben ser sintéticos y
 sanitizados.
+
+## Importar movimientos desde correos
+
+En **Ajustes → Importar JSON → Elegir archivo JSON**, selecciona un archivo UTF-8
+con la lista `emails` y los objetos `transaccion`. La vista previa muestra los
+movimientos nuevos, los que requieren revisión y los posibles duplicados. La
+confirmación agrega los nuevos. Los posibles duplicados se omiten salvo
+selección expresa para revisión en Pendientes. Los avisos con
+`contabilizar: false` se excluyen.

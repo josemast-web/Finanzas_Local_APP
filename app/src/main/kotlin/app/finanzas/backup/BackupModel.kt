@@ -46,7 +46,7 @@ data class BackupSnapshot(
     val statementProfiles: List<app.finanzas.data.db.StatementProfileEntity> = emptyList()
 ) {
     companion object {
-        const val SCHEMA_VERSION = 7
+        const val SCHEMA_VERSION = 8
     }
 }
 

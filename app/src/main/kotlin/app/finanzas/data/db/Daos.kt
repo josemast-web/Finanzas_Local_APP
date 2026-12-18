@@ -128,6 +128,15 @@ interface TransactionDao {
     @Query("SELECT * FROM ledger_transaction WHERE status = 'CONFIRMED' AND accountId IS NOT NULL")
     fun observeConfirmedWithAccount(): Flow<List<TransactionEntity>>
 
+    @Query(
+        "SELECT t.* FROM ledger_transaction t WHERE " +
+            "((t.occurredAt >= :start AND t.occurredAt < :end) OR " +
+            "(t.derivedOccurredAt >= :start AND t.derivedOccurredAt < :end)) AND NOT EXISTS (" +
+            "SELECT 1 FROM transaction_evidence e JOIN raw_message r ON r.id = e.rawMessageId " +
+            "WHERE e.transactionId = t.id AND e.role = 'PRIMARY' AND r.sourceKind = 'EMAIL')"
+    )
+    suspend fun emailImportCandidates(start: String, end: String): List<TransactionEntity>
+
     /** Candidate signals only; never merges (docs/02 Level 2). */
     @Query(
         "SELECT * FROM ledger_transaction WHERE id != :excludeId AND accountId = :accountId " +
@@ -157,6 +166,9 @@ interface EvidenceDao {
 
     @Query("SELECT * FROM event_alias WHERE namespace = :namespace AND alias = :alias")
     suspend fun findAlias(namespace: String, alias: String): EventAliasEntity?
+
+    @Query("SELECT alias FROM event_alias WHERE namespace = :namespace AND alias IN (:aliases)")
+    suspend fun aliasesIn(namespace: String, aliases: List<String>): List<String>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAlias(alias: EventAliasEntity)

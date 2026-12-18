@@ -70,6 +70,17 @@ other actions are metadata-only. Source selection uses the owner's enrolled pack
 not an app name or bank prefix in the notification. These examples do not establish
 coverage for other Nu or Nequi notification formats.
 
+Since parser v2 (2026-12-09) other Nu/Nequi wordings are accepted only when the text has
+one action verb (sent, received, paid/purchase) and exactly one currency amount, no
+failed/requested/promotional wording, no security-code wording and no standalone 6-8
+digit run. Evidence is rebuilt as `<Bank>: <Enviaste|Recibiste|Pagaste> $amount`; names,
+merchants and free text are dropped. This coverage is synthetic, not a verified bank
+format, so income and payments from it always require owner review.
+
+Bancolombia service notices without money movement (card on/off, limit changes,
+enrollments, scheduled-bill setup, card expiry) are recognized by explicit templates
+without a currency marker and discarded without storage, like OTPs.
+
 Known OTP/security-only messages are discarded. When a message combines financial
 and security content, do not apply a broad `contains("codigo")` rule that silently
 loses a payment. Use a dedicated validated template or metadata-only Pending.
@@ -137,3 +148,8 @@ Editing remasks and revokes the prior review. Draft/approved text stays in memor
 never saved state; recreation loses approval and prevents writing unreviewed content.
 The file is plaintext and owner-managed, with empty expected values for completion.
 Provider/cancellation failures never claim success; a partial masked file may remain.
+
+Email JSON uses a user-selected local SAF document grant and an 8 MiB limit. The importer ignores mail bodies, attachments, headers unrelated to
+identity/time, and arbitrary counterparty text. It retains only validated ledger
+fields, fixed labels, source time and a digest of the native Message-ID in Room
+and logical backups.

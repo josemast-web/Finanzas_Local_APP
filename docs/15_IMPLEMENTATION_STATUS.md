@@ -1,3 +1,21 @@
+# Notification coverage and simpler UI 0.0.4 (2026-12-09)
+
+Bancolombia parser v7 / sanitizer v3 and Nu/Nequi parser v2. No schema, backup format,
+permission, dependency or exported-component change. Hidden screens keep their code and data.
+
+| Gate | Result |
+|---|---|
+| `:parser:test :app:testProbeUnitTest` | PASS, 129 parser and 89 app tests (27 new synthetic fixtures). |
+| `ktlintCheck detekt :app:lintDebug` | PASS. Lint 0 errors, 28 warnings (none from this change). |
+| `:app:assembleDebug` and `tools/verify_apk.py` | PASS. No INTERNET or ACCESS_NETWORK_STATE. |
+| Owner SMS dry run (local, transient, not stored) | 1,356 of 1,535 Bancolombia SMS parse; 48 notices discarded; 112 promotions/withdrawals stay metadata-only; 19 international notices lack an amount. |
+| Install on owner phone (`adb install -r`, same signature) | PASS, 0.0.4 launches; no crash in logcat. |
+| Room device suite | NOT RUN (no DB change). |
+| Real Nu/Nequi notification samples | NOT AVAILABLE: generic coverage is synthetic. |
+
+Owner action: re-run SMS history import in Captura so earlier metadata-only messages are
+upgraded under the new templates.
+
 # Control and planning v7 (2026-11-17)
 
 The v5 and v6 foundations are merged in PRs #1 and #2. Room and logical backup
@@ -264,3 +282,23 @@ non-streaming ADB installs. It clears and removes only the probe app, never the 
 The phone trial is in docs/14 and current local results are in docs/10.
 R1 (manual DI) and R2 (no WorkManager) remain deviations from the
 dependency preference in CLAUDE.md and await an explicit architecture decision.
+
+## Email JSON import (0.0.3)
+
+- EML-01 passed in the JVM suite and on the owner phone with the requested file.
+  The preview counted 97 eligible records and 3 excluded notices.
+- EML-03 passed on the owner phone. SAF import added 47 confirmed movements and
+  11 Pending movements. It omitted 39 possible cross-source duplicates. The
+  same file subsequently offered zero new movements and recognized all 58 IDs.
+- MIG-01 passed on the owner phone. A same-signer ADB replacement migrated Room
+  v4 to v7. Comparison of the pre-existing ledger, account, category, evidence
+  and decision data verified preservation. SQLite quick check passed.
+- Local gates passed with 189 JVM tests, ktlint, detekt, Lint and assembleDebug.
+  The signed debug APK passed the network-permission gate.
+- Fragment 1.9.1 resolves the Activity Result request-code incompatibility
+  observed in the phone trial. The following install was authenticated and the
+  system file picker was exercised twice.
+- EML-02 passed for same-file identification on the owner phone. The synthetic
+  backup codec round trip preserved the email alias and passed validation. The
+  end-to-end restore test remained unverified because the emulator stopped the
+  instrumented process on both final attempts.

@@ -92,13 +92,20 @@ class IngestionPipeline(
             // Unknown senders are stored only when the text matches a known bank template.
             source == null && sanitized !is SanitizationResult.Sanitized && sanitized !is SanitizationResult.Dropped ->
                 IngestOutcome.IGNORED
-            sanitized is SanitizationResult.Dropped -> {
-                AppLog.debug(DiagnosticCode.OTP_DISCARDED)
-                IngestOutcome.DISCARDED_OTP
-            }
+            sanitized is SanitizationResult.Dropped -> discard(sanitized)
             else -> store(input, source, sanitized)
         }
     }
+
+    /** Neither an OTP nor a recognized service notice (card on/off, limits) is stored. */
+    private fun discard(dropped: SanitizationResult.Dropped): IngestOutcome =
+        if (dropped.reasonCode == MessageMasker.SERVICE_NOTICE) {
+            AppLog.debug(DiagnosticCode.SERVICE_NOTICE_DISCARDED)
+            IngestOutcome.IGNORED
+        } else {
+            AppLog.debug(DiagnosticCode.OTP_DISCARDED)
+            IngestOutcome.DISCARDED_OTP
+        }
 
     private suspend fun store(
         input: CaptureInput,

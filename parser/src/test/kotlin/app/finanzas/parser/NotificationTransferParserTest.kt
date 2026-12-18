@@ -79,14 +79,62 @@ class NotificationTransferParserTest {
     }
 
     @Test
-    fun fragmentsAndOtherActionsStayMetadataOnly() {
-        assertTrue(NotificationTransferMasker.sanitize("nu", "Enviaste \$2.000,00") is SanitizationResult.MetadataOnly)
-        assertTrue(NotificationTransferMasker.sanitize("nequi", "Recibiste \$1.000") is SanitizationResult.MetadataOnly)
+    fun codeLikeDigitsAndFailedOrRequestedActionsStayMetadataOnly() {
+        // Changed in parser v2: short "Enviaste/Recibiste $X" texts are how many notifications look,
+        // so they now parse and go to review. Digits that may be a code still block parsing.
         assertTrue(
             NotificationTransferMasker.sanitize(
                 "nu",
                 "Enviaste \$2.000,00\nLe enviaste a PRUEBA 123456 en su cuenta de Bancolombia."
             ) is SanitizationResult.MetadataOnly
         )
+        listOf(
+            "Tu envío de \$5.000 no fue exitoso",
+            "PERSONA te pidió \$5.000",
+            "Recarga \$5.000 y gana",
+            "Tu código es 123456 para enviar \$5.000",
+            "Enviaste \$5.000 y recibiste \$2.000",
+            "Recibiste \$5.000 y pagaste \$5.000",
+            "Tu pago de \$5.000 está pendiente"
+        ).forEach { text ->
+            assertTrue(NotificationTransferMasker.sanitize("nequi", text) is SanitizationResult.MetadataOnly, text)
+        }
+    }
+
+    @Test
+    fun genericWordingsKeepOnlyActionAndAmount() {
+        val cases = listOf(
+            Triple("nequi", "Nequi\nRecibiste \$50.000 de PERSONA PRUEBA", "Nequi: Recibiste \$50.000"),
+            Triple("nequi", "¡Te llegó plata!\nPERSONA te envió \$20.000", "Nequi: Recibiste \$20.000"),
+            Triple("nequi", "Pagaste \$12.500 en TIENDA PRUEBA", "Nequi: Pagaste \$12.500"),
+            Triple("nequi", "Le enviaste \$8.000 a PERSONA PRUEBA", "Nequi: Enviaste \$8.000"),
+            Triple("nu", "Transferencia recibida\nRecibiste \$100.000,00 de PERSONA", "Nu: Recibiste \$100.000,00"),
+            Triple("nu", "Compra aprobada\nCompra aprobada por \$45.900,00 en COMERCIO", "Nu: Pagaste \$45.900,00"),
+            Triple("nu", "Enviaste \$2.000,00", "Nu: Enviaste \$2.000,00")
+        )
+        cases.forEach { (bank, raw, expected) ->
+            val safe = NotificationTransferMasker.sanitize(bank, raw)
+            assertEquals(SanitizationResult.Sanitized(expected), safe, raw)
+            assertTrue(NotificationTransferMasker.isSafeEvidence(bank, expected))
+            assertFalse(expected.contains("PERSONA") || expected.contains("TIENDA") || expected.contains("COMERCIO"))
+        }
+    }
+
+    @Test
+    fun genericIncomeAndPaymentRequireReview() {
+        fun parse(bank: String, body: String) = (
+            NotificationTransferParser(bank, AmountFormat.CO).parse(
+                SanitizedMessage(bank, CaptureSource.NOTIFICATION, body, postedAt, postedAt)
+            ) as ParseResult.Success
+            ).transaction
+        val income = parse("nequi", "Nequi: Recibiste \$50.000")
+        assertEquals(TxType.INCOME, income.type)
+        assertEquals(5_000_000L, income.amountMinor)
+        assertTrue(income.requiresReview)
+        val payment = parse("nu", "Nu: Pagaste \$45.900,00")
+        assertEquals(TxType.EXPENSE, payment.type)
+        assertEquals(CounterpartyKind.MERCHANT, payment.counterpartyKind)
+        assertTrue(payment.requiresReview)
+        assertFalse(parse("nu", "Nu: Enviaste \$2.000,00").requiresReview)
     }
 }

@@ -46,16 +46,9 @@ fun MovementsScreen(
     onSetCategory: (Set<String>, String?) -> Unit,
     onConfirmOne: (String) -> Unit,
     onIgnore: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    tags: List<app.finanzas.data.db.TagEntity> = emptyList(),
-    tagLinks: List<app.finanzas.data.db.TransactionTagEntity> = emptyList(),
-    onExclude: (Set<String>, Boolean) -> Unit = { _, _ -> },
-    onTag: (Set<String>, String, Boolean) -> Unit = { _, _, _ -> }
+    modifier: Modifier = Modifier
 ) {
     val spacing = LocalSpacing.current
-    var excludedOnly by rememberSaveable { mutableStateOf(false) }
-    var tagFilter by rememberSaveable { mutableStateOf<String?>(null) }
-    var tagging by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var picking by remember { mutableStateOf(false) }
@@ -90,19 +83,13 @@ fun MovementsScreen(
                 }
             )
         }
-        androidx.compose.material3.FilterChip(selected = excludedOnly, onClick = {
-            excludedOnly = !excludedOnly
-        }, label = { Text(stringResource(R.string.filter_excluded)) })
-        TagSelector(tags, setOfNotNull(tagFilter)) { tagFilter = if (tagFilter == it) null else it }
         val needle = query.trim().lowercase(Locale.ROOT)
         val rows = month.rows.filter { row ->
-            (!excludedOnly || row.tx.excludeFromReports) &&
-                (tagFilter == null || tagLinks.any { it.transactionId == row.tx.id && it.tagId == tagFilter }) &&
-                (
-                    categoryFilter == null ||
-                        row.tx.categoryId == categoryFilter.takeUnless { it == NO_CATEGORY } ||
-                        categories.any { it.id == row.tx.categoryId && it.parentId == categoryFilter }
-                    ) &&
+            (
+                categoryFilter == null ||
+                    row.tx.categoryId == categoryFilter.takeUnless { it == NO_CATEGORY } ||
+                    categories.any { it.id == row.tx.categoryId && it.parentId == categoryFilter }
+                ) &&
                 (
                     needle.isEmpty() ||
                         listOfNotNull(
@@ -121,12 +108,7 @@ fun MovementsScreen(
                 onSelectAll = { selected = rows.map { it.tx.id }.toSet() },
                 onCategory = { picking = true },
                 onConfirm = null,
-                onClear = { selected = emptySet() },
-                onExclude = {
-                    onExclude(selected, it)
-                    selected = emptySet()
-                },
-                onTag = { tagging = true }
+                onClear = { selected = emptySet() }
             )
         } else if (rows.isNotEmpty()) {
             Text(
@@ -180,16 +162,6 @@ fun MovementsScreen(
                 }
                 HorizontalDivider()
             }
-        }
-    }
-    if (tagging) {
-        TagBulkDialog(tags, { id, assigned ->
-            onTag(selected, id, assigned)
-            tagging = false
-            selected = emptySet()
-        }) {
-            tagging =
-                false
         }
     }
     if (picking) {

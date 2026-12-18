@@ -316,3 +316,26 @@ or saved-state body is created. Success requires the provider stream to close.
   keys are derived from existing descriptions with numeric tokens, links and
   email removed. Detection runs at app start and after statement and SMS imports.
   Projections are informational and remain outside the ledger.
+
+## Email JSON imports
+
+A user-selected JSON file is read locally. The importer accepts up to 3,000
+entries in a UTF-8 `emails` array and uses `message_id`, `date` (ISO timestamp
+with offset) and structured `transaccion` fields. It ignores the file summary
+and excludes entries marked `contabilizar: false`. Rows intended for posting
+require a positive JSON number with at most two decimals, explicit COP and a
+recognized direction. Malformed rows are counted separately. The adapter maps
+recognized operation and category labels to fixed app values. A matching
+account or debit card must be unique.
+
+Each accepted record and its SHA-256 alias of the native email Message-ID are
+inserted atomically under the shared restore lock. A repeated ID cannot create
+another movement, even after edits, ignore/delete or logical backup restore.
+Distinct email IDs are retained as distinct evidence. Similar existing movements
+from other sources are flagged based on direction, amount, time and compatible
+account, including original derived values where available. Same-day matching
+is used when the email gives only a date or the existing record is manual;
+timed cross-source matches use the standard 10-minute window. The owner can
+send selected cases to Pending for review or omit them. Account-resolved ordinary expenses with
+validated dates can post after preview confirmation. Incomes, refunds, possible
+internal transfers, unclassified or unresolved cases are created as Pending.

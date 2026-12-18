@@ -5,6 +5,8 @@ import app.finanzas.data.db.FinanzasDatabase
 import app.finanzas.data.db.LedgerStatus
 import app.finanzas.data.db.RuleEntity
 import app.finanzas.data.db.TransactionEntity
+import app.finanzas.domain.DefaultCategoryRules
+import app.finanzas.domain.RuleActions
 import app.finanzas.domain.RulePatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -66,6 +68,32 @@ class AutomationRepository(private val db: FinanzasDatabase, private val lock: M
             (a.excludeFromReports != null && a.excludeFromReports != tx.excludeFromReports) ||
             (a.forcePending && tx.status != LedgerStatus.PENDING) ||
             (a.tagIds - tags).isNotEmpty()
+    }
+
+    /** Inserts the starter rules that are not present yet; owner edits to them are kept. */
+    suspend fun seedDefaultRules(nowMs: Long = System.currentTimeMillis()): Int = write {
+        val existing = db.automation().rules().map { it.id }.toSet()
+        val missing = DefaultCategoryRules.entities(nowMs).filter { it.id !in existing }
+        missing.forEach { db.automation().saveRule(it) }
+        missing.size
+    }
+
+    /**
+     * Applies the category of the current rules to movements that still have none. Other rule
+     * actions are not applied here, and a category the owner chose is never replaced.
+     */
+    suspend fun categorizeUncategorized(): Int = write {
+        val rules = db.automation().rules()
+        if (rules.isEmpty()) return@write 0
+        val engine = RuleApplication(db)
+        db.backup().transactions().filter {
+            it.categoryId == null && it.status in setOf(LedgerStatus.PENDING, LedgerStatus.CONFIRMED)
+        }.count { tx ->
+            val patch = engine.plan(tx, rules)
+            val categoryId = patch.actions.categoryId ?: return@count false
+            val reason = patch.reasons["categoryId"] ?: return@count false
+            engine.apply(tx, RulePatch(RuleActions(categoryId = categoryId), mapOf("categoryId" to reason)))
+        }
     }
 
     suspend fun searchTransfers(): Int = write { TransferAutomation(db).search() }

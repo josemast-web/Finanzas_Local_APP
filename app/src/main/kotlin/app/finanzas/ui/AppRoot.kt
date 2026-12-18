@@ -147,7 +147,7 @@ fun AppRoot(
                     }
                 },
                 floatingActionButton = {
-                    if (current.dest == Dest.MOVEMENTS) {
+                    if (current.dest == Dest.MOVEMENTS || current.dest == Dest.HOME) {
                         FloatingActionButton(onClick = { nav.push(Route(Dest.FORM)) }) {
                             Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.cd_add_movement))
                         }

@@ -6,7 +6,7 @@ import java.time.ZoneId
 
 class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
     override val bankId = "bancolombia"
-    override val version = 6
+    override val version = 7
 
     override fun canHandle(message: SanitizedMessage): Boolean =
         message.bankId == bankId && message.body.startsWith("Bancolombia:", ignoreCase = true)
@@ -30,20 +30,23 @@ class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
         } else if (BancolombiaScheduledBillTemplate.sanitized.matches(message.body) &&
             message.source == CaptureSource.SMS
         ) {
-            parseScheduledBill(message)
+            parseScheduledBill(message).withMerchant(message.merchant)
         } else {
             parseTransfer(message.body)
         }
     }
 
+    @Suppress("ReturnCount")
     private fun parseTransfer(body: String): ParseResult {
         val match = TransferTemplate.sanitizedPattern.matchEntire(body)
             ?: return ParseResult.Failure(ParseFailure.UNMATCHED_PATTERN)
         val src = match.groups["src"]?.value
             ?: return ParseResult.Failure(ParseFailure.UNMATCHED_PATTERN)
+        // A null destination is a Bre-B key transfer; the key itself is never stored.
         val dst = match.groups["dst"]?.value
-            ?: return ParseResult.Failure(ParseFailure.UNMATCHED_PATTERN)
-        if (!TransferTemplate.safeIdentifier.matches(src) || !TransferTemplate.safeIdentifier.matches(dst)) {
+        if (!TransferTemplate.safeIdentifier.matches(src) ||
+            (dst != null && !TransferTemplate.safeIdentifier.matches(dst))
+        ) {
             return ParseResult.Failure(ParseFailure.UNSAFE_IDENTIFIER)
         }
         val amount = match.groups["amount"]?.value?.let {
@@ -63,7 +66,7 @@ class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
                 type = TxType.EXPENSE,
                 amountMinor = amount,
                 sourceAccountLast4 = src.takeLast(4),
-                counterpartyLast4 = dst.takeLast(4),
+                counterpartyLast4 = dst?.takeLast(4),
                 counterpartyKind = CounterpartyKind.UNKNOWN,
                 occurredAt = occurredAt,
                 parserVersion = version,

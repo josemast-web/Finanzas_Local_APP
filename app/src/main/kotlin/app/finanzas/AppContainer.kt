@@ -35,6 +35,7 @@ class AppContainer(context: Context) {
     val diagnostics = DiagnosticsRepository(context.diagnosticsStore, System.currentTimeMillis())
     private val restoreLock = Mutex()
     val planning = app.finanzas.data.PlanningRepository(database, restoreLock)
+    internal val emailImport = app.finanzas.data.EmailImportRepository(database, restoreLock)
     val statements = app.finanzas.data.StatementRepository(database, restoreLock)
     val ledger = LedgerRepository(database, restoreLock)
     val accounts = AccountRepository(database, restoreLock)

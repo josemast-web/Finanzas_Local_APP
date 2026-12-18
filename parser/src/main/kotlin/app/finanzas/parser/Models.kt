@@ -2,7 +2,7 @@ package app.finanzas.parser
 
 import java.time.LocalDateTime
 
-enum class CaptureSource { SMS, NOTIFICATION }
+enum class CaptureSource { SMS, NOTIFICATION, EMAIL }
 enum class AmountFormat { US, CO, AUTO_STRICT }
 enum class TxType { EXPENSE, INCOME, TRANSFER_OUT, TRANSFER_IN, REFUND, ADJUSTMENT }
 enum class CounterpartyKind { ACCOUNT, PHONE, MERCHANT, UNKNOWN }

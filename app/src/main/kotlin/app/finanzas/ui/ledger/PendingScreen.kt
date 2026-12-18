@@ -46,18 +46,15 @@ fun PendingScreen(
     onConfirmMany: (Set<String>) -> Unit,
     onIgnoreTransaction: (String) -> Unit,
     modifier: Modifier = Modifier,
-    tags: List<app.finanzas.data.db.TagEntity> = emptyList(),
-    onExclude: (Set<String>, Boolean) -> Unit = { _, _ -> },
-    onTag: (Set<String>, String, Boolean) -> Unit = { _, _, _ -> },
+    onIgnoreAllRaw: (List<RawMessageEntity>) -> Unit = { list -> list.forEach(onIgnoreRaw) },
     proposals: List<app.finanzas.data.db.TransferGroupEntity> = emptyList(),
     automationBusy: Boolean = false,
     automationError: Boolean = false,
-    onSearchTransfers: () -> Unit = {},
     onDecideTransfer: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val spacing = LocalSpacing.current
     var selected by remember { mutableStateOf(emptySet<String>()) }
-    var tagging by remember { mutableStateOf(false) }
+    var showRaw by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
     if (state == null) {
@@ -65,35 +62,18 @@ fun PendingScreen(
         return
     }
     if (state.count == 0 && proposals.isEmpty()) {
-        Column {
-            if (automationError) {
-                Text(
-                    stringResource(R.string.automation_failed),
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-            TextButton(onClick = onSearchTransfers, enabled = !automationBusy) {
-                Text(stringResource(R.string.transfer_search))
-            }
-            Text(
-                stringResource(R.string.pending_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = modifier.padding(spacing.screenPadding)
-            )
-        }
+        app.finanzas.ui.components.EmptyState(
+            title = stringResource(R.string.pending_empty_title),
+            body = stringResource(R.string.pending_empty),
+            modifier = modifier
+        )
         return
     }
     val grouped = state.transactions.groupBy { it.tx.pendingReason ?: PendingReason.NEEDS_CLASSIFICATION }
     LazyColumn(modifier.fillMaxSize().padding(horizontal = spacing.screenPadding)) {
-        item(key = "transfer-search") {
-            if (automationError) {
-                Text(
-                    stringResource(R.string.automation_failed),
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-            TextButton(onClick = onSearchTransfers, enabled = !automationBusy) {
-                Text(stringResource(R.string.transfer_search))
+        if (automationError) {
+            item(key = "automation-error") {
+                Text(stringResource(R.string.automation_failed), color = MaterialTheme.colorScheme.error)
             }
         }
         if (proposals.isNotEmpty()) {
@@ -113,12 +93,7 @@ fun PendingScreen(
                             onConfirmMany(selected)
                             selected = emptySet()
                         },
-                        onClear = { selected = emptySet() },
-                        onExclude = {
-                            onExclude(selected, it)
-                            selected = emptySet()
-                        },
-                        onTag = { tagging = true }
+                        onClear = { selected = emptySet() }
                     )
                 } else {
                     Column {
@@ -172,7 +147,16 @@ fun PendingScreen(
             }
         }
         if (state.rawMessages.isNotEmpty()) {
-            item(key = "h-raw") { SectionHeader(stringResource(R.string.pending_metadata_title)) }
+            item(key = "h-raw") {
+                UnrecognizedHeader(
+                    count = state.rawMessages.size,
+                    expanded = showRaw,
+                    onToggle = { showRaw = !showRaw },
+                    onIgnoreAll = { onIgnoreAllRaw(state.rawMessages) }
+                )
+            }
+        }
+        if (showRaw) {
             items(state.rawMessages, key = { it.id }) { raw ->
                 SwipeGestureRow(
                     canConfirm = false,
@@ -185,14 +169,6 @@ fun PendingScreen(
             }
         }
     }
-    if (tagging) {
-        TagBulkDialog(tags, { id, assigned ->
-            onTag(selected, id, assigned)
-            tagging = false
-            selected =
-                emptySet()
-        }) { tagging = false }
-    }
     if (picking) {
         CategoryPickerDialog(
             categories = categories,
@@ -203,6 +179,45 @@ fun PendingScreen(
             },
             onDismiss = { picking = false }
         )
+    }
+}
+
+/**
+ * Messages from enrolled senders that no template recognized (often promotions). They are
+ * collapsed by default so they do not bury real movements; the owner can ignore all at once.
+ */
+@Composable
+private fun UnrecognizedHeader(count: Int, expanded: Boolean, onToggle: () -> Unit, onIgnoreAll: () -> Unit) {
+    val spacing = LocalSpacing.current
+    var askIgnore by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.padding(vertical = spacing.s),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(Modifier.padding(spacing.m), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(
+                androidx.compose.ui.res.pluralStringResource(R.plurals.pending_unrecognized_title, count, count),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                stringResource(R.string.pending_unrecognized_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row {
+                val toggle = if (expanded) R.string.pending_unrecognized_hide else R.string.pending_unrecognized_show
+                TextButton(onClick = onToggle) { Text(stringResource(toggle)) }
+                TextButton(onClick = { askIgnore = true }) {
+                    Text(stringResource(R.string.pending_unrecognized_ignore_all))
+                }
+            }
+        }
+    }
+    if (askIgnore) {
+        IgnoreConfirmDialog(onDismiss = { askIgnore = false }) {
+            askIgnore = false
+            onIgnoreAll()
+        }
     }
 }
 

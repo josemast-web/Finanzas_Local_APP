@@ -1,3 +1,40 @@
+# 0.0.5 - Automatic categories (2026-12-09)
+
+- Six starter category rules (merchant keyword -> Transporte, Alimentacion, Servicios
+  publicos, Salud, Compras, Entretenimiento), built from merchants in the owner's last five
+  months of SMS. Seeded once (DataStore flag), priority after owner rules, editable under
+  Ajustes > Avanzado > Reglas.
+- Uncategorized movements get the rule category on launch and after SMS import/catch-up;
+  an owner-chosen category is never replaced. Merchants of old imports are filled once.
+- Scheduled bills (Factura Programada) now keep the merchant name.
+- Test: DefaultCategoryRulesTest (synthetic merchant names).
+
+# 0.0.4 - Notification coverage and simpler UI (2026-12-09)
+
+- Bancolombia parser v7, sanitizer v3: older `le informa` transfers and purchases, QR and
+  Bre-B key transfers, QR key and button payments, account suffix with or without `*`,
+  payments without seconds, and income variants (recepcion, nomina, QR, consignacion,
+  double-star suffix, QR without prefix). Dates in yyyy/MM/dd are reordered, never guessed.
+  On the owner's 1,535 Bancolombia SMS, 1,356 now parse (about 640 before).
+- Service notices without money movement are discarded and never stored.
+- Nu/Nequi parser v2: synthetic verb-and-single-amount coverage for sent, received and
+  paid notifications; failed, requested, promotional and code-bearing text is rejected.
+- Settings shows Accounts, Categories, Capture, Email import and Backup, with Sources and
+  Diagnostics under Advanced. Rules, tags, budgets, recurring, statements, splits and
+  report exclusion are no longer offered in the UI; data and backups are unchanged.
+- Resumen: pending items open review in one tap; add-movement button on Resumen.
+- Pendientes: unrecognized messages are collapsed with an "Ignorar todos" action.
+
+# 0.0.3 - Document picker compatibility (2026-11-22)
+
+- Pinned Fragment 1.9.1 to resolve the document picker crash on the connected phone.
+
+# 0.0.2 - Email JSON import (2026-11-22)
+
+- Added offline JSON preview and import for structured email movements.
+- Added exact Message-ID deduplication and cross-source duplicate review.
+- Preserved the Room migration path and advanced logical backups to v8 for email evidence.
+
 # Automation v6 (2026-11-16)
 
 ## Control and planning v7

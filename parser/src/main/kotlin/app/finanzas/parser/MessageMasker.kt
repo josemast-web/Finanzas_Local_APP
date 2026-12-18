@@ -1,7 +1,7 @@
 package app.finanzas.parser
 
 sealed interface SanitizationResult {
-    data class Sanitized(val body: String, val sanitizerVersion: Int = 2, val merchant: String? = null) :
+    data class Sanitized(val body: String, val sanitizerVersion: Int = 3, val merchant: String? = null) :
         SanitizationResult
     data class Dropped(val reasonCode: String) : SanitizationResult
     data class MetadataOnly(val reasonCode: String) : SanitizationResult
@@ -15,7 +15,16 @@ internal object TransferTemplate {
             """[ \t]+a la cuenta[ \t]+\*(?<dst>[0-9X]{4,34})""" +
             """[ \t]+el[ \t]+(?<date>[0-9]{2}/[0-9]{2}/(?:[0-9]{4}|[0-9]{2}))""" +
             """[ \t]+a las[ \t]+(?<time>[0-9]{1,2}:[0-9]{2})"""
-    val sanitizedPattern = Regex(core + "$", RegexOption.IGNORE_CASE)
+
+    /** Canonical evidence; a Bre-B key destination is stored only as "una llave". */
+    val sanitizedPattern = Regex(
+        """^Bancolombia:[ \t]+Transferiste[ \t]+(?<amount>(?:\$|COP)[ \t]*[0-9.,]+)""" +
+            """[ \t]+desde tu cuenta[ \t]+\*(?<src>[0-9X]{4,34})""" +
+            """[ \t]+a (?:la cuenta[ \t]+\*(?<dst>[0-9X]{4,34})|una llave)""" +
+            """[ \t]+el[ \t]+(?<date>[0-9]{2}/[0-9]{2}/(?:[0-9]{4}|[0-9]{2}))""" +
+            """[ \t]+a las[ \t]+(?<time>[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?)$""",
+        RegexOption.IGNORE_CASE
+    )
     val pattern = Regex(
         core + """(?:\.?""" +
             """(?:[ \t]+\u00bf?Dudas\?[ \t]+Ll[a\u00e1]manos al[ \t]+[0-9 +()-]{5,25}\.""" +
@@ -28,6 +37,9 @@ internal object TransferTemplate {
 }
 
 object MessageMasker {
+    /** Reason for a recognized notice without money movement (card on/off, limits, sign-in). */
+    const val SERVICE_NOTICE = "SERVICE_NOTICE"
+
     /** Explicitly reviewed fixture export only; never used by sanitize or financial parsing. */
     fun maskForFixture(body: String): FixtureBody? = FixtureMask.mask(body)
 
@@ -41,11 +53,21 @@ object MessageMasker {
         if (body.length > 16_000) return SanitizationResult.MetadataOnly("INPUT_TOO_LARGE")
         val input = body.trim().replace(Regex("""\s+"""), " ")
         if (knownOtp.matches(input)) return SanitizationResult.Dropped("SECURITY_ONLY")
-        BancolombiaIncomeTemplate.sanitize(input)?.let { return it }
-        payment(input)?.let { return it }
-        additionalExpense(input)?.let { return it }
+        if (BancolombiaVariants.isServiceNotice(input)) return SanitizationResult.Dropped(SERVICE_NOTICE)
+        return recognized(input) ?: transfer(input)
+    }
+
+    private fun recognized(input: String): SanitizationResult.Sanitized? = BancolombiaVariants.income(input)
+        ?: BancolombiaIncomeTemplate.sanitize(input)
+        ?: payment(input)
+        ?: additionalExpense(input)
+        ?: BancolombiaVariants.payment(input)
+        ?: BancolombiaVariants.purchase(input)
+
+    @Suppress("ReturnCount")
+    private fun transfer(input: String): SanitizationResult {
         val match = TransferTemplate.pattern.matchEntire(input)
-            ?: return SanitizationResult.MetadataOnly("UNSUPPORTED_SANITIZER")
+            ?: return BancolombiaVariants.transfer(input) ?: SanitizationResult.MetadataOnly("UNSUPPORTED_SANITIZER")
         val src = match.groups["src"]?.value
             ?: return SanitizationResult.MetadataOnly("MISSING_FIELD")
         val dst = match.groups["dst"]?.value
@@ -102,14 +124,16 @@ object MessageMasker {
     }
 
     private fun scheduledBill(input: String): SanitizationResult.Sanitized? {
-        val match = BancolombiaScheduledBillTemplate.raw.matchEntire(input)
+        val rawMatch = BancolombiaScheduledBillTemplate.raw.matchEntire(input)
+        val match = rawMatch
             ?: BancolombiaScheduledBillTemplate.sanitized.matchEntire(input)
             ?: return null
         val amount = match.groups["amount"]?.value.orEmpty()
         val src = match.groups["src"]?.value.orEmpty()
         val date = match.groups["date"]?.value.orEmpty()
         return SanitizationResult.Sanitized(
-            "Bancolombia: Factura Programada $amount desde Aho*$src el $date"
+            "Bancolombia: Factura Programada $amount desde Aho*$src el $date",
+            merchant = MerchantName.normalize(rawMatch?.groups?.get("merchant")?.value)
         )
     }
 }

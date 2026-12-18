@@ -252,3 +252,13 @@ acceptance remains required. Tests: TRP-01..05.
   activate a suggestion or confirm a durable dismissal. Resumen displays active
   estimates due from today through 30 days ahead. Its eye control hides the
   planning figures along with other summary figures.
+
+## F18 - Import email JSON
+
+Ajustes → Importar JSON opens the system file picker. Preview shows the new
+confirmed and Pending counts, repeated Message-IDs, excluded notices and
+invalid rows. Possible cross-source duplicates are unchecked; selecting one
+includes it as a Pending review item. An explicit import commits the new items
+and any checked cases. A ledger change refreshes the preview and requires
+confirmation. Canceling the picker returns to the import screen. A successful
+import reports committed counts.

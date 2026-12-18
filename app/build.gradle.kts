@@ -19,8 +19,8 @@ android {
         applicationId = "app.finanzas"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.1-phase0"
+        versionCode = 5
+        versionName = "0.0.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -101,6 +101,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.process)
+    // Keep FragmentActivity compatible with the Activity Result API used by the file picker.
+    implementation(libs.androidx.fragment)
     implementation(libs.androidx.biometric)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.room.runtime)

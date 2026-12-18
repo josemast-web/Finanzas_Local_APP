@@ -252,8 +252,19 @@
     <string name="confirm_needs_transfer_pair">Clasifica la transferencia con Editar y confirmar: elige gasto o ingreso, o selecciona otra cuenta propia para crear la contrapartida.</string>
 
     <!-- Pending (F06) -->
-    <string name="pending_empty">Nada pendiente.</string>
-    <string name="pending_metadata_title">Captura sin movimiento</string>
+    <string name="pending_empty_title">Todo al día</string>
+    <string name="pending_empty">No hay movimientos por revisar. Los nuevos aparecerán aquí cuando lleguen.</string>
+    <plurals name="pending_unrecognized_title">
+        <item quantity="one">%1$d mensaje no reconocido</item>
+        <item quantity="many">%1$d mensajes no reconocidos</item>
+        <item quantity="other">%1$d mensajes no reconocidos</item>
+    </plurals>
+    <string name="pending_unrecognized_body">Mensajes del banco sin un movimiento claro, como publicidad o avisos. No afectan tus totales.</string>
+    <string name="pending_unrecognized_show">Ver</string>
+    <string name="pending_unrecognized_hide">Ocultar</string>
+    <string name="pending_unrecognized_ignore_all">Ignorar todos</string>
+    <string name="home_review_action">Revisar</string>
+    <string name="settings_advanced">Avanzado</string>
     <string name="pending_create_manual">Crear movimiento manual</string>
     <string name="reason_unknown_source">Fuente no registrada</string>
     <string name="reason_parse_failure">No se pudo leer el mensaje</string>
@@ -373,9 +384,7 @@
     <string name="merchants_filled">Comercios completados: %1$d</string>
     <string name="exclude_reports">Excluir de informes</string>
     <string name="include_reports">Incluir en informes</string>
-    <string name="filter_excluded">Solo excluidos</string>
     <string name="tags_title">Etiquetas</string>
-    <string name="tags_description">Crear, editar y archivar etiquetas</string>
     <string name="tag_add">Agregar etiqueta</string>
     <string name="tag_name">Nombre de la etiqueta</string>
     <string name="tag_assign">Asignar etiqueta</string>
@@ -403,7 +412,7 @@
     <string name="chart_access_days">Días: %1$d; %2$s</string>
     <string name="chart_access_categories">Categorías: %1$d; %2$s</string>
     <string name="rules_title">Reglas</string>
-    <string name="rules_description">Clasificación automática y revisión de movimientos anteriores</string>
+    <string name="rules_description">Asigna categorías automáticamente según el comercio</string>
     <string name="rule_add">Agregar regla</string>
     <string name="rule_name">Nombre de la regla</string>
     <string name="rules_empty">No hay reglas. Agrega una para clasificar nuevas capturas.</string>
@@ -444,7 +453,6 @@
     <string name="rule_in">Dentro del conjunto</string>
     <string name="rule_from_movement">Crear regla desde este movimiento</string>
     <string name="automation_failed">No se pudo aplicar el cambio. Revisa los datos o genera otra vista previa.</string>
-    <string name="transfer_search">Buscar transferencias</string>
     <string name="transfer_proposals">Transferencias propuestas</string>
     <string name="transfer_confirm">Confirmar par</string>
     <string name="transfer_reject">No es transferencia</string>
@@ -462,7 +470,6 @@
     <string name="planning_saved">Cambios guardados.</string>
     <string name="planning_error">No se pudieron guardar los cambios. Intenta de nuevo.</string>
     <string name="statement_title">Conciliar extracto</string>
-    <string name="statement_settings_desc">Compara un extracto CSV con los movimientos de una cuenta.</string>
     <string name="statement_account">Cuenta del extracto</string>
     <string name="statement_open">Elegir archivo CSV</string>
     <string name="statement_csv_help">CSV en UTF-8. La primera fila debe contener los encabezados.</string>
@@ -506,7 +513,6 @@
     <string name="statement_duplicate">Este archivo ya se importó para esta cuenta.</string>
     <string name="statement_stale">Los movimientos o la cuenta cambiaron. Revisa la comparación actual o vuelve a elegir el CSV.</string>
     <string name="budgets_title">Presupuestos</string>
-    <string name="budgets_settings_desc">Define un límite mensual por categoría.</string>
     <string name="budget_empty">Agrega una categoría de gastos para definir un presupuesto.</string>
     <string name="budget_unset">Sin presupuesto</string>
     <string name="budget_inactive">Inactivo · %1$s</string>
@@ -520,7 +526,6 @@
     <string name="budget_progress">%1$s de %2$s · %3$s</string>
     <string name="budget_daily">Disponible por día: %1$s</string>
     <string name="recurring_title">Pagos recurrentes</string>
-    <string name="recurring_settings_desc">Revisa sugerencias de pagos mensuales.</string>
     <string name="recurring_suggestions">Sugerencias</string>
     <string name="recurring_empty">Aún no hay sugerencias.</string>
     <string name="recurring_active">Pagos activos</string>
@@ -531,4 +536,17 @@
     <string name="recurring_upcoming">Próximos pagos</string>
     <string name="recurring_details">%1$s · Estimado: %2$s</string>
     <string name="recurring_unknown_bill">Factura programada</string>
+    <string name="email_import_title">Importar JSON</string>
+    <string name="email_import_settings_desc">Agrega movimientos de un archivo de correos</string>
+    <string name="email_import_help">Elige un JSON de correos con movimientos en COP para ver qué se puede agregar.</string>
+    <string name="email_import_open">Elegir archivo JSON</string>
+    <string name="email_import_file_error">No se pudo leer el archivo. Usa un JSON UTF-8 con la lista emails, de hasta 8 MB y 3000 correos.</string>
+    <string name="email_import_storage_error">Ocurrió un error de almacenamiento. Vuelve a intentar.</string>
+    <string name="email_import_stale">Los movimientos cambiaron. Revisa esta vista previa actualizada.</string>
+    <string name="email_import_preview">%1$d para confirmar · %2$d para Pendientes\n%3$d ya reconocidos por ID · %4$d avisos excluidos · %5$d filas inválidas</string>
+    <string name="email_import_possible">%1$d posibles duplicados</string>
+    <string name="email_import_possible_help">Se omiten por defecto. Marca un registro si sabes que corresponde a otro movimiento y quieres agregarlo a Pendientes.</string>
+    <string name="email_import_possible_row">Fila %1$d · %2$s · %3$s</string>
+    <string name="email_import_commit">Importar %1$d movimientos</string>
+    <string name="email_import_result">Importación completa. %1$d confirmados y %2$d en Pendientes. Se omitieron %3$d posibles duplicados y %4$d registros reconocidos por ID.</string>
 </resources>

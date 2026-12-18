@@ -146,3 +146,11 @@ Local gate results and outstanding phone checks are recorded in docs/15.
 | REC-01 | Test ordinary and scheduled bills at count, interval and spread boundaries. | Three ordinary events or two scheduled bill events, median 26–35 days, amount spread at most 10%. |
 | REC-02 | Dismiss a suggestion, rerun detection and restore from a v7 backup. | The dismissed series remains suppressed. |
 | REC-03 | Activate a suggestion with a due date in the next 30 days; inspect Resumen after importing new data. | Only active series in the date window appear. Review and new projections leave balances and monthly totals untouched. |
+
+## Email JSON import
+
+| ID | Test | Pass condition |
+|---|---|---|
+| EML-01 | Import synthetic structured email records. | Exact COP amounts and Bogotá times, excluded/invalid counters, only approved metadata retained. |
+| EML-02 | Preview with existing manual/captured entries, edit or retry, and restore. | Similar rows default to omission, no existing edit is overwritten, concurrent commits create one copy, repeated native IDs remain recognized after restore. |
+| EML-03 | Choose an email file on device, confirm, then choose it again. | SAF import reports actual counts; a repeat offers no previously added movements. |

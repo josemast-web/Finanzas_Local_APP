@@ -17,7 +17,7 @@ internal object BancolombiaIncomeTemplate {
     private val bank = Regex("^Bancolombia\\b", RegexOption.IGNORE_CASE)
     private val received = Regex("\\brecibiste\\b", RegexOption.IGNORE_CASE)
     private val amount = Regex(amountText)
-    private val account = Regex("\\btu (?:cuenta|producto)[ \\t]+\\*?([0-9]{4})\\b", RegexOption.IGNORE_CASE)
+    private val account = Regex("\\btu (?:cuenta|producto)[ \\t]+\\*{0,2}([0-9]{4})\\b", RegexOption.IGNORE_CASE)
     private val dateTime = Regex(
         "\\bel[ \\t]+($dateText)(?:[ \\t]+a las)?[ \\t]+($timeText)\\b",
         RegexOption.IGNORE_CASE
@@ -30,7 +30,7 @@ internal object BancolombiaIncomeTemplate {
 
     /** Parser-side shape of the sanitized income sentence. */
     val sanitized = Regex(
-        "^Bancolombia: Recibiste (?<amount>$amountText) en tu cuenta \\*(?<acct>[0-9]{4})" +
+        "^Bancolombia: Recibiste (?<amount>$amountText) en tu cuenta(?: \\*(?<acct>[0-9]{4}))?" +
             "(?: el (?<date>$dateText) a las (?<time>$timeText))?$"
     )
 

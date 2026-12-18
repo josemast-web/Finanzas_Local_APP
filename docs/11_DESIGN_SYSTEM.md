@@ -178,3 +178,7 @@ excluded/tag chips and bulk include/exclude/tag actions. Ajustes manages tags.
 Budget progress uses the primary token below 80%, warning at 80% and expense at
 100% or more. Each bar has a visible status label and the spent amount and limit.
 The Resumen eye control also hides budgets and upcoming payments.
+
+The email JSON preview keeps confirmed and Pending counts separate. A possible
+cross-source duplicate uses an unchecked checkbox next to its amount and date.
+The final import button includes the number of movements selected for booking.

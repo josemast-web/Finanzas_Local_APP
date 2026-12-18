@@ -143,6 +143,7 @@ object BackupValidator {
     private fun evidencePrivacy(s: BackupSnapshot): String? = s.rawMessages.firstNotNullOfOrNull { r ->
         val body = r.sanitizedBody ?: return@firstNotNullOfOrNull null
         val safe = when {
+            r.sourceKind == CaptureSource.EMAIL -> false
             r.bankId == "bancolombia" -> {
                 val again = MessageMasker.sanitize(body)
                 again is SanitizationResult.Sanitized && again.body == body

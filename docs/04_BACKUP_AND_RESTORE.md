@@ -123,3 +123,7 @@ series cadence and dates, account-scoped unique statement hashes and canonical
 CSV mappings. The four tables are replaced inside the existing atomic restore
 transaction. Import hashes continue to prevent duplicates after restoration.
 Original statement files, header text and external provider URIs are excluded.
+
+Logical schemaVersion 8 recognizes metadata-only EMAIL evidence and preserves
+its native Message-ID digests in the existing alias array. The v8 reader accepts
+v1–v7 backups. It uses encryption envelope v1 and Room schema v7.

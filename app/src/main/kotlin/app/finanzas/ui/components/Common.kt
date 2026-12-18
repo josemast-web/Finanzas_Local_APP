@@ -99,3 +99,23 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
         Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }
+
+/** Calm empty state: a short title and one line of guidance (docs/11 UI states). */
+@Composable
+fun EmptyState(title: String, body: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
+    val spacing = LocalSpacing.current
+    Column(
+        modifier = modifier.fillMaxWidth().padding(spacing.screenPadding),
+        verticalArrangement = Arrangement.spacedBy(spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+        Text(
+            body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        action()
+    }
+}

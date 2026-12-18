@@ -51,8 +51,8 @@ fun HomeScreen(
     onAddMovement: () -> Unit,
     onSetupCapture: () -> Unit,
     onCategory: (String?) -> Unit,
-    modifier: Modifier = Modifier,
-    planning: @Composable (Boolean) -> Unit = {}
+    onReview: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val spacing = LocalSpacing.current
     var figuresVisible by rememberSaveable { mutableStateOf(true) }
@@ -78,7 +78,7 @@ fun HomeScreen(
             MonthSummary.Overflow -> WarningBanner(stringResource(R.string.summary_overflow))
             is MonthSummary.Ok -> {
                 BalanceHero(accounts, s, figuresVisible) { figuresVisible = !figuresVisible }
-                planning(figuresVisible)
+                if (s.pendingCount > 0) PendingCard(s, figuresVisible, onReview)
                 if (month.rows.isEmpty()) {
                     EmptyMonth(onAddMovement, onSetupCapture)
                 } else {
@@ -97,7 +97,6 @@ private fun SummaryContent(
     figuresVisible: Boolean,
     onCategory: (String?) -> Unit
 ) {
-    val semantic = LocalSemanticColors.current
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(LocalSpacing.current.l),
@@ -115,18 +114,6 @@ private fun SummaryContent(
             TotalLine(stringResource(R.string.summary_net), net, MaterialTheme.colorScheme.onSurface, big = true)
         }
     }
-    if (s.pendingCount > 0) {
-        Text(
-            pluralStringResource(
-                R.plurals.summary_pending,
-                s.pendingCount,
-                s.pendingCount,
-                if (figuresVisible) Money.format(s.pendingAmountMinor) else stringResource(R.string.hero_hidden)
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = semantic.pending
-        )
-    }
     if (figuresVisible) ExpenseChartsSection(month.month, month.reportRows, categories)
     if (figuresVisible && s.byCategory.isNotEmpty()) {
         SectionHeader(stringResource(R.string.summary_by_category))
@@ -143,6 +130,41 @@ private fun SummaryContent(
                 modifier = Modifier
                     .heightIn(min = LocalSpacing.current.minRowHeight)
                     .clickable { onCategory(total.categoryId) }
+            )
+        }
+    }
+}
+
+/** Pending items sit outside totals; one tap takes the owner to review them. */
+@Composable
+private fun PendingCard(s: MonthSummary.Ok, figuresVisible: Boolean, onReview: () -> Unit) {
+    val semantic = LocalSemanticColors.current
+    Card(
+        onClick = onReview,
+        modifier = Modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = semantic.pending.copy(alpha = PENDING_TINT)
+        )
+    ) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.padding(LocalSpacing.current.l),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text(
+                pluralStringResource(
+                    R.plurals.summary_pending,
+                    s.pendingCount,
+                    s.pendingCount,
+                    if (figuresVisible) Money.format(s.pendingAmountMinor) else stringResource(R.string.hero_hidden)
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                stringResource(R.string.home_review_action),
+                style = MaterialTheme.typography.labelLarge,
+                color = semantic.pending
             )
         }
     }
@@ -177,3 +199,5 @@ private fun EmptyMonth(onAddMovement: () -> Unit, onSetupCapture: () -> Unit) {
         Text(stringResource(R.string.home_setup_capture))
     }
 }
+
+private const val PENDING_TINT = 0.12f
