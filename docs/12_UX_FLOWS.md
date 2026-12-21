@@ -111,9 +111,14 @@ pairs on new captures or via "Buscar transferencias" in Pendientes.
    income/expense pills; its eye button hides all figures on Resumen for this UI
    session. A line chart shows daily gross confirmed expenses and a pie chart
    shows their category distribution, excluding Pending and refunds.
+5. Banner "captura detenida" (last connection time, opens Captura) when notification
+   access is granted and a notification source is enrolled but no listener is bound in
+   this process. It waits 10 seconds for the normal bind and the automatic reconnection.
+6. Banner for backup when none is recorded or the last one is 30 or more days old;
+   it opens Respaldo. Both banners are informational and cannot be dismissed.
 - Loading: skeleton; no zero totals while loading.
 - Overflow: controlled error state with a diagnostics code (LED-02).
-- Tests: UI-01, LED-01, LED-02.
+- Tests: UI-01, LED-01, LED-02, CAP-03, BAK-06.
 
 ## F09 - Plaintext export (CSV) (Phase 4)
 1. Ajustes > Exportar > select range.

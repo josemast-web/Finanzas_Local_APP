@@ -30,6 +30,11 @@
     <string name="home_add_movement">Agregar movimiento</string>
         <string name="banner_sms_revoked">Captura SMS sin permiso. La app sigue funcionando sin captura.</string>
     <string name="banner_notification_revoked">Captura de notificaciones sin acceso. La app sigue funcionando sin captura.</string>
+    <string name="banner_capture_stopped">La captura de notificaciones está detenida. Última conexión: %1$s. Los movimientos que solo llegan por notificación pueden faltar.</string>
+    <string name="banner_capture_action">Revisar captura</string>
+    <string name="banner_backup_never">No hay registro de un respaldo. Si pierdes el teléfono, pierdes tus datos.</string>
+    <string name="banner_backup_stale">Tu último respaldo es del %1$s. Crea uno nuevo.</string>
+    <string name="banner_backup_action">Ir a respaldo</string>
 
     <!-- Ajustes -->
     <string name="settings_capture">Captura</string>

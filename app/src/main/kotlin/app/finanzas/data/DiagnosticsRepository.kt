@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import app.finanzas.capture.CaptureRoute
 import app.finanzas.capture.IngestOutcome
+import app.finanzas.domain.CounterBatch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -42,6 +43,9 @@ data class Diagnostics(
 )
 
 class DiagnosticsRepository(private val store: DataStore<Preferences>, private val processStartMs: Long) {
+    /** Every app's notifications pass here; writing each one would rewrite the store thousands of times. */
+    private val unknownNotifications = CounterBatch(UNKNOWN_BATCH)
+
     val state: Flow<Diagnostics> = store.safeData().map { prefs ->
         Diagnostics(
             lastBackupMs = prefs[LAST_BACKUP],
@@ -72,6 +76,8 @@ class DiagnosticsRepository(private val store: DataStore<Preferences>, private v
         contentPresent: Boolean?
     ): Boolean {
         val keys = RouteKeys.of(route)
+        val unknown = if (!enrolled && route == CaptureRoute.NOTIFICATION) unknownNotifications.add() else 1
+        if (unknown == 0) return true
         return store.safeEdit { prefs ->
             if (enrolled) {
                 prefs[keys.enrolledCount] = prefs[keys.enrolledCount].incrementSaturating()
@@ -79,7 +85,7 @@ class DiagnosticsRepository(private val store: DataStore<Preferences>, private v
                 if (sourceMs != null) prefs[keys.lastEnrolledSource] = sourceMs
                 if (contentPresent == false) prefs[keys.contentAbsent] = prefs[keys.contentAbsent].incrementSaturating()
             } else {
-                prefs[keys.unknownCount] = prefs[keys.unknownCount].incrementSaturating()
+                prefs[keys.unknownCount] = prefs[keys.unknownCount].incrementSaturating(unknown)
             }
         }
     }
@@ -144,6 +150,7 @@ class DiagnosticsRepository(private val store: DataStore<Preferences>, private v
     }
 
     private companion object {
+        const val UNKNOWN_BATCH = 50
         val LISTENER_CONNECTED = booleanPreferencesKey("listener_connected")
         val LISTENER_LAST_CONNECTED = longPreferencesKey("listener_last_connected_ms")
         val LISTENER_LAST_DISCONNECTED = longPreferencesKey("listener_last_disconnected_ms")

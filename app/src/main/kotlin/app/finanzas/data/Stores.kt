@@ -37,8 +37,8 @@ internal suspend fun DataStore<Preferences>.safeEdit(transform: (MutablePreferen
     false
 }
 
-/** Saturating increment for diagnostic counters. */
-internal fun Int?.incrementSaturating(): Int {
+/** Saturating increment for diagnostic counters; [by] is never negative. */
+internal fun Int?.incrementSaturating(by: Int = 1): Int {
     val value = this ?: 0
-    return if (value < Int.MAX_VALUE) value + 1 else value
+    return if (value <= Int.MAX_VALUE - by) value + by else Int.MAX_VALUE
 }

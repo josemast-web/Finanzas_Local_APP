@@ -22,6 +22,14 @@ class RouteStatesTest {
     }
 
     @Test
+    fun stalledCaptureNeedsAccessAnEnrolledSourceAndNoConnection() {
+        assertTrue(RouteStates.notificationStalled(true, false, true))
+        assertFalse(RouteStates.notificationStalled(true, true, true))
+        assertFalse(RouteStates.notificationStalled(false, false, true))
+        assertFalse(RouteStates.notificationStalled(true, false, false))
+    }
+
+    @Test
     fun onlyPermittedConnectedRoutesAreActive() {
         assertFalse(RouteStates.isActive(RouteState.NO_PERMISSION))
         assertFalse(RouteStates.isActive(RouteState.ACTIVE_DISCONNECTED))

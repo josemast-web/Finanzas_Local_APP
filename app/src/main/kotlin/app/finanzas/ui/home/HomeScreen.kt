@@ -50,6 +50,7 @@ fun HomeScreen(
     onShiftMonth: (Long) -> Unit,
     onAddMovement: () -> Unit,
     onSetupCapture: () -> Unit,
+    onBackup: () -> Unit,
     onCategory: (String?) -> Unit,
     onReview: () -> Unit,
     modifier: Modifier = Modifier
@@ -69,6 +70,7 @@ fun HomeScreen(
         if (app.settings.notificationEverEnabled && !app.platform.notificationAccess) {
             WarningBanner(stringResource(R.string.banner_notification_revoked))
         }
+        HomeAlerts(app, onSetupCapture, onBackup)
         if (month == null || accounts == null) {
             LoadingContent(Modifier.heightIn(min = spacing.xxxl * 4))
             return@Column

@@ -18,6 +18,10 @@ object RouteStates {
             else -> RouteState.ACTIVE_OBSERVED
         }
 
+    /** True when the owner expects notification capture but no listener is bound in this process. */
+    fun notificationStalled(accessEnabled: Boolean, listenerConnected: Boolean, hasEnrolledSource: Boolean): Boolean =
+        accessEnabled && hasEnrolledSource && !listenerConnected
+
     fun isActive(state: RouteState): Boolean =
         state == RouteState.ACTIVE_UNTESTED || state == RouteState.ACTIVE_OBSERVED
 }

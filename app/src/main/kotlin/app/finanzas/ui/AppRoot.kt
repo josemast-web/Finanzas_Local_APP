@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,8 +61,10 @@ fun AppRoot(
     val context = LocalContext.current
     val resources = LocalResources.current
     val refresh = { appVm.refreshPlatform(PlatformCapture.read(context)) }
+    var resumeCount by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         refresh()
+        resumeCount++
         onPauseOrDispose { }
     }
     val app by appVm.uiState.collectAsStateWithLifecycle()
@@ -110,6 +113,7 @@ fun AppRoot(
     }
 
     val state = app
+    if (state != null) ListenerRecovery(state, resumeCount)
     when {
         state == null -> LoadingContent()
         accountViews == null -> LoadingContent()

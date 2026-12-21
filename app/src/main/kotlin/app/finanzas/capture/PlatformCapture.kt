@@ -77,6 +77,28 @@ object PlatformCapture {
         NotificationListenerService.requestRebind(listenerComponent(context))
     }
 
+    /**
+     * requestRebind can be a no-op when the system, not the app, dropped the listener. Toggling our
+     * own component makes the system re-evaluate it; the owner's notification access is not changed.
+     */
+    fun refreshListenerComponent(context: Context) {
+        val component = listenerComponent(context)
+        val packages = context.packageManager
+        try {
+            packages.setComponentEnabledSetting(
+                component,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+        } finally {
+            packages.setComponentEnabledSetting(
+                component,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP
+            )
+        }
+    }
+
     private fun start(context: Context, intent: Intent): Boolean = try {
         context.startActivity(intent)
         true
