@@ -1,3 +1,21 @@
+# 0.0.7 - Capture recovery (2026-12-21)
+
+- Opening the app reconnects a stalled notification listener: rebind request first, then a
+  refresh of the app's own component. Notification access is never changed by the app.
+- The unenrolled-notification counter is written in groups of 50 instead of once per event.
+- Install scripts restore and verify HyperOS autostart, which each APK update resets, and
+  set ANDROID_HOME when missing.
+- No schema, backup format, permission or dependency change. Test: CounterBatchTest.
+
+# 0.0.6 - Capture and backup alerts (2026-12-21)
+
+- Resumen warns when the notification listener is not connected, with the last connection
+  time and a shortcut to Captura. HyperOS had blocked autostart on the owner's phone and
+  the listener had not connected since 2026-11-22 without a visible warning.
+- Resumen warns when no backup is recorded or the last one is 30 or more days old.
+- No schema, backup format, permission or dependency change.
+- Tests: RouteStatesTest (stalled capture), BackupReminderTest (30-day limit).
+
 # 0.0.5 - Automatic categories (2026-12-09)
 
 - Six starter category rules (merchant keyword -> Transporte, Alimentacion, Servicios

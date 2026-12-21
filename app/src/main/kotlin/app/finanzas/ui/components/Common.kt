@@ -19,6 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,7 +56,7 @@ fun LoadingContent(modifier: Modifier = Modifier) {
 
 /** Warning banner: pending/warning token plus an icon, never color alone (docs/11 section 15). */
 @Composable
-fun WarningBanner(text: String, modifier: Modifier = Modifier) {
+fun WarningBanner(text: String, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: () -> Unit = {}) {
     val spacing = LocalSpacing.current
     val warning = LocalSemanticColors.current.pending
     Surface(
@@ -70,7 +71,14 @@ fun WarningBanner(text: String, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.Top
         ) {
             Icon(Icons.Outlined.Warning, contentDescription = null, tint = warning)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Column {
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                if (actionLabel != null) {
+                    TextButton(onClick = onAction, modifier = Modifier.heightIn(min = spacing.xxxl)) {
+                        Text(actionLabel)
+                    }
+                }
+            }
         }
     }
 }

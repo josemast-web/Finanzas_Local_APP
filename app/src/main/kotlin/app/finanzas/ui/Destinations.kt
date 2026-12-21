@@ -91,6 +91,7 @@ fun Destination(
             onShiftMonth = ledgerVm::shiftMonth,
             onAddMovement = { nav.push(Route(Dest.FORM)) },
             onSetupCapture = { nav.push(Route(Dest.CAPTURE)) },
+            onBackup = { nav.push(Route(Dest.BACKUP)) },
             onCategory = { nav.reset(Dest.MOVEMENTS, it ?: NO_CATEGORY) },
             onReview = { nav.reset(Dest.PENDING) }
         )

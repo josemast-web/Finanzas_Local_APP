@@ -64,6 +64,7 @@ missing test with a claim that a feature is complete. Actual results are in docu
 | BAK-03 | Invalid JSON/schema/FKs/IDs/amounts. | Live ledger unchanged. |
 | BAK-04 | Crash/disk-full/provider error during restore. | Safe rollback or documented atomic recovery. |
 | BAK-05 | New-phone restore/history reimport. | Old key epoch is not misused; preview prevents silent duplication. |
+| BAK-06 | Backup reminder on Resumen. | Shown when no backup is recorded or it is 30+ days old; hidden after a verified backup; opens Respaldo. |
 | MIG-01 | Install update over previous signed version. | Migration preserves all data; no destructive fallback. |
 | SEC-01 | Final release APK permission inspection. | No INTERNET or ACCESS_NETWORK_STATE; inspector errors fail. |
 | SEC-02 | Merged exported-component review. | Only justified entries; system permissions configured. |

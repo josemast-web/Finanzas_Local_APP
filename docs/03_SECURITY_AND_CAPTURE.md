@@ -125,6 +125,9 @@ Deleting the app does not erase files the user exported through the system picke
 [S4]. Purging tombstones can allow old evidence to be imported again; warn first.
 
 ## Local diagnostics
+The counter of notifications from unenrolled apps is written in groups of 50, so up to 49
+counts may be missing from diagnostics. Enrolled captures are always written immediately.
+
 Show last successful capture, last import, listener connected/disconnected, permission
 states, parser version, pending counts and last successful backup/restore test.
 Do not show a success indicator when no capture route has been tested. Redacted

@@ -1,3 +1,37 @@
+# Capture recovery 0.0.7 (2026-12-21)
+
+Opening the app reconnects a stalled listener; the unenrolled-notification counter is
+batched; install scripts restore HyperOS autostart. No schema, backup or permission change.
+
+| Gate | Result |
+|---|---|
+| `:parser:test :app:testProbeUnitTest` | PASS, 129 parser and 98 app tests. |
+| `ktlintCheck detekt :app:lintDebug :app:assembleDebug` | PASS. Lint 0 errors, 31 warnings. |
+| `tools/verify_apk.py` | PASS. No INTERNET or ACCESS_NETWORK_STATE. |
+| `tools/restore_autostart.bat` on owner phone | PASS, `MIUIOP(10008): allow` verified. |
+| Listener on owner phone (0.0.6, autostart allowed) | PASS, bound again after process restart. |
+| 0.0.7 install on owner phone | PASS; data, SMS permissions and listener binding retained, no crash. |
+| In-app reconnection of a stalled listener on phone | NOT RUN (the listener was already bound). |
+| `tools/build_and_install.bat` end to end | PASS after a fix: HyperOS resets autostart shortly after install, so the script waits, verifies and retries (2 attempts). |
+| `tools/verify_and_install.bat` end to end | NOT RUN. |
+
+# Capture and backup alerts 0.0.6 (2026-12-21)
+
+Resumen warns about a disconnected notification listener and a missing or 30-day-old
+backup (docs/12 F08, FS-25, FS-29). No schema, backup format, permission or dependency change.
+
+| Gate | Result |
+|---|---|
+| `:parser:test :app:testProbeUnitTest` | PASS, 129 parser and 96 app tests. |
+| `ktlintCheck detekt :app:lintDebug` | PASS. Lint 0 errors, 31 warnings (none in the changed banner files). |
+| `:app:assembleDebug` and `tools/verify_apk.py` | PASS. No INTERNET or ACCESS_NETWORK_STATE. |
+| Install on owner phone (`adb install -r`, same signature) | PASS, 0.0.6 launches; no crash; private database and SMS permissions retained. Autostart still `ignore`, listener not bound. |
+| Banner display on phone, TalkBack, 200% font | NOT RUN. |
+| Room device suite | NOT RUN (no DB change). |
+
+Owner-phone finding on 0.0.5: `MIUIOP(10008): ignore` blocked autostart, no process ran
+after a reboot, and the listener had last connected on 2026-11-22 (CAP-03 gap confirmed).
+
 # Notification coverage and simpler UI 0.0.4 (2026-12-09)
 
 Bancolombia parser v7 / sanitizer v3 and Nu/Nequi parser v2. No schema, backup format,

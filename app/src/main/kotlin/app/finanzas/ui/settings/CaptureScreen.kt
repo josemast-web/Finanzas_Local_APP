@@ -163,6 +163,7 @@ fun CaptureScreen(
                     Button(
                         onClick = {
                             PlatformCapture.requestRebind(context)
+                            PlatformCapture.refreshListenerComponent(context)
                             onRefresh()
                         },
                         modifier = Modifier
