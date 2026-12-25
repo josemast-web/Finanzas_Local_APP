@@ -87,6 +87,7 @@ fun AppRoot(
             ActionResult.Saved, ActionResult.SavedSharedLast4 -> {
                 saving = false
                 ledgerVm.clearResult()
+                if (current.isPayrollForm()) appVm.completePayroll()
                 if (current.dest in POP_ON_SAVE) nav.pop()
                 if (r == ActionResult.SavedSharedLast4) snackbar.showSnackbar(sharedLast4)
             }
@@ -128,6 +129,7 @@ fun AppRoot(
                 onOpenNotificationSettings = { PlatformCapture.openNotificationAccess(context) }
             )
         else -> {
+            PayrollPermission(state.settings.reminderPermissionAsked, appVm::onReminderPermissionAnswered)
             BackHandler(enabled = stack.size > 1 || current.dest != Dest.HOME) {
                 if (stack.size > 1) nav.pop() else nav.reset(Dest.HOME)
             }

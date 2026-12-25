@@ -1,3 +1,13 @@
+# 0.0.8 - Payroll reminder (2026-12-25)
+
+- On day 30 (last day of February) at 09:00 Bogota time a notification asks the owner to
+  register payroll income. Resumen shows a notice for up to 10 more days with "Registrar
+  nómina" (income form) and "Ya lo registré". No income is created automatically.
+- One inexact AlarmManager alarm; restored after reboot, update and clock changes. New
+  permissions: POST_NOTIFICATIONS (asked once) and RECEIVE_BOOT_COMPLETED. The new receiver
+  is not exported.
+- No schema, backup format or dependency change. Tests: PayrollReminderTest, RouteCodecTest.
+
 # 0.0.7 - Capture recovery (2026-12-21)
 
 - Opening the app reconnects a stalled notification listener: rebind request first, then a

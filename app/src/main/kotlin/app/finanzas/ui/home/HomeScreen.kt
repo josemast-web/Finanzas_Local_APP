@@ -51,6 +51,8 @@ fun HomeScreen(
     onAddMovement: () -> Unit,
     onSetupCapture: () -> Unit,
     onBackup: () -> Unit,
+    onRegisterPayroll: () -> Unit,
+    onPayrollDone: () -> Unit,
     onCategory: (String?) -> Unit,
     onReview: () -> Unit,
     modifier: Modifier = Modifier
@@ -64,6 +66,7 @@ fun HomeScreen(
             .padding(spacing.screenPadding),
         verticalArrangement = Arrangement.spacedBy(spacing.m)
     ) {
+        PayrollNotice(app.settings.payrollDoneMonth, onRegisterPayroll, onPayrollDone)
         if (app.settings.smsEverGranted && !app.platform.smsReceiveGranted) {
             WarningBanner(stringResource(R.string.banner_sms_revoked))
         }

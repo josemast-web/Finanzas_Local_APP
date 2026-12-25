@@ -34,6 +34,13 @@
     <string name="banner_capture_action">Revisar captura</string>
     <string name="banner_backup_never">No hay registro de un respaldo. Si pierdes el teléfono, pierdes tus datos.</string>
     <string name="banner_backup_stale">Tu último respaldo es del %1$s. Crea uno nuevo.</string>
+    <string name="payroll_channel">Recordatorio de nómina</string>
+    <string name="payroll_notification_title">Registra tu pago de nómina</string>
+    <string name="payroll_notification_text">Abre Finanzas y agrega el ingreso de este mes.</string>
+    <string name="payroll_notice_title">Registra tu pago de nómina</string>
+    <string name="payroll_notice_body">Fecha de pago: %1$s. Si el ingreso ya aparece en Pendientes, confírmalo allí para no contarlo dos veces.</string>
+    <string name="payroll_notice_register">Registrar nómina</string>
+    <string name="payroll_notice_done">Ya lo registré</string>
     <string name="banner_backup_action">Ir a respaldo</string>
 
     <!-- Ajustes -->

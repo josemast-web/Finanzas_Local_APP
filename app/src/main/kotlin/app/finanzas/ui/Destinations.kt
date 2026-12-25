@@ -92,6 +92,8 @@ fun Destination(
             onAddMovement = { nav.push(Route(Dest.FORM)) },
             onSetupCapture = { nav.push(Route(Dest.CAPTURE)) },
             onBackup = { nav.push(Route(Dest.BACKUP)) },
+            onRegisterPayroll = { nav.push(payrollFormRoute(System.currentTimeMillis())) },
+            onPayrollDone = appVm::completePayroll,
             onCategory = { nav.reset(Dest.MOVEMENTS, it ?: NO_CATEGORY) },
             onReview = { nav.reset(Dest.PENDING) }
         )

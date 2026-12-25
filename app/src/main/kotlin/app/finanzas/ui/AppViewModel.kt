@@ -107,6 +107,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Uses the app scope: saving the form or leaving Resumen must not cancel it. */
+    fun completePayroll() {
+        container.appScope.launch { container.payroll.complete() }
+    }
+
+    fun onReminderPermissionAnswered() {
+        container.appScope.launch {
+            container.settings.markReminderPermissionAsked()
+            container.payroll.sync()
+        }
+    }
+
     fun enroll(route: CaptureRoute, key: String, label: String, bankId: String?, format: AmountFormat?) {
         viewModelScope.launch { _enrollResult.value = container.sources.enroll(route, key, label, bankId, format) }
     }

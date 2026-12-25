@@ -66,6 +66,9 @@ missing test with a claim that a feature is complete. Actual results are in docu
 | BAK-05 | New-phone restore/history reimport. | Old key epoch is not misused; preview prevents silent duplication. |
 | BAK-06 | Backup reminder on Resumen. | Shown when no backup is recorded or it is 30+ days old; hidden after a verified backup; opens Respaldo. |
 | MIG-01 | Install update over previous signed version. | Migration preserves all data; no destructive fallback. |
+| NOM-01 | Payroll due date, window and next alarm. | Day 30 or last day of February; notice ends after 10 days; next alarm is always in the future. |
+| NOM-02 | Payroll notification on the phone. | One notification per month from 09:00, also after a reboot; no amount or account shown; permission denial leaves the Resumen notice. |
+| NOM-03 | Answer the payroll notice. | Saving its income form or "Ya lo registré" closes it for that month only; no income is created automatically. |
 | SEC-01 | Final release APK permission inspection. | No INTERNET or ACCESS_NETWORK_STATE; inspector errors fail. |
 | SEC-02 | Merged exported-component review. | Only justified entries; system permissions configured. |
 | SEC-03 | Cloud/D2D backup behavior. | Financial data excluded on tested platform; limitations documented. |

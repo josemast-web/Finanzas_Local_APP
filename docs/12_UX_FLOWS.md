@@ -267,3 +267,19 @@ includes it as a Pending review item. An explicit import commits the new items
 and any checked cases. A ledger change refreshes the preview and requires
 confirmation. Canceling the picker returns to the import screen. A successful
 import reports committed counts.
+
+## F19 - Payroll reminder
+
+1. On day 30 at 09:00 America/Bogota (last day of a shorter month) a high-importance
+   notification says "Registra tu pago de nómina". It shows no amount, account or bank.
+   Tapping it opens the app behind the normal lock.
+2. From that day Resumen shows a notice at the top until the owner answers, for at most
+   10 more days. "Registrar nómina" opens a new movement with type Ingreso; saving it closes
+   the notice. "Ya lo registré" closes it without creating anything.
+3. The notice points to Pendientes, where a captured payroll SMS waits, to avoid a duplicate.
+- The app never creates or confirms payroll income by itself.
+- Android 13+: notification permission is asked once after unlock. If denied, only the
+  Resumen notice remains.
+- The alarm is inexact and may arrive late. A phone that was off on day 30 notifies when
+  the app process next starts within the window.
+- Tests: NOM-01..03.

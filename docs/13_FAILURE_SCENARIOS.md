@@ -44,6 +44,7 @@ General rules:
 | FS-24 | Inbox contains more than 3,000 eligible rows | Do not start a bulk import without a bounded plan. | TOO_MANY_SMS. | HIST-02 |
 | FS-25 | HyperOS blocks listener autostart | Show disconnected on a new app process even if prior stored status was connected; on each resume request a rebind, then refresh the app's own listener component; guide owner to autostart and battery settings. The PC install scripts restore and verify autostart after an update. | Banner on Resumen with last connection time, leading to the rebind action in Captura. SMS autostart blocking is not detectable and is not claimed. | CAP-03 |
 | FS-29 | No backup recorded, or the last one is 30 or more days old | Remind only; never block use or create a backup without the passphrase. | Banner on Resumen that opens Respaldo. | BAK-06 |
+| FS-30 | Payroll notification blocked: permission denied, OEM autostart block, force stop or phone off on day 30 | Do not mark the month as notified; retry on the next app start within the window. | Notice on Resumen for up to 10 days after the due date. | NOM-02 |
 | FS-26 | Chart data has an invalid date or checked total overflows | Do not draw a plausible graph or change totals; show chart unavailable. | "No se pueden calcular las gráficas". | UI-05 |
 | FS-27 | Swipe attempts to confirm an unresolved, duplicate or unpaired transfer | Disable the shortcut; keep the row for detail review. Ignore requires a second tap. | Row remains in Pendientes. | UI-06 |
 

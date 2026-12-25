@@ -3,18 +3,31 @@ package app.finanzas.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import java.time.YearMonth
+import java.time.format.DateTimeParseException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-data class AppSettings(val onboardingDone: Boolean, val smsEverGranted: Boolean, val notificationEverEnabled: Boolean)
+data class AppSettings(
+    val onboardingDone: Boolean,
+    val smsEverGranted: Boolean,
+    val notificationEverEnabled: Boolean,
+    val payrollDoneMonth: YearMonth?,
+    val payrollNotifiedMonth: YearMonth?,
+    val reminderPermissionAsked: Boolean
+)
 
 class SettingsRepository(private val store: DataStore<Preferences>) {
     val settings: Flow<AppSettings> = store.safeData().map { prefs ->
         AppSettings(
             onboardingDone = prefs[ONBOARDING_DONE] ?: false,
             smsEverGranted = prefs[SMS_EVER_GRANTED] ?: false,
-            notificationEverEnabled = prefs[NOTIFICATION_EVER_ENABLED] ?: false
+            notificationEverEnabled = prefs[NOTIFICATION_EVER_ENABLED] ?: false,
+            payrollDoneMonth = prefs[PAYROLL_DONE_MONTH].toYearMonth(),
+            payrollNotifiedMonth = prefs[PAYROLL_NOTIFIED_MONTH].toYearMonth(),
+            reminderPermissionAsked = prefs[REMINDER_PERMISSION_ASKED] ?: false
         )
     }
 
@@ -24,6 +37,21 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun markNotificationEnabled(): Boolean = store.safeEdit { it[NOTIFICATION_EVER_ENABLED] = true }
 
+    suspend fun markPayrollDone(month: YearMonth): Boolean =
+        store.safeEdit { it[PAYROLL_DONE_MONTH] = month.toString() }
+
+    suspend fun markPayrollNotified(month: YearMonth): Boolean =
+        store.safeEdit { it[PAYROLL_NOTIFIED_MONTH] = month.toString() }
+
+    suspend fun markReminderPermissionAsked(): Boolean = store.safeEdit { it[REMINDER_PERMISSION_ASKED] = true }
+
+    /** An unreadable value counts as absent: the reminder may repeat, but is never lost. */
+    private fun String?.toYearMonth(): YearMonth? = try {
+        this?.let(YearMonth::parse)
+    } catch (e: DateTimeParseException) {
+        null
+    }
+
     suspend fun defaultRulesSeeded(): Boolean = store.safeData().first()[DEFAULT_RULES_SEEDED] ?: false
 
     suspend fun markDefaultRulesSeeded(): Boolean = store.safeEdit { it[DEFAULT_RULES_SEEDED] = true }
@@ -32,6 +60,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val SMS_EVER_GRANTED = booleanPreferencesKey("sms_ever_granted")
         val NOTIFICATION_EVER_ENABLED = booleanPreferencesKey("notification_ever_enabled")
+
+        val PAYROLL_DONE_MONTH = stringPreferencesKey("payroll_done_month")
+        val PAYROLL_NOTIFIED_MONTH = stringPreferencesKey("payroll_notified_month")
+        val REMINDER_PERMISSION_ASKED = booleanPreferencesKey("reminder_permission_asked")
 
         /** Starter category rules are seeded once, so an owner deletion is respected. */
         val DEFAULT_RULES_SEEDED = booleanPreferencesKey("default_category_rules_v1")

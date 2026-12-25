@@ -26,6 +26,11 @@ The final debug APK manifest has only the launcher and protected SMS receiver
 exported; Compose PreviewActivity and the profile installer receiver were removed.
 Runtime component and capture behavior still need testing on the intended route.
 
+The payroll reminder receiver (docs/12 F19) is exported=false. It handles the app's own
+alarm and system boot, update and clock broadcasts. POST_NOTIFICATIONS and
+RECEIVE_BOOT_COMPLETED are used only for this reminder; its notification has no financial data.
+Settings store only the last answered and notified months, outside the backup.
+
 ## Phone capture trial
 Record device/model/build, target SDK, APK hash, signature, installation route,
 permission status and actual callback result. Test after a normal install, reboot,

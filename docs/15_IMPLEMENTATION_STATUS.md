@@ -1,3 +1,18 @@
+# Payroll reminder 0.0.8 (2026-12-25)
+
+Monthly payroll notification and Resumen notice (docs/12 F19, FS-30). Two permissions and one
+non-exported receiver added. No schema, backup or dependency change.
+
+| Gate | Result |
+|---|---|
+| `:parser:test :app:testProbeUnitTest` | PASS, 129 parser and 104 app tests (NOM-01). |
+| `ktlintCheck detekt :app:lintDebug :app:assembleDebug` | PASS. Lint 0 errors, 31 warnings. |
+| `tools/verify_apk.py` | PASS. No INTERNET or ACCESS_NETWORK_STATE. |
+| Exported components in the debug APK | PASS: only MainActivity and the protected SmsReceiver. |
+| 0.0.8 install on owner phone (`adb install -r`, wireless debugging) | PASS; first-install date and SMS permissions retained, app opens, no crash logged, autostart verified. |
+| Notification permission and alarm on owner phone | PASS: granted by the owner; alarm set for 2026-12-30 09:00 with a one-hour system window. |
+| Notification display, Resumen notice and its buttons on phone (NOM-02/03) | NOT RUN; first real date is 2026-12-30. |
+
 # Capture recovery 0.0.7 (2026-12-21)
 
 Opening the app reconnects a stalled listener; the unenrolled-notification counter is
@@ -298,7 +313,7 @@ until the device trial (docs/14) and the restore rehearsal (BAK-02, REL-02) pass
 | ID | Decision | Reason |
 |---|---|---|
 | R1 | Manual dependency container instead of Hilt | Small graph; avoids annotation processing risk on AGP 9 built-in Kotlin. Hilt can be added later without schema impact. |
-| R2 | No WorkManager yet | Ingestion completes inside the receiver's goAsync window; no background promise is made. |
+| R2 | No WorkManager yet | Ingestion completes inside the receiver's goAsync window; no background promise is made. The payroll reminder uses one inexact AlarmManager alarm. |
 | R3 | Unknown senders: stored only when the text matches a known bank template; otherwise counted only | Avoids keeping metadata about every personal SMS. Notifications from unenrolled apps are never processed. |
 | R4 | Supported Bancolombia `Transferiste` SMS are expenses when the account resolves; other transfer proposals remain Pending | This is the owner's rule for the validated SMS structure; unresolved or similar movements still need review. |
 | R5 | Enrollment stores bank template and explicit amount format (1.234,56 or 1,234.56) | Template format must be explicit (CLAUDE.md); missing format sends messages to Pendientes. |

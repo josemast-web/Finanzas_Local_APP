@@ -18,6 +18,7 @@ import app.finanzas.data.db.FinanzasDatabase
 import app.finanzas.data.diagnosticsStore
 import app.finanzas.data.settingsStore
 import app.finanzas.data.sourcesStore
+import app.finanzas.reminder.PayrollReminders
 import app.finanzas.security.AppLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ class AppContainer(context: Context) {
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val database: FinanzasDatabase = FinanzasDatabase.build(context)
     val settings = SettingsRepository(context.settingsStore)
+    val payroll = PayrollReminders(context, settings)
     val sources = SourceRepository(context.sourcesStore)
     val diagnostics = DiagnosticsRepository(context.diagnosticsStore, System.currentTimeMillis())
     private val restoreLock = Mutex()
@@ -57,6 +59,7 @@ class AppContainer(context: Context) {
 
     init {
         appScope.launch { planning.detect() }
+        appScope.launch { payroll.sync() }
         appScope.launch {
             if (BuildConfig.APPLICATION_ID == "app.finanzas" && !settings.settings.first().onboardingDone) {
                 sources.enrollInstalledBankApps(InstalledBankApps.installed(context.packageManager))
