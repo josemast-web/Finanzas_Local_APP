@@ -3,6 +3,8 @@ package app.finanzas.backup
 import app.finanzas.data.db.CategoryKind
 import app.finanzas.data.db.RecurringSeriesEntity
 import app.finanzas.data.db.StatementImportEntity
+import app.finanzas.domain.NuPlan
+import app.finanzas.domain.NuSavings
 import app.finanzas.domain.RecurringPayments
 import app.finanzas.domain.StatementMapping
 import java.time.LocalDate
@@ -16,7 +18,20 @@ internal object PlanningValidation {
     fun validate(s: BackupSnapshot): String? {
         val accounts = s.accounts.filter { it.owned }.mapTo(hashSetOf()) { it.id }
         val categories = s.categories.filter { it.kind != CategoryKind.INCOME }.mapTo(hashSetOf()) { it.id }
-        return budgets(s, categories) ?: series(s, accounts) ?: statements(s, accounts)
+        return budgets(s, categories) ?: series(s, accounts) ?: statements(s, accounts) ?: nuPositions(s)
+    }
+
+    private fun nuPositions(s: BackupSnapshot): String? {
+        val accounts = s.accounts.filter(NuSavings::isNu).mapTo(hashSetOf()) { it.id }
+        return when {
+            s.nuPositions.size > MAX_ROWS -> "NU_COUNT"
+            duplicates(s.nuGoals.map { it.accountId }) -> "NU_GOAL_DUPLICATE"
+            s.nuGoals.any { it.accountId !in accounts || !NuPlan.valid(it) } -> "NU_GOAL"
+            duplicates(s.nuPositions.map { it.id }) -> "NU_DUPLICATE"
+            s.nuPositions.any { it.accountId !in accounts || !NuSavings.valid(it) } -> "NU_POSITION"
+            s.nuPositions.groupBy { it.accountId }.values.any { NuSavings.breakdown(null, it) == null } -> "NU_TOTAL"
+            else -> null
+        }
     }
 
     private fun budgets(s: BackupSnapshot, categories: Set<String>): String? = when {

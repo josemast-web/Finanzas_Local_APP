@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -24,18 +26,21 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import app.finanzas.R
 import app.finanzas.data.db.LedgerStatus
 import app.finanzas.data.db.TimeBasis
@@ -52,9 +57,14 @@ import java.time.YearMonth
 fun typeColor(type: TxType): Color = when (type) {
     TxType.INCOME, TxType.REFUND -> LocalSemanticColors.current.income
     TxType.EXPENSE -> LocalSemanticColors.current.expense
-    TxType.TRANSFER_OUT, TxType.TRANSFER_IN -> MaterialTheme.colorScheme.primary
+    TxType.TRANSFER_OUT, TxType.TRANSFER_IN -> LocalSemanticColors.current.transfer
     TxType.ADJUSTMENT -> MaterialTheme.colorScheme.onSurfaceVariant
 }
+
+/** Opaque, so the swipe background never shows through a row at rest. */
+@Composable
+fun pendingContainer(): Color =
+    LocalSemanticColors.current.pending.copy(alpha = PENDING_TINT).compositeOver(MaterialTheme.colorScheme.surface)
 
 @Composable
 fun TypeIcon(type: TxType) {
@@ -90,11 +100,13 @@ fun TransactionRowItem(
     row: TransactionRow,
     selected: Boolean? = null,
     onLongClick: (() -> Unit)? = null,
+    showDate: Boolean = true,
     onClick: () -> Unit
 ) {
     val tx = row.tx
     val pending = tx.status == LedgerStatus.PENDING
-    val time = LedgerTime.display(LedgerTime.fromStorage(tx.occurredAt))
+    val local = LedgerTime.fromStorage(tx.occurredAt)
+    val time = if (showDate) LedgerTime.display(local) else LedgerTime.displayTime(local)
     val approx = if (tx.timeBasis ==
         TimeBasis.SOURCE_FALLBACK
     ) {
@@ -103,7 +115,12 @@ fun TransactionRowItem(
         ""
     }
     val typeLabel = stringResource(Labels.type(tx.type))
-    val title = tx.merchant ?: row.categoryName ?: tx.note?.takeIf { it.isNotBlank() } ?: typeLabel
+    val title = payeeTitle(tx) ?: row.categoryName ?: tx.note?.takeIf { it.isNotBlank() } ?: typeLabel
+    val category = when {
+        tx.type !in CATEGORIZED -> null
+        row.categoryName == null -> stringResource(R.string.no_category)
+        else -> row.categoryName.takeIf { it != title }
+    }
     val account = row.accountLabel ?: stringResource(R.string.no_account)
     val unconfirmed = stringResource(R.string.badge_unconfirmed)
     val spoken = typeLabel + ", " + Money.spoken(tx.amountMinor) + (if (pending) ", $unconfirmed" else "")
@@ -117,18 +134,32 @@ fun TransactionRowItem(
         } else {
             ListItemDefaults.colors(
                 containerColor = if (pending) {
-                    LocalSemanticColors.current.pending.copy(alpha = 0.10f)
+                    pendingContainer()
                 } else {
                     MaterialTheme.colorScheme.surface
                 }
             )
         },
         leadingContent = {
-            if (selected != null) Checkbox(checked = selected, onCheckedChange = null) else TypeIcon(tx.type)
+            if (selected !=
+                null
+            ) {
+                Checkbox(checked = selected, onCheckedChange = null)
+            } else {
+                PayeeBadge(tx.merchant, tx.type)
+            }
         },
         headlineContent = { Text(title) },
         supportingContent = {
-            Text("$time$approx - $account" + if (pending) " - $unconfirmed" else "")
+            Text(
+                listOfNotNull(
+                    category,
+                    "$time$approx",
+                    account,
+                    unconfirmed.takeIf { pending },
+                    stringResource(R.string.excluded_badge).takeIf { tx.excludeFromReports }
+                ).joinToString(" · ")
+            )
         },
         trailingContent = {
             Row(
@@ -149,25 +180,32 @@ fun TransactionRowItem(
     )
 }
 
+internal const val PENDING_TINT = 0.10f
+private val CATEGORIZED = setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND)
+
 @Composable
 fun MonthHeader(month: YearMonth, onShift: (Long) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onShift(-1) }) {
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-                contentDescription = stringResource(R.string.cd_prev_month)
+    Surface(Modifier.fillMaxWidth(), shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.padding(horizontal = LocalSpacing.current.xs), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onShift(-1) }) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+                    contentDescription = stringResource(R.string.cd_prev_month)
+                )
+            }
+            Text(
+                LedgerTime.displayMonth(month),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
             )
-        }
-        Text(
-            LedgerTime.displayMonth(month),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(onClick = { onShift(1) }) {
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.cd_next_month)
-            )
+            IconButton(onClick = { onShift(1) }) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.cd_next_month)
+                )
+            }
         }
     }
 }

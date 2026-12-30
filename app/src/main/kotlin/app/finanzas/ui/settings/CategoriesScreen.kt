@@ -2,7 +2,9 @@ package app.finanzas.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,8 +30,10 @@ import app.finanzas.data.db.CategoryEntity
 import app.finanzas.data.db.CategoryKind
 import app.finanzas.domain.CategoryStyle
 import app.finanzas.ui.components.ChoiceDialog
+import app.finanzas.ui.components.IconTile
 import app.finanzas.ui.components.Labels
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.RowGroup
 import app.finanzas.ui.components.categoryColor
 import app.finanzas.ui.components.categoryIcon
 import app.finanzas.ui.theme.LocalSpacing
@@ -50,14 +54,13 @@ fun CategoriesScreen(
         return
     }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalSpacing.current.screenPadding)) {
-        categories.forEach { category ->
+        RowGroup(categories) { category ->
             ListItem(
                 headlineContent = { Text(category.name) },
                 leadingContent = {
-                    Icon(
-                        categoryIcon(category.iconKey),
-                        contentDescription = null,
-                        tint = categoryColor(category.colorKey)
+                    IconTile(
+                        categoryIcon(CategoryStyle.iconOf(category)),
+                        categoryColor(CategoryStyle.colorOf(category))
                     )
                 },
                 supportingContent = {
@@ -89,7 +92,9 @@ fun CategoriesScreen(
                 modifier = Modifier.clickable { editing = category }
             )
         }
-        Button(onClick = { adding = true }) { Text(stringResource(R.string.categories_add)) }
+        Button(onClick = {
+            adding = true
+        }, modifier = Modifier.padding(top = LocalSpacing.current.m)) { Text(stringResource(R.string.categories_add)) }
     }
     if (adding || editing != null) {
         CategoryEditor(editing, categories, { category ->
@@ -160,19 +165,19 @@ private fun CategoryEditor(
                             selected = key == draft.colorKey,
                             onClick = { draft = draft.copy(colorKey = key) },
                             leadingIcon = {
-                                Icon(categoryIcon(draft.iconKey), null, tint = categoryColor(key))
+                                Icon(categoryIcon(CategoryStyle.iconOf(draft)), null, tint = categoryColor(key))
                             },
                             label = { Text(stringResource(COLOR_LABELS[index])) }
                         )
                     }
                 }
                 Text(stringResource(R.string.category_icon))
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.xs)) {
                     CategoryStyle.icons.forEachIndexed { index, key ->
                         FilterChip(selected = key == draft.iconKey, onClick = {
                             draft = draft.copy(iconKey = key)
                         }, leadingIcon = {
-                            Icon(categoryIcon(key), null)
+                            Icon(categoryIcon(CategoryStyle.iconOf(draft.copy(iconKey = key))), null)
                         }, label = { Text(stringResource(ICON_LABELS[index])) })
                     }
                 }
@@ -206,4 +211,9 @@ private fun CategoryEditor(
 private val COLOR_LABELS =
     listOf(R.string.color_blue, R.string.color_purple, R.string.color_teal, R.string.color_orange, R.string.color_gray)
 private val ICON_LABELS =
-    listOf(R.string.icon_cart, R.string.icon_home, R.string.icon_favorite, R.string.icon_star, R.string.icon_build)
+    listOf(
+        R.string.icon_auto, R.string.icon_home, R.string.icon_favorite, R.string.icon_star, R.string.icon_build,
+        R.string.icon_food, R.string.icon_car, R.string.icon_bag, R.string.icon_receipt, R.string.icon_health,
+        R.string.icon_school, R.string.icon_phone, R.string.icon_movie, R.string.icon_flight, R.string.icon_gift,
+        R.string.icon_pet, R.string.icon_money
+    )

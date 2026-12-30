@@ -12,13 +12,16 @@ import app.finanzas.data.AccountRepository
 import app.finanzas.data.CategoryRepository
 import app.finanzas.data.DiagnosticsRepository
 import app.finanzas.data.LedgerRepository
+import app.finanzas.data.NuPositionRepository
 import app.finanzas.data.SettingsRepository
 import app.finanzas.data.SourceRepository
+import app.finanzas.data.UndoRepository
 import app.finanzas.data.db.FinanzasDatabase
 import app.finanzas.data.diagnosticsStore
 import app.finanzas.data.settingsStore
 import app.finanzas.data.sourcesStore
 import app.finanzas.reminder.PayrollReminders
+import app.finanzas.reminder.SpendingAlerts
 import app.finanzas.security.AppLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +36,7 @@ class AppContainer(context: Context) {
     val database: FinanzasDatabase = FinanzasDatabase.build(context)
     val settings = SettingsRepository(context.settingsStore)
     val payroll = PayrollReminders(context, settings)
+    val spending = SpendingAlerts(context, database, settings)
     val sources = SourceRepository(context.sourcesStore)
     val diagnostics = DiagnosticsRepository(context.diagnosticsStore, System.currentTimeMillis())
     private val restoreLock = Mutex()
@@ -40,7 +44,9 @@ class AppContainer(context: Context) {
     internal val emailImport = app.finanzas.data.EmailImportRepository(database, restoreLock)
     val statements = app.finanzas.data.StatementRepository(database, restoreLock)
     val ledger = LedgerRepository(database, restoreLock)
+    val undo = UndoRepository(database, restoreLock)
     val accounts = AccountRepository(database, restoreLock)
+    val nu = NuPositionRepository(database, restoreLock)
     val categories = CategoryRepository(database, restoreLock)
     val automation = app.finanzas.data.AutomationRepository(database, restoreLock)
     val classifications = app.finanzas.data.ClassificationRepository(database, restoreLock)
@@ -58,6 +64,7 @@ class AppContainer(context: Context) {
     val appLock = AppLock()
 
     init {
+        spending.start(appScope)
         appScope.launch { planning.detect() }
         appScope.launch { payroll.sync() }
         appScope.launch {

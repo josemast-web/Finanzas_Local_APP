@@ -26,7 +26,25 @@ class SummaryCalculatorTest {
         assertEquals(200_000, s.expenseMinor)
         assertEquals(300_000, s.netMinor)
         assertEquals(1, s.pendingCount)
-        assertEquals(50_000, s.pendingAmountMinor)
+        assertEquals(50_000, s.pendingOutMinor)
+        assertEquals(0, s.pendingInMinor)
+    }
+
+    // LED-08: income and expense waiting for review are never added together.
+    @Test
+    fun pendingIncomeAndExpenseStayApart() {
+        val s = SummaryCalculator.compute(
+            listOf(
+                m(TxType.INCOME, 900_000, LedgerStatus.PENDING),
+                m(TxType.REFUND, 10_000, LedgerStatus.PENDING),
+                m(TxType.EXPENSE, 50_000, LedgerStatus.PENDING),
+                m(TxType.TRANSFER_OUT, 5_000, LedgerStatus.PENDING, cat = null)
+            )
+        ) as MonthSummary.Ok
+        assertEquals(910_000, s.pendingInMinor)
+        assertEquals(55_000, s.pendingOutMinor)
+        assertEquals(4, s.pendingCount)
+        assertEquals(0, s.netMinor)
     }
 
     @Test

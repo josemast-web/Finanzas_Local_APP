@@ -25,6 +25,8 @@ object BackupCodec {
             "zoneId" to JsonPrimitive(s.zoneId),
             "currency" to JsonPrimitive(s.currency),
             "accounts" to JsonArray(s.accounts.map(EntityJson::account)),
+            "nuPositions" to JsonArray(s.nuPositions.map(PlanningJson::nuPosition)),
+            "nuGoals" to JsonArray(s.nuGoals.map(PlanningJson::goal)),
             "debitCards" to JsonArray(s.debitCards.map(EntityJson::debitCard)),
             "categories" to JsonArray(s.categories.map(EntityJson::category)),
             "rawMessages" to JsonArray(s.rawMessages.map(EntityJson::raw)),
@@ -70,6 +72,12 @@ object BackupCodec {
             zoneId = root.str("zoneId"),
             currency = root.str("currency"),
             accounts = accounts.map { it.copy(debitCardLast4 = null) },
+            nuGoals = if (version < NU_VERSION) emptyList() else root.list("nuGoals", PlanningJson::toGoal),
+            nuPositions = if (version < NU_VERSION) {
+                emptyList()
+            } else {
+                root.list("nuPositions", PlanningJson::toNuPosition)
+            },
             categories = root.list("categories") { EntityJson.toCategory(it, version) },
             rawMessages = root.list("rawMessages", EntityJson::toRaw),
             aliases = root.list("aliases", EntityJson::toAlias),
@@ -103,5 +111,6 @@ object BackupCodec {
         if (version < PLANNING_SCHEMA_VERSION) emptyList() else list(key, decode)
 
     private const val PLANNING_SCHEMA_VERSION = 7
+    private const val NU_VERSION = 9
     private const val MULTI_CARD_SCHEMA_VERSION = 4
 }

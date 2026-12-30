@@ -1,3 +1,114 @@
+# Fin$Easy 0.0.17 (2026-12-30)
+
+Visual redesign, stage 5: Resumen and the remaining screens use the calendar style (docs/11
+section 9). All five stages have code. Room v8, backup v9 and the permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 144 app tests; palette tests now cover pending rows and icon tiles. |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. 0.0.17-probe updated in place; the process started without a crash behind the lock screen. |
+| Owner package updated | PASS. 0.0.11 to 0.0.17 in place (debug build, same signature and Room v8 schema). Original install date, permissions and notification access kept; launches without a crash. No backup had been recorded on the phone. |
+| Visual review by the owner | PASS on the probe ("Se ve bien"), without a per-screen checklist. |
+| Full UI-17 matrix: small width, 200% text and swipes on every screen | NOT RUN. |
+| Animations, calendar, planned card, floating bar and TalkBack (UI-16, CAL-03, PLN-01, UI-13, UI-15) | NOT RUN. |
+
+# Fin$Easy 0.0.16 (2026-12-30)
+
+Visual redesign, stage 4: sheet turn and rolling amounts (docs/11 section 16). Stage 5
+(Resumen and other screens) is not started. Room v8, backup v9 and the permission set are
+unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 144 app tests, including which sheet turns. |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. 0.0.16-probe updated in place, cold launch without a crash. The owner app stays at 0.0.11, untouched. |
+| Animations on a device, including turn direction, smoothness and animations off (UI-16) | NOT RUN. |
+| Calendar and planned card on a device, small width, TalkBack, 200% text (CAL-03, PLN-01, UI-13, UI-15) | NOT RUN. |
+
+# Fin$Easy 0.0.15 (2026-12-30)
+
+Visual redesign, stage 3: planned payments (docs/02, docs/11 section 16). Stages 4
+(animations) and 5 (Resumen and other screens) are not started. Room v8, backup v9 and
+the permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 142 app tests, including the planned-payment rules. |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. 0.0.15-probe updated in place, cold launch without a crash. The owner app stays at 0.0.11, untouched. |
+| Calendar and planned card on a device, small width, TalkBack, 200% text (CAL-03, PLN-01, UI-13, UI-15) | NOT RUN. |
+
+# Fin$Easy 0.0.14 (2026-12-30)
+
+Visual redesign, stage 2: calendar and category icons (docs/11 section 16). Room v8,
+backup v9 and the permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 137 app tests, including the main movement and total of a day. |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. 0.0.14-probe updated in place, cold launch without a crash. The owner app stays at 0.0.11, untouched. |
+| Calendar on a device, small width, TalkBack, 200% text (CAL-03, UI-13, UI-15) | NOT RUN. |
+
+# Fin$Easy 0.0.13 (2026-12-30)
+
+Visual redesign, stage 1 (docs/11 sections 3, 6 and 10). Room v8, backup v9 and the
+permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 133 app tests, including palette contrast (UI-14). |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. `app.finanzas.probe` 0.0.13-probe updated in place, cold launch without a crash. The owner app stays at 0.0.11, untouched. |
+| Visual review on the phone, small width, TalkBack, 200% text (UI-13, UI-15) | NOT RUN. |
+
+# Fin$Easy 0.0.12 (2026-12-30)
+
+UX audit changes (CHANGELOG). Room v8, backup v9 and the permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 131 app tests. |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK checks | PASS. No network permissions in debug or probe. |
+| Database instrumentation, including UND-01..03 | PASS. All 32 tests, in the isolated probe package on the owner phone. |
+| Notification probe tests | NOT VALID. Three verify steps failed because their prerequisite was missing: probe notification access and synthetic notifications between steps. |
+| Probe installed on the owner phone | PASS. Separate package `app.finanzas.probe` 0.0.12-probe; the owner app stays at 0.0.11 with its dates unchanged. First launch NOT RUN. |
+| Rendering, keyboard, TalkBack, 200% text, lock and rotation (UI-08, UI-13) | NOT RUN. |
+
+# Fin$Easy 0.0.11 (2026-12-30)
+
+Includes the 0.0.10 changes. Room v8, backup v9 and the permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM and static checks | PASS. 131 parser and 119 app tests. ktlint and detekt passed. Android Lint reported 0 errors and 17 warnings. |
+| APK and isolated device tests | PASS. Same package signature. Debug and probe have no network permissions. All 29 database tests passed, including SMS destination filtering by period and source. |
+| Installation and on-device verification | PASS. Owner package updated in place, launches, retains original installation date, all four scheduled alarms and HyperOS autostart. Test packages removed. |
+| Destination refresh and notifications | PASS. Matched the Destinos query to linked confirmed expenses, verified a second backfill changed zero rows, accounts and non-merchant fields unchanged. All 15 local brand images loaded. Spending channel has a sound and initial baseline issued no notification. |
+| Manual checks | NOT RUN. Actual playback on future crossings, live reminder delivery, post-reboot behavior, theme switching, manual permission denial, accessibility and interactive editing on owner device. |
+
+# Fin$Easy 0.0.9 (2026-12-30)
+
+Room v8 adds Nu positions and a savings goal. Logical backup v9 preserves them.
+The owner build retains the package, permissions and signature from 0.0.8.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 129 parser and 115 app tests. |
+| Format, detekt, Android Lint and build | PASS. Lint reported 0 errors, 17 warnings and one hint. |
+| APK checks | PASS. 13 verifier tests. No network permissions in debug or probe. Only MainActivity and the permission-protected SMS receiver are exported in debug. |
+| Database instrumentation in the isolated probe package | PASS. All 29 tests passed after correcting a stale test expectation for the existing Bancolombia parser v7. Includes migrations through Room v8 and Nu restore with an unchanged ledger. |
+| Owner update and alarm registration | PASS. Installed APK matches the verified build. Original installation date, SMS and notification grants retained. HyperOS autostart enabled. Four inexact alarms registered at the intended Bogotá times. |
+| Real notification delivery, reboot, interactive controls, accessibility and file-picker restore | NOT RUN on the owner phone. |
+
 # Payroll reminder 0.0.8 (2026-12-25)
 
 Monthly payroll notification and Resumen notice (docs/12 F19, FS-30). Two permissions and one

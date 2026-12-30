@@ -1,0 +1,15 @@
+<resources>
+    <string name="view_payees">Destinos</string>
+    <string name="payee_suffix">Destino •• %1$s</string>
+    <string name="payee_period">Gastos por SMS · Últimos 6 meses</string>
+    <string name="payee_counts">Con nombre · %1$d\nSin nombre · %2$d</string>
+    <string name="payee_info">Solo gastos confirmados. Se agrupan por el texto del destinatario, que puede ser una pasarela de pago. Las iniciales pueden coincidir entre personas. Toca un grupo para revisar los pagos.</string>
+    <string name="payee_missing">Sin nombre</string>
+    <string name="payee_open">Ver</string>
+    <string name="payee_close">Ocultar</string>
+    <string name="payee_empty">Aún no hay gastos confirmados de tus remitentes registrados. Revisa la captura de SMS en Ajustes.</string>
+    <plurals name="payee_payments">
+        <item quantity="one">%1$d gasto</item>
+        <item quantity="other">%1$d gastos</item>
+    </plurals>
+</resources>

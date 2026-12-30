@@ -42,6 +42,7 @@ fun SelectionBar(
     val spacing = LocalSpacing.current
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().padding(vertical = spacing.xs)
     ) {
         Column(Modifier.padding(horizontal = spacing.s, vertical = spacing.xs)) {

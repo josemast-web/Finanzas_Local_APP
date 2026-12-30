@@ -6,7 +6,7 @@ import java.time.ZoneId
 
 class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
     override val bankId = "bancolombia"
-    override val version = 7
+    override val version = ParserInfo.BANCOLOMBIA_TRANSFER_OUT_VERSION
 
     override fun canHandle(message: SanitizedMessage): Boolean =
         message.bankId == bankId && message.body.startsWith("Bancolombia:", ignoreCase = true)
@@ -32,7 +32,12 @@ class BancolombiaParser(private val amountFormat: AmountFormat) : BankParser {
         ) {
             parseScheduledBill(message).withMerchant(message.merchant)
         } else {
-            parseTransfer(message.body)
+            val transfer = parseTransfer(message.body)
+            if (message.source == CaptureSource.SMS && message.body.contains(" a una llave ", ignoreCase = true)) {
+                transfer.withMerchant(TransferPayee.checked(message.merchant))
+            } else {
+                transfer
+            }
         }
     }
 

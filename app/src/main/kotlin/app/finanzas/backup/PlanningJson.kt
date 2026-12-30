@@ -1,6 +1,8 @@
 package app.finanzas.backup
 
 import app.finanzas.data.db.BudgetEntity
+import app.finanzas.data.db.NuGoalEntity
+import app.finanzas.data.db.NuPositionEntity
 import app.finanzas.data.db.RecurringSeriesEntity
 import app.finanzas.data.db.StatementCounts
 import app.finanzas.data.db.StatementImportEntity
@@ -9,6 +11,38 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 internal object PlanningJson {
+    fun goal(row: NuGoalEntity) = JsonObject(
+        mapOf(
+            "accountId" to JsonPrimitive(row.accountId),
+            "firstDate" to JsonPrimitive(row.firstDate),
+            "targetDate" to JsonPrimitive(row.targetDate),
+            "monthlyMinor" to JsonPrimitive(row.monthlyMinor)
+        )
+    )
+
+    fun toGoal(o: JsonObject) =
+        NuGoalEntity(o.str("accountId"), o.str("firstDate"), o.str("targetDate"), o.long("monthlyMinor"))
+
+    fun nuPosition(row: NuPositionEntity) = JsonObject(
+        mapOf(
+            "id" to JsonPrimitive(row.id),
+            "accountId" to JsonPrimitive(row.accountId),
+            "kind" to JsonPrimitive(row.kind.name),
+            "name" to JsonPrimitive(row.name),
+            "amountMinor" to JsonPrimitive(row.amountMinor),
+            "maturity" to primitive(row.maturity)
+        )
+    )
+
+    fun toNuPosition(o: JsonObject) = NuPositionEntity(
+        o.str("id"),
+        o.str("accountId"),
+        o.enum("kind"),
+        o.str("name"),
+        o.long("amountMinor"),
+        o.optStr("maturity")
+    )
+
     fun budget(row: BudgetEntity) = JsonObject(
         mapOf(
             "id" to JsonPrimitive(row.id),

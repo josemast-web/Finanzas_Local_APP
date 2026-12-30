@@ -10,7 +10,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,13 +21,15 @@ import app.finanzas.R
 import app.finanzas.domain.AccountBalance
 import app.finanzas.domain.Money
 import app.finanzas.domain.MonthSummary
+import app.finanzas.ui.components.FlowTotals
+import app.finanzas.ui.components.FlowValue
 import app.finanzas.ui.ledger.AccountView
 import app.finanzas.ui.theme.LocalSemanticColors
 import app.finanzas.ui.theme.LocalSpacing
 
-/** Current account estimates and selected-month flow are deliberately labeled separately. */
+/** Today's estimate across accounts. The selected month never changes this card. */
 @Composable
-fun BalanceHero(accounts: List<AccountView>, summary: MonthSummary.Ok, visible: Boolean, onToggle: () -> Unit) {
+fun BalanceHero(accounts: List<AccountView>, visible: Boolean, onToggle: () -> Unit) {
     val spacing = LocalSpacing.current
     val semantic = LocalSemanticColors.current
     val surface = MaterialTheme.colorScheme.surface
@@ -64,58 +65,31 @@ fun BalanceHero(accounts: List<AccountView>, summary: MonthSummary.Ok, visible: 
                 },
                 style = MaterialTheme.typography.displaySmall.copy(
                     fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 ),
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
-                FlowPill(
-                    label = stringResource(R.string.hero_income),
-                    value = if (visible) {
-                        "+" + Money.format(
-                            summary.incomeMinor
-                        )
-                    } else {
-                        stringResource(R.string.hero_hidden)
-                    },
-                    symbol = "↑",
-                    color = semantic.income,
-                    modifier = Modifier.weight(1f)
-                )
-                FlowPill(
-                    label = stringResource(R.string.hero_expense),
-                    value = if (visible) {
-                        "-" + Money.format(summary.expenseMinor.coerceAtLeast(0))
-                    } else {
-                        stringResource(R.string.hero_hidden)
-                    },
-                    symbol = "↓",
-                    color = semantic.expense,
-                    modifier = Modifier.weight(1f)
-                )
-            }
         }
     }
 }
 
+/** Income and net expense of the selected month. Same tiles as Calendario. */
 @Composable
-private fun FlowPill(
-    label: String,
-    value: String,
-    symbol: String,
-    color: androidx.compose.ui.graphics.Color,
-    modifier: Modifier
-) {
-    Surface(modifier = modifier, shape = MaterialTheme.shapes.small, color = color.copy(alpha = 0.10f)) {
-        Column(Modifier.padding(LocalSpacing.current.s)) {
-            Text("$symbol $label", style = MaterialTheme.typography.labelMedium, color = color)
-            Text(
-                value,
-                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+fun MonthFlow(summary: MonthSummary.Ok, visible: Boolean) {
+    val semantic = LocalSemanticColors.current
+    val hidden = stringResource(R.string.hero_hidden)
+    val income = if (visible) "+" + Money.format(summary.incomeMinor) else hidden
+    val expense = if (visible) {
+        Money.netExpense(summary.expenseMinor) ?: stringResource(R.string.hero_balance_unavailable)
+    } else {
+        hidden
     }
+    FlowTotals(
+        listOf(
+            FlowValue(R.string.hero_income, income, semantic.income),
+            FlowValue(R.string.hero_expense, expense, semantic.expense)
+        )
+    )
 }
 
 private fun formatBalance(minor: Long): String =

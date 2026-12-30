@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -33,13 +33,18 @@ import app.finanzas.data.db.RecurringSeriesEntity
 import app.finanzas.data.db.RecurringStatus
 import app.finanzas.domain.BudgetProgress
 import app.finanzas.domain.BudgetStatus
+import app.finanzas.domain.CategoryStyle
 import app.finanzas.domain.ExpenseCharts
 import app.finanzas.domain.LedgerTime
 import app.finanzas.domain.Money
 import app.finanzas.domain.RecurringPayments
+import app.finanzas.ui.components.GroupedRow
+import app.finanzas.ui.components.IconTile
 import app.finanzas.ui.components.LoadingContent
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.components.WarningBanner
+import app.finanzas.ui.components.categoryColor
+import app.finanzas.ui.components.categoryIcon
 import app.finanzas.ui.theme.LocalSemanticColors
 import app.finanzas.ui.theme.LocalSpacing
 import java.time.LocalDate
@@ -63,34 +68,45 @@ fun BudgetsScreen(
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = spacing.screenPadding)) {
         item { PlanningFeedback(action) }
         if (eligible.isEmpty()) item { Text(stringResource(R.string.budget_empty)) }
-        items(eligible, key = { it.id }) { category ->
+        itemsIndexed(eligible, key = { _, category -> category.id }) { index, category ->
             val row = existing[category.id]
             val parent = categories.firstOrNull { it.id == category.parentId }
-            ListItem(
-                headlineContent = { Text(parent?.let { "${it.name} / ${category.name}" } ?: category.name) },
-                supportingContent = {
-                    Text(
-                        when {
-                            row == null -> stringResource(R.string.budget_unset)
-                            !row.active -> stringResource(R.string.budget_inactive, Money.format(row.monthlyLimitMinor))
-                            else -> Money.format(row.monthlyLimitMinor)
-                        }
-                    )
-                },
-                trailingContent = {
-                    if (category.archived) {
-                        if (row?.active == true) {
-                            TextButton(enabled = !busy, onClick = { onSave(category.id, null, false) }) {
-                                Text(stringResource(R.string.budget_deactivate))
+            GroupedRow(index, eligible.size) {
+                ListItem(
+                    leadingContent = {
+                        IconTile(
+                            categoryIcon(CategoryStyle.iconOf(category)),
+                            categoryColor(CategoryStyle.colorOf(category))
+                        )
+                    },
+                    headlineContent = { Text(parent?.let { "${it.name} / ${category.name}" } ?: category.name) },
+                    supportingContent = {
+                        Text(
+                            when {
+                                row == null -> stringResource(R.string.budget_unset)
+                                !row.active -> stringResource(
+                                    R.string.budget_inactive,
+                                    Money.format(row.monthlyLimitMinor)
+                                )
+                                else -> Money.format(row.monthlyLimitMinor)
+                            }
+                        )
+                    },
+                    trailingContent = {
+                        if (category.archived) {
+                            if (row?.active == true) {
+                                TextButton(enabled = !busy, onClick = { onSave(category.id, null, false) }) {
+                                    Text(stringResource(R.string.budget_deactivate))
+                                }
+                            }
+                        } else {
+                            TextButton(enabled = !busy, onClick = { editing = category }) {
+                                Text(stringResource(if (row == null) R.string.budget_set else R.string.edit))
                             }
                         }
-                    } else {
-                        TextButton(enabled = !busy, onClick = { editing = category }) {
-                            Text(stringResource(if (row == null) R.string.budget_set else R.string.edit))
-                        }
                     }
-                }
-            )
+                )
+            }
         }
     }
     editing?.let { category ->
@@ -156,27 +172,31 @@ fun RecurringScreen(
     val busy = action == PlanningAction.BUSY
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = spacing.screenPadding)) {
         item { PlanningFeedback(action) }
-        item { SectionHeader(stringResource(R.string.recurring_suggestions)) }
+        item { SectionHeader(stringResource(R.string.recurring_suggestions), Modifier.padding(vertical = spacing.xs)) }
         if (suggested.isEmpty()) item { Text(stringResource(R.string.recurring_empty)) }
-        items(suggested, key = { it.id }) { row ->
-            Column(Modifier.fillMaxWidth().padding(vertical = spacing.s)) {
-                RecurringDetails(row)
-                Button(enabled = !busy, onClick = { onDecision(row.id, RecurringStatus.ACTIVE) }) {
-                    Text(stringResource(R.string.recurring_activate))
+        itemsIndexed(suggested, key = { _, row -> row.id }) { index, row ->
+            GroupedRow(index, suggested.size) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = spacing.l, vertical = spacing.m)) {
+                    RecurringDetails(row)
+                    Button(enabled = !busy, onClick = { onDecision(row.id, RecurringStatus.ACTIVE) }) {
+                        Text(stringResource(R.string.recurring_activate))
+                    }
+                    TextButton(enabled = !busy, onClick = {
+                        dismissing = row
+                    }) { Text(stringResource(R.string.recurring_dismiss)) }
                 }
-                TextButton(enabled = !busy, onClick = {
-                    dismissing = row
-                }) { Text(stringResource(R.string.recurring_dismiss)) }
             }
         }
-        item { SectionHeader(stringResource(R.string.recurring_active)) }
+        item { SectionHeader(stringResource(R.string.recurring_active), Modifier.padding(vertical = spacing.xs)) }
         if (active.isEmpty()) item { Text(stringResource(R.string.recurring_no_active)) }
-        items(active, key = { it.id }) { row ->
-            Column(Modifier.fillMaxWidth().padding(vertical = spacing.s)) {
-                RecurringDetails(row)
-                TextButton(enabled = !busy, onClick = {
-                    dismissing = row
-                }) { Text(stringResource(R.string.recurring_dismiss)) }
+        itemsIndexed(active, key = { _, row -> row.id }) { index, row ->
+            GroupedRow(index, active.size) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = spacing.l, vertical = spacing.m)) {
+                    RecurringDetails(row)
+                    TextButton(enabled = !busy, onClick = {
+                        dismissing = row
+                    }) { Text(stringResource(R.string.recurring_dismiss)) }
+                }
             }
         }
     }
@@ -184,7 +204,7 @@ fun RecurringScreen(
         AlertDialog(
             onDismissRequest = { dismissing = null },
             title = { Text(stringResource(R.string.recurring_dismiss)) },
-            text = { Text(stringResource(R.string.recurring_confirm_dismiss, recurringLabel(row))) },
+            text = { Text(stringResource(R.string.recurring_confirm_dismiss, recurringLabel(row.merchantKey))) },
             confirmButton = {
                 TextButton(onClick = {
                     dismissing = null
@@ -247,7 +267,7 @@ private fun BudgetProgressLine(progress: BudgetProgress) {
 
 @Composable
 private fun RecurringDetails(row: RecurringSeriesEntity) {
-    Text(recurringLabel(row), style = MaterialTheme.typography.titleSmall)
+    Text(recurringLabel(row.merchantKey), style = MaterialTheme.typography.titleSmall)
     Text(
         stringResource(
             R.string.recurring_details,
@@ -258,12 +278,11 @@ private fun RecurringDetails(row: RecurringSeriesEntity) {
 }
 
 @Composable
-private fun recurringLabel(row: RecurringSeriesEntity): String =
-    if (row.merchantKey.startsWith(RecurringPayments.UNKNOWN_BILL_PREFIX)) {
-        stringResource(R.string.recurring_unknown_bill)
-    } else {
-        row.merchantKey
-    }
+fun recurringLabel(merchantKey: String): String = if (merchantKey.startsWith(RecurringPayments.UNKNOWN_BILL_PREFIX)) {
+    stringResource(R.string.recurring_unknown_bill)
+} else {
+    merchantKey
+}
 
 @Composable
 private fun PlanningFeedback(action: PlanningAction?) {

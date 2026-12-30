@@ -1,6 +1,53 @@
 # Data contract and processing pipeline
-Status: Room schema v7 adds statement reconciliation, budgets and recurring
-payment review to the v5 and v6 foundations. Validation is tracked in docs/15.
+Status: Room v8 adds Nu allocations and an optional liquidity goal to v7.
+Validation is tracked in docs/15.
+
+## Nu account breakdown and liquidity goal
+
+Migration 7 to 8 creates two empty tables. Existing accounts, balances and
+ledger rows are unchanged. Each nu_position has a UUID, an owned COP Nu
+account FK, a bounded display name, positive Long minor units and either
+CDT with an ISO maturity or POCKET (Cajita) without one. The bank cannot
+change while the account has allocations or a goal. Archiving retains them.
+
+Nu already includes the principal held in CDT and Cajitas. The displayed
+unallocated amount subtracts both sums exactly once from AccountBalance.estimate.
+An unavailable estimate or shortfall is flagged. Never infer a withdrawal,
+interest, maturity payment or debit. Updates validate the old row and the live
+balance under the restore lock, inside one Room transaction. Allow reductions
+to repair a shortfall. The first reviewed batch requires sufficient funds,
+a matching account and no prior allocation or goal.
+
+nu_goal is keyed by account ID. It holds the first contribution date, positive
+monthly COP amount and target date (up to ten years later). Each date uses
+the original day or the shorter month's last day. The scenario includes
+contributions from today through the target, current Cajitas and CDT due by
+the target. No interest, income or withdrawals are assumed. The example terms
+use the published December 2026 Nu schedule for 60 through 360 days and the
+COP 50,000 minimum. See [Nu's published terms](https://www.datocms-assets.com/197474/1796318331-cdt-nu-plazos-y-tasas-1.pdf)
+and [product conditions](https://nu.com.co/cdt). Require at least seven days between a suggested maturity
+and the target. Actual terms and settlement dates need confirmation in Nu.
+
+## Device preferences and spending alerts
+
+The settings store persists the theme, initial summary visibility, initial
+movement tab, default history window, liquidity margin and reminder schedules.
+Defaults match the previous fixed dates. One schedule per service and one for
+payroll can be disabled, moved within the month and assigned an optional amount
+for display. Monthly days are clamped to month length, independently each month.
+The Nu cutoff defaults to seven days and accepts a margin from 0 to 90 days.
+
+Limits use checked Long minor units, strictly increasing. Defaults are COP
+1,000,000, 1,500,000 and 2,000,000 from day 1. Use confirmed expenses minus
+refunds in the active Bogotá cycle, excluding transfers and excluded rows.
+Store the highest crossed level with cycle start and limit configuration.
+An initial or edited configuration is a silent baseline. A new cycle resets
+the prior high-water mark. A single change crossing several thresholds
+posts one alert for the highest. Equality does not trigger a warning.
+
+Service bills are configurable calendar entries. Private settings keep the last
+answered and notified months independently for each service. They never
+create recurring series, evidence, ledger entries or balances.
 
 ## Entities and invariants
 Use UUIDs for durable domain identities. Suffixes, labels, amounts and dates are not
@@ -159,6 +206,16 @@ by the sanitizer; they never enter the transaction or backup.
 Never use device locale or travel time zone silently. Two-digit years map to 2000-2099
 only for the documented template. Validate plausible historical bounds in the app.
 
+## Owner undo and restore (0.0.12)
+Decisions are append-only and the latest one applies. Undoing or restoring never
+deletes the earlier decision: it adds an EDIT decision with reason RESTORED or
+UNDO_CONFIRM. A discarded movement keeps its pending reason, so it returns to PENDING
+when it has one and to CONFIRMED otherwise. Both legs of a transfer change together.
+Undoing a confirmation applies only to rows not edited since; others stay unchanged and
+the app says so. Only the owner's action restores: capture, reimport and reprocessing
+never do. An ignored message is one whose latest decision is IGNORE. Schema and backup
+format are unchanged.
+
 ## Reprocessing / deletion / restore
 Treat evidence as immutable except explicit privacy retention deletion. Run a newer
 parser to produce a proposal; apply only non-overridden fields. Keep ignored/deleted
@@ -190,7 +247,9 @@ RCS conversations and messages already removed from the SMS inbox are unavailabl
 - `excludeFromReports`: non-null false by default. Excluded movements remain in the
   account ledger and CSV, but never contribute to Summary, charts or budgets.
 - `category.colorKey`: blue, purple, teal, orange or gray (docs/11 chart palette).
-  `iconKey`: ShoppingCart, Home, Favorite, Star or Build from material-icons-core.
+  `iconKey`: ShoppingCart (default, shown as automatic), Home, Favorite, Star, Build,
+  Restaurant, Car, Bag, Receipt, Health, School, Phone, Movie, Flight, Gift, Pet or Money.
+  The last twelve exist since 0.0.14; older versions reject a backup that uses them.
   `parentId`: nullable self FK; a child cannot be a parent; kinds must match. Archiving
   a parent explicitly archives children atomically, or the owner reassigns them first.
 - `tag(id, name COLLATE NOCASE UNIQUE, archived)` and
@@ -205,6 +264,14 @@ RCS conversations and messages already removed from the SMS inbox are unavailabl
 - Reports expand confirmed split movements into allocations and ignore the parent category.
   Pending counts remain one per parent. Charts aggregate categories by parent and allow
   tapping a parent legend row to show child allocations. Balance calculations never expand splits.
+- The owner opted for abbreviated destinations on outgoing Bancolombia SMS.
+  Sanitizer v4 and Bancolombia parser v8 accept the two known key-transfer
+  templates with an explicit destination. The merchant field receives the first
+  word and the initial of each remaining word. The canonical evidence is unchanged.
+  Missing or unsafe names stay null. No phone, key, account or contact lookup.
+- Destinos groups by exact display text for confirmed SMS expenses associated
+  with enrolled senders over six Bogotá calendar months. One ledger row counts
+  once even with multiple evidence links. Unnamed rows remain a review group.
 - Merchant backfill requires READ_SMS, enrolled sources, the six-month window and
   the 3,000-row preview bound. It recomputes the existing fingerprint in memory,
   looks up an existing event alias and updates only a linked null merchant with no
@@ -339,3 +406,17 @@ timed cross-source matches use the standard 10-minute window. The owner can
 send selected cases to Pending for review or omit them. Account-resolved ordinary expenses with
 validated dates can post after preview confirmation. Incomes, refunds, possible
 internal transfers, unclassified or unresolved cases are created as Pending.
+
+## Planned payments (0.0.15)
+
+`PlannedPayments` derives the expected payments of the current and next month. Nothing is
+stored, and the result never enters the ledger, balances, budgets, reports or backups.
+- Services: unpaid ones, using the reminder rule and its three-day grace period.
+- Recurring: ACTIVE series at `nextDueDate`, or one cadence later for the next month. A
+  series more than three days late is no longer expected.
+- A series whose brand is Triple A, Tigo or Air-e is the same payment as that service. The
+  service date wins; its amount is the owner's, else the series estimate. A confirmed
+  payment to that provider in the month settles it. Other series are assumed distinct, so
+  an unidentified "Factura programada" can repeat a service: the card lists every item.
+- A payment without an amount is counted separately, never as zero. Overflow shows the
+  total as unavailable.

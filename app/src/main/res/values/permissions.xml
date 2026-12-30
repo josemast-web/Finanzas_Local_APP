@@ -1,0 +1,24 @@
+<resources>
+    <string name="permissions_title">Guía de permisos</string>
+    <string name="permissions_desc">SMS, recordatorios, acceso a notificaciones e inicio automático</string>
+    <string name="permissions_count">Accesos activos · %1$d de %2$d</string>
+    <string name="permissions_intro">Activa solo las funciones que uses. Siempre puedes registrar movimientos a mano. Si Android deja de mostrar una solicitud, abre los ajustes del sistema al final de esta guía.</string>
+    <string name="perm_ready">Activo</string>
+    <string name="perm_review">Por revisar</string>
+    <string name="perm_manual">Comprobación manual</string>
+    <string name="perm_request">Solicitar permiso</string>
+    <string name="perm_sms">Recibir SMS nuevos</string>
+    <string name="perm_sms_body">Detecta avisos de tus remitentes bancarios registrados. Si falta un banco, revisa Fuentes.</string>
+    <string name="perm_history">Leer el historial de SMS</string>
+    <string name="perm_history_body">Permite revisar hasta seis meses de mensajes bancarios y completar destinatarios. Para hacerlo, ve a Captura y pulsa Completar destinatarios.</string>
+    <string name="perm_alerts">Mostrar recordatorios</string>
+    <string name="perm_alerts_body">Activa las notificaciones de Fin$Easy y revisa los canales de gasto, nómina y servicios. En Personalización puedes elegir el sonido para el gasto mensual.</string>
+    <string name="perm_listener">Leer notificaciones de bancos</string>
+    <string name="perm_listener_body">Para detectar pagos de Nu o Nequi, elige Fin$Easy y permite el acceso. Android da acceso amplio a las notificaciones. Fin$Easy procesa las de las apps registradas. En Captura puedes comprobar la conexión.</string>
+    <string name="perm_background">Funcionamiento en segundo plano</string>
+    <string name="perm_battery">Exención de ahorro de batería</string>
+    <string name="perm_battery_body">Si los avisos se retrasan, busca Fin$Easy y elige Sin restricciones. El estado indica la optimización de Android. En HyperOS revisa también el ahorro de batería de la aplicación.</string>
+    <string name="perm_autostart">Inicio automático en HyperOS</string>
+    <string name="perm_autostart_body">Busca Fin$Easy y activa el interruptor. Revísalo tras actualizar la app. Solo HyperOS puede mostrarte el estado de este ajuste.</string>
+    <string name="perm_system">Android gestiona el arranque tras reiniciar y el desbloqueo biométrico sin pedir permisos adicionales. Para importar o exportar, eliges cada archivo en el selector del sistema.</string>
+</resources>

@@ -54,7 +54,8 @@ fun CaptureScreen(
     onSelectMonths: (Int) -> Unit,
     onShowUnrecognized: () -> Unit,
     onHideUnrecognized: () -> Unit,
-    onFillMerchants: () -> Unit
+    onFillMerchants: () -> Unit,
+    onGuide: () -> Unit
 ) {
     val context = LocalContext.current
     val spacing = LocalSpacing.current
@@ -175,32 +176,8 @@ fun CaptureScreen(
                     Text(stringResource(R.string.capture_notification_open))
                 }
             }
-            Text(
-                stringResource(R.string.capture_restricted_explain),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            TextButton(onClick = { PlatformCapture.openAutostart(context) }) {
-                Text(stringResource(R.string.capture_autostart_open))
-            }
-            TextButton(onClick = { PlatformCapture.openBatterySettings(context) }) {
-                Text(stringResource(R.string.capture_battery_open))
-            }
-            Text(
-                stringResource(
-                    if (state.platform.batteryOptimizationExempt) {
-                        R.string.capture_battery_exempt
-                    } else {
-                        R.string.capture_battery_optimized
-                    }
-                ),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                stringResource(R.string.capture_power_explain),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            // Battery, autostart and restricted-settings help live only in the permission guide.
+            TextButton(onClick = onGuide) { Text(stringResource(R.string.capture_guide_open)) }
         }
     }
     history.preview?.let { preview ->

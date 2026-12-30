@@ -2,6 +2,7 @@ package app.finanzas.ui.ledger
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.finanzas.R
@@ -34,8 +36,11 @@ import app.finanzas.ui.components.AmountText
 import app.finanzas.ui.components.InfoRow
 import app.finanzas.ui.components.Labels
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.PayeeBadge
+import app.finanzas.ui.components.SectionCard
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.components.WarningBanner
+import app.finanzas.ui.components.payeeTitle
 import app.finanzas.ui.theme.LocalSpacing
 
 /** Movement detail with review actions (docs/12 F06 step 2-3). */
@@ -46,6 +51,7 @@ fun MovementDetailScreen(
     onEdit: (confirm: Boolean) -> Unit,
     onConfirm: () -> Unit,
     onDiscard: (delete: Boolean) -> Unit,
+    onRestore: () -> Unit,
     modifier: Modifier = Modifier,
     classification: @Composable () -> Unit = {}
 ) {
@@ -61,29 +67,53 @@ fun MovementDetailScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(spacing.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(spacing.s)
+        verticalArrangement = Arrangement.spacedBy(spacing.m)
     ) {
-        AmountText(tx.type, tx.amountMinor, tx.status == LedgerStatus.PENDING, MaterialTheme.typography.headlineMedium)
-        tx.pendingReason?.let { WarningBanner(stringResource(Labels.reason(it))) }
-        InfoRow(stringResource(R.string.field_type), stringResource(Labels.type(tx.type)))
-        InfoRow(stringResource(R.string.field_status), stringResource(Labels.status(tx.status)))
-        InfoRow(stringResource(R.string.field_account), row.accountLabel ?: stringResource(R.string.no_account))
-        InfoRow(stringResource(R.string.field_category), row.categoryName ?: stringResource(R.string.no_category))
-        InfoRow(stringResource(R.string.field_date), LedgerTime.display(LedgerTime.fromStorage(tx.occurredAt)))
-        tx.merchant?.let { InfoRow(stringResource(R.string.field_merchant), it) }
-        classification()
-        tx.counterpartyLast4?.let { InfoRow(stringResource(R.string.field_counterparty), "*$it") }
-        tx.note?.takeIf { it.isNotBlank() }?.let { InfoRow(stringResource(R.string.field_note), it) }
-        InfoRow(
-            stringResource(R.string.field_origin),
-            stringResource(
-                when (tx.origin) {
-                    Origin.MANUAL -> R.string.origin_manual
-                    Origin.CAPTURED -> R.string.origin_captured
-                    Origin.IMPORTED -> R.string.origin_imported
+        SectionCard {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.m),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PayeeBadge(tx.merchant, tx.type)
+                Column {
+                    Text(
+                        payeeTitle(tx) ?: stringResource(Labels.type(tx.type)),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    AmountText(
+                        tx.type,
+                        tx.amountMinor,
+                        tx.status == LedgerStatus.PENDING,
+                        MaterialTheme.typography.headlineMedium
+                    )
                 }
+            }
+        }
+        tx.pendingReason?.let { WarningBanner(stringResource(Labels.reason(it))) }
+        SectionCard(gap = spacing.xs) {
+            InfoRow(stringResource(R.string.field_type), stringResource(Labels.type(tx.type)))
+            InfoRow(stringResource(R.string.field_status), stringResource(Labels.status(tx.status)))
+            InfoRow(stringResource(R.string.field_account), row.accountLabel ?: stringResource(R.string.no_account))
+            InfoRow(stringResource(R.string.field_category), row.categoryName ?: stringResource(R.string.no_category))
+            InfoRow(stringResource(R.string.field_date), LedgerTime.display(LedgerTime.fromStorage(tx.occurredAt)))
+            if (tx.merchant != null || tx.type != app.finanzas.parser.TxType.EXPENSE) {
+                tx.counterpartyLast4?.let { InfoRow(stringResource(R.string.field_counterparty), "*$it") }
+            }
+            tx.note?.takeIf { it.isNotBlank() }?.let { InfoRow(stringResource(R.string.field_note), it) }
+            InfoRow(
+                stringResource(R.string.field_origin),
+                stringResource(
+                    when (tx.origin) {
+                        Origin.MANUAL -> R.string.origin_manual
+                        Origin.CAPTURED -> R.string.origin_captured
+                        Origin.IMPORTED -> R.string.origin_imported
+                    }
+                )
             )
-        )
+        }
+        if (tx.status == LedgerStatus.PENDING || tx.status == LedgerStatus.CONFIRMED) {
+            SectionCard { classification() }
+        }
         if (tx.origin != Origin.MANUAL) EvidenceCard(evidence)
         Actions(
             tx.status,
@@ -91,7 +121,8 @@ fun MovementDetailScreen(
             tx.accountId == null,
             TransferPairing.requiresPair(tx.type, tx.transferGroupId) || tx.transferGroupId != null,
             onEdit,
-            onConfirm
+            onConfirm,
+            onRestore
         ) { discard = it }
     }
     discard?.let { delete ->
@@ -125,6 +156,7 @@ private fun Actions(
     transferNeedsPair: Boolean,
     onEdit: (Boolean) -> Unit,
     onConfirm: () -> Unit,
+    onRestore: () -> Unit,
     onDiscard: (Boolean) -> Unit
 ) {
     val spacing = LocalSpacing.current
@@ -150,6 +182,8 @@ private fun Actions(
             OutlinedButton(onClick = { onEdit(false) }, modifier = full) { Text(stringResource(R.string.edit)) }
         }
         OutlinedButton(onClick = { onDiscard(true) }, modifier = full) { Text(stringResource(R.string.delete)) }
+    } else if (status == LedgerStatus.IGNORED) {
+        Button(onClick = onRestore, modifier = full) { Text(stringResource(R.string.ignored_restore)) }
     }
 }
 

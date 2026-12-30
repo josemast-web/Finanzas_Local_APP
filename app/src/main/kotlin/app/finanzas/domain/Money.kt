@@ -24,6 +24,14 @@ object Money {
     }
 
     /** Same es-CO text the amount field accepts ("12.000" or "12.000,50"), used to prefill edits. */
+    /** Net expense: refunds above expenses turn it into money back, shown with a plus sign. */
+    fun netExpense(minor: Long): String? = when {
+        minor == Long.MIN_VALUE -> null
+        minor > 0 -> "-" + format(minor)
+        minor < 0 -> "+" + format(-minor)
+        else -> format(0)
+    }
+
     fun editable(minor: Long): String = format(minor).removePrefix("$ ")
 
     /** Text for TalkBack: plain digits are read as words by the screen reader. */

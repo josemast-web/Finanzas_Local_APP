@@ -2,12 +2,12 @@ package app.finanzas.ui.settings
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,7 +24,7 @@ import app.finanzas.data.RouteDiagnostics
 import app.finanzas.ui.AppUiState
 import app.finanzas.ui.DeviceSecurity
 import app.finanzas.ui.components.InfoRow
-import app.finanzas.ui.components.SectionHeader
+import app.finanzas.ui.components.SectionCard
 import app.finanzas.ui.theme.LocalSpacing
 import app.finanzas.util.BogotaTime
 
@@ -37,44 +37,52 @@ fun DiagnosticsScreen(state: AppUiState) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(LocalSpacing.current.screenPadding)
+                .padding(LocalSpacing.current.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.m)
         ) {
-            SectionHeader(stringResource(R.string.diag_section_permissions))
-            InfoRow(stringResource(R.string.diag_sms_permission), grantedText(state.platform.smsReceiveGranted))
-            InfoRow(stringResource(R.string.diag_sms_read_permission), grantedText(state.platform.smsReadGranted))
-            InfoRow(stringResource(R.string.diag_notification_access), grantedText(state.platform.notificationAccess))
-            InfoRow(
-                stringResource(R.string.diag_listener),
-                stringResource(if (d.listenerConnected) R.string.value_connected else R.string.value_disconnected)
-            )
-            InfoRow(stringResource(R.string.diag_listener_last_connected), timeOrNever(d.listenerLastConnectedMs))
-            InfoRow(stringResource(R.string.diag_listener_last_disconnected), timeOrNever(d.listenerLastDisconnectedMs))
-            HorizontalDivider()
-            SectionHeader(stringResource(R.string.diag_section_sms))
-            RouteRows(d.sms, showContentAbsent = false)
-            HorizontalDivider()
-            SectionHeader(stringResource(R.string.diag_section_notification))
-            RouteRows(d.notification, showContentAbsent = true)
-            HorizontalDivider()
-            SectionHeader(stringResource(R.string.diag_section_pipeline))
-            val p = d.pipeline
-            InfoRow(stringResource(R.string.diag_last_import), timeOrNever(p.lastImportMs))
-            InfoRow(stringResource(R.string.diag_stored_confirmed), p.confirmed.toString())
-            InfoRow(stringResource(R.string.diag_stored_pending), p.pending.toString())
-            InfoRow(stringResource(R.string.diag_metadata_only), p.metadataOnly.toString())
-            InfoRow(stringResource(R.string.diag_duplicates), p.duplicates.toString())
-            InfoRow(stringResource(R.string.diag_otp), p.otpDiscarded.toString())
-            HorizontalDivider()
-            SectionHeader(stringResource(R.string.diag_section_other))
-            val secure = DeviceSecurity.isDeviceSecure(LocalContext.current)
-            InfoRow(
-                stringResource(R.string.diag_secure_lock),
-                stringResource(if (secure) R.string.diag_secure_yes else R.string.diag_secure_no)
-            )
-            InfoRow(stringResource(R.string.diag_parser_version), state.parserVersion)
-            InfoRow(stringResource(R.string.diag_last_backup), timeOrNever(d.lastBackupMs))
-            InfoRow(stringResource(R.string.diag_last_restore), timeOrNever(d.lastRestoreMs))
-            CopySummary(state, secure)
+            SectionCard(stringResource(R.string.diag_section_permissions), gap = LocalSpacing.current.xs) {
+                InfoRow(stringResource(R.string.diag_sms_permission), grantedText(state.platform.smsReceiveGranted))
+                InfoRow(stringResource(R.string.diag_sms_read_permission), grantedText(state.platform.smsReadGranted))
+                InfoRow(
+                    stringResource(R.string.diag_notification_access),
+                    grantedText(state.platform.notificationAccess)
+                )
+                InfoRow(
+                    stringResource(R.string.diag_listener),
+                    stringResource(if (d.listenerConnected) R.string.value_connected else R.string.value_disconnected)
+                )
+                InfoRow(stringResource(R.string.diag_listener_last_connected), timeOrNever(d.listenerLastConnectedMs))
+                InfoRow(
+                    stringResource(R.string.diag_listener_last_disconnected),
+                    timeOrNever(d.listenerLastDisconnectedMs)
+                )
+            }
+            SectionCard(stringResource(R.string.diag_section_sms), gap = LocalSpacing.current.xs) {
+                RouteRows(d.sms, showContentAbsent = false)
+            }
+            SectionCard(stringResource(R.string.diag_section_notification), gap = LocalSpacing.current.xs) {
+                RouteRows(d.notification, showContentAbsent = true)
+            }
+            SectionCard(stringResource(R.string.diag_section_pipeline), gap = LocalSpacing.current.xs) {
+                val p = d.pipeline
+                InfoRow(stringResource(R.string.diag_last_import), timeOrNever(p.lastImportMs))
+                InfoRow(stringResource(R.string.diag_stored_confirmed), p.confirmed.toString())
+                InfoRow(stringResource(R.string.diag_stored_pending), p.pending.toString())
+                InfoRow(stringResource(R.string.diag_metadata_only), p.metadataOnly.toString())
+                InfoRow(stringResource(R.string.diag_duplicates), p.duplicates.toString())
+                InfoRow(stringResource(R.string.diag_otp), p.otpDiscarded.toString())
+            }
+            SectionCard(stringResource(R.string.diag_section_other), gap = LocalSpacing.current.xs) {
+                val secure = DeviceSecurity.isDeviceSecure(LocalContext.current)
+                InfoRow(
+                    stringResource(R.string.diag_secure_lock),
+                    stringResource(if (secure) R.string.diag_secure_yes else R.string.diag_secure_no)
+                )
+                InfoRow(stringResource(R.string.diag_parser_version), state.parserVersion)
+                InfoRow(stringResource(R.string.diag_last_backup), timeOrNever(d.lastBackupMs))
+                InfoRow(stringResource(R.string.diag_last_restore), timeOrNever(d.lastRestoreMs))
+                CopySummary(state, secure)
+            }
         }
     }
 }

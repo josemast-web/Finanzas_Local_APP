@@ -14,6 +14,16 @@ class ManualAmountTest {
     }
 
     @Test
+    fun balanceAcceptsZeroWithTheSameStrictRules() {
+        assertEquals(0L, ManualAmount.toBalanceMinorUnits("0"))
+        assertEquals(0L, ManualAmount.toBalanceMinorUnits("0,00"))
+        assertEquals(1_200_050L, ManualAmount.toBalanceMinorUnits("12.000,50"))
+        listOf("", " ", "-5", "12,345", "1.2.3", "abc", "92233720368547759").forEach {
+            assertNull(ManualAmount.toBalanceMinorUnits(it))
+        }
+    }
+
+    @Test
     fun rejectsZeroAmbiguousAndOverflow() {
         assertNull(ManualAmount.toMinorUnits("0"))
         assertNull(ManualAmount.toMinorUnits(""))

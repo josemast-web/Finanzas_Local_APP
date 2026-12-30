@@ -1,7 +1,7 @@
 package app.finanzas.parser
 
 sealed interface SanitizationResult {
-    data class Sanitized(val body: String, val sanitizerVersion: Int = 3, val merchant: String? = null) :
+    data class Sanitized(val body: String, val sanitizerVersion: Int = 4, val merchant: String? = null) :
         SanitizationResult
     data class Dropped(val reasonCode: String) : SanitizationResult
     data class MetadataOnly(val reasonCode: String) : SanitizationResult

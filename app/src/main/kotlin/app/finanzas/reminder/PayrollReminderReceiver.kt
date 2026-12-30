@@ -6,7 +6,7 @@ import android.content.Intent
 import app.finanzas.FinanzasApp
 import kotlinx.coroutines.launch
 
-/** Not exported. Handles the monthly alarm and restores it after a reboot, update or clock change. */
+/** Not exported. Restores all monthly alarms after a reboot, update or clock change. */
 class PayrollReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
@@ -15,6 +15,7 @@ class PayrollReminderReceiver : BroadcastReceiver() {
         container.appScope.launch {
             try {
                 container.payroll.sync()
+                container.spending.sync()
             } finally {
                 pending.finish()
             }
@@ -24,6 +25,7 @@ class PayrollReminderReceiver : BroadcastReceiver() {
     private companion object {
         val ACTIONS = setOf(
             PayrollReminders.ACTION_REMIND,
+            PayrollReminders.ACTION_BILL,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,

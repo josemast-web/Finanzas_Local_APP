@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plain ledger glyph; no logo work in the MVP (docs/11). -->
+<!-- The two shapes stay distinct even when the launcher uses a single tint. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="@color/launcher_foreground" android:pathData="M36,38h36v5h-36z" />
-    <path android:fillColor="@color/launcher_foreground" android:pathData="M36,52h36v5h-36z" />
-    <path android:fillColor="@color/launcher_foreground" android:pathData="M36,66h22v5h-22z" />
+    <path android:fillColor="@color/launcher_foreground"
+        android:pathData="M43,31H75L69,41H46V49H62L56,59H46V69Q46,77 38,77H34V40Q34,31 43,31Z" />
+    <path android:fillColor="@color/launcher_check"
+        android:pathData="M50,67L56,61L62,67L77,49L84,55L65,77Q62,80 59,77Z" />
 </vector>

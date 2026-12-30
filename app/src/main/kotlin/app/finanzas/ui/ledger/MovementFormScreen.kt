@@ -36,8 +36,11 @@ import app.finanzas.domain.LedgerTime
 import app.finanzas.domain.Money
 import app.finanzas.parser.ManualAmount
 import app.finanzas.parser.TxType
+import app.finanzas.ui.TrackUnsavedChanges
 import app.finanzas.ui.components.ChoiceDialog
 import app.finanzas.ui.components.Labels
+import app.finanzas.ui.components.SectionCard
+import app.finanzas.ui.components.errorText
 import app.finanzas.ui.theme.LocalSpacing
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -71,11 +74,26 @@ fun MovementFormScreen(
     var date by rememberSaveable { mutableStateOf(start.toLocalDate().toString()) }
     var time by rememberSaveable { mutableStateOf(start.toLocalTime().withSecond(0).withNano(0).toString()) }
     var categoryId by rememberSaveable { mutableStateOf(existing?.categoryId) }
-    var merchant by remember { mutableStateOf(existing?.merchant.orEmpty()) }
-    var tagIds by remember(existing?.id, existingTagIds) { mutableStateOf(existingTagIds) }
+    var merchant by rememberSaveable { mutableStateOf(existing?.merchant.orEmpty()) }
+    var tagIds by rememberSaveable { mutableStateOf(existingTagIds) }
     var note by rememberSaveable { mutableStateOf(existing?.note.orEmpty()) }
     var showErrors by rememberSaveable { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Picker?>(null) }
+
+    val snapshot = listOf(
+        type.name,
+        accountId,
+        toAccountId,
+        amount,
+        date,
+        time,
+        categoryId,
+        merchant,
+        tagIds.sorted().joinToString(),
+        note
+    )
+    val initial = rememberSaveable { snapshot }
+    TrackUnsavedChanges(snapshot != initial)
 
     val parsedAmount = ManualAmount.toMinorUnits(amount)
     val isTransfer = type == TxType.TRANSFER_OUT || type == TxType.TRANSFER_IN
@@ -100,97 +118,102 @@ fun MovementFormScreen(
             Text(stringResource(R.string.need_account), color = MaterialTheme.colorScheme.error)
             return@Column
         }
-        Text(stringResource(R.string.field_type), style = MaterialTheme.typography.titleMedium)
-        (if (creating) CREATE_TYPES else EDIT_TYPES).chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
-                pair.forEach { option ->
-                    FilterChip(
-                        selected = type == option,
-                        onClick = {
-                            type = option
-                            if (categoryId != null &&
-                                categories.none { it.id == categoryId && it.kind in kindsFor(option) }
-                            ) {
-                                categoryId = null
-                            }
-                        },
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (creating &&
-                                        option == TxType.TRANSFER_OUT
-                                    ) {
-                                        R.string.type_transfer
-                                    } else {
-                                        Labels.type(option)
-                                    }
+        SectionCard {
+            OutlinedTextField(
+                value = amount,
+                onValueChange = { amount = it.take(MAX_AMOUNT_INPUT) },
+                label = { Text(stringResource(R.string.field_amount)) },
+                singleLine = true,
+                isError = showErrors && errors.amount,
+                supportingText = { if (showErrors && errors.amount) Text(stringResource(R.string.error_amount)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(stringResource(R.string.field_type), style = MaterialTheme.typography.titleMedium)
+            (if (creating) CREATE_TYPES else EDIT_TYPES).chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
+                    pair.forEach { option ->
+                        FilterChip(
+                            selected = type == option,
+                            onClick = {
+                                type = option
+                                if (categoryId != null &&
+                                    categories.none { it.id == categoryId && it.kind in kindsFor(option) }
+                                ) {
+                                    categoryId = null
+                                }
+                            },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        if (creating &&
+                                            option == TxType.TRANSFER_OUT
+                                        ) {
+                                            R.string.type_transfer
+                                        } else {
+                                            Labels.type(option)
+                                        }
+                                    )
                                 )
-                            )
-                        }
-                    )
+                            }
+                        )
+                    }
                 }
             }
-        }
-        PickerButton(
-            stringResource(R.string.field_account),
-            active.firstOrNull { it.id == accountId }?.label ?: accounts.firstOrNull { it.id == accountId }?.label,
-            showErrors && errors.account,
-            stringResource(R.string.error_account)
-        ) { picker = Picker.ACCOUNT }
-        if (isTransfer) {
             PickerButton(
-                stringResource(counterAccountLabel),
-                active.firstOrNull { it.id == toAccountId }?.label,
-                showErrors && errors.toAccount,
-                stringResource(R.string.error_to_account)
-            ) { picker = Picker.TO_ACCOUNT }
-        }
-        OutlinedTextField(
-            value = amount,
-            onValueChange = { amount = it.take(MAX_AMOUNT_INPUT) },
-            label = { Text(stringResource(R.string.field_amount)) },
-            singleLine = true,
-            isError = showErrors && errors.amount,
-            supportingText = { if (showErrors && errors.amount) Text(stringResource(R.string.error_amount)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
-            OutlinedButton(onClick = {
-                picker = Picker.DATE
-            }, modifier = Modifier.weight(1f).heightIn(min = spacing.xxxl)) {
-                Text(stringResource(R.string.field_date) + ": " + LedgerTime.displayDate(LocalDate.parse(date)))
+                stringResource(R.string.field_account),
+                active.firstOrNull { it.id == accountId }?.label ?: accounts.firstOrNull { it.id == accountId }?.label,
+                showErrors && errors.account,
+                stringResource(R.string.error_account)
+            ) { picker = Picker.ACCOUNT }
+            if (isTransfer) {
+                PickerButton(
+                    stringResource(counterAccountLabel),
+                    active.firstOrNull { it.id == toAccountId }?.label,
+                    showErrors && errors.toAccount,
+                    stringResource(R.string.error_to_account)
+                ) { picker = Picker.TO_ACCOUNT }
             }
-            OutlinedButton(onClick = {
-                picker = Picker.TIME
-            }, modifier = Modifier.weight(1f).heightIn(min = spacing.xxxl)) {
-                Text(stringResource(R.string.field_time) + ": " + time)
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
+                OutlinedButton(onClick = {
+                    picker = Picker.DATE
+                }, modifier = Modifier.weight(1f).heightIn(min = spacing.xxxl)) {
+                    Text(stringResource(R.string.field_date) + ": " + LedgerTime.displayDate(LocalDate.parse(date)))
+                }
+                OutlinedButton(onClick = {
+                    picker = Picker.TIME
+                }, modifier = Modifier.weight(1f).heightIn(min = spacing.xxxl)) {
+                    Text(stringResource(R.string.field_time) + ": " + time)
+                }
             }
+            if (!isTransfer && type != TxType.TRANSFER_IN && type != TxType.TRANSFER_OUT) {
+                PickerButton(
+                    stringResource(R.string.field_category),
+                    categories.firstOrNull { it.id == categoryId }?.name ?: stringResource(R.string.no_category),
+                    false,
+                    ""
+                ) { picker = Picker.CATEGORY }
+            }
+            OutlinedTextField(
+                value = merchant,
+                onValueChange = { merchant = it.take(120) },
+                label = { Text(stringResource(R.string.field_merchant)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (tags.any { !it.archived || it.id in tagIds }) {
+                TagSelector(tags, tagIds) { id -> tagIds = tagIds.toggle(id) }
+            }
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it.filterNot(Char::isISOControl).take(MAX_NOTE + 1) },
+                label = { Text(stringResource(R.string.field_note)) },
+                isError = errors.note,
+                supportingText = { if (errors.note) Text(stringResource(R.string.error_note)) },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-        if (!isTransfer && type != TxType.TRANSFER_IN && type != TxType.TRANSFER_OUT) {
-            PickerButton(
-                stringResource(R.string.field_category),
-                categories.firstOrNull { it.id == categoryId }?.name ?: stringResource(R.string.no_category),
-                false,
-                ""
-            ) { picker = Picker.CATEGORY }
-        }
-        OutlinedTextField(
-            value = merchant,
-            onValueChange = { merchant = it.take(120) },
-            label = { Text(stringResource(R.string.field_merchant)) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        TagSelector(tags, tagIds) { id -> tagIds = tagIds.toggle(id) }
-        OutlinedTextField(
-            value = note,
-            onValueChange = { note = it.filterNot(Char::isISOControl).take(MAX_NOTE + 1) },
-            label = { Text(stringResource(R.string.field_note)) },
-            isError = errors.note,
-            supportingText = { if (errors.note) Text(stringResource(R.string.error_note)) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        errorCode?.let { Text(stringResource(R.string.error_save, it), color = MaterialTheme.colorScheme.error) }
+        errorCode?.let { Text(errorText(it), color = MaterialTheme.colorScheme.error) }
         Button(
             enabled = !saving,
             onClick = {

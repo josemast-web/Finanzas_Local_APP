@@ -28,13 +28,14 @@ import java.time.YearMonth
 
 /** Payroll notice on Resumen (docs/12 F19); stays until the owner answers or the window ends. */
 @Composable
-fun PayrollNotice(doneMonth: YearMonth?, onRegister: () -> Unit, onDone: () -> Unit) {
+fun PayrollNotice(doneMonth: YearMonth?, visible: Boolean, onRegister: () -> Unit, onDone: () -> Unit) {
     var today by remember { mutableStateOf(LocalDate.now(BogotaTime.ZONE)) }
     LifecycleResumeEffect(Unit) {
         today = LocalDate.now(BogotaTime.ZONE)
         onPauseOrDispose { }
     }
-    val due = PayrollReminder.pending(today, doneMonth) ?: return
+    val rule = app.finanzas.ui.theme.LocalOptions.current.salary
+    val due = PayrollReminder.pending(today, doneMonth, rule) ?: return
     val spacing = LocalSpacing.current
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(spacing.l), verticalArrangement = Arrangement.spacedBy(spacing.s)) {
@@ -43,6 +44,7 @@ fun PayrollNotice(doneMonth: YearMonth?, onRegister: () -> Unit, onDone: () -> U
                 stringResource(R.string.payroll_notice_body, LedgerTime.displayDate(due)),
                 style = MaterialTheme.typography.bodyMedium
             )
+            if (visible) rule.expectedMinor?.let { Text(app.finanzas.domain.Money.format(it)) }
             Button(onClick = onRegister, modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)) {
                 Text(stringResource(R.string.payroll_notice_register))
             }

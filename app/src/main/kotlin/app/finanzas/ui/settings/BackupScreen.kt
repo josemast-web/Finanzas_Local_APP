@@ -16,7 +16,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,7 +38,7 @@ import app.finanzas.backup.BackupService
 import app.finanzas.backup.BackupSummary
 import app.finanzas.domain.LedgerTime
 import app.finanzas.ui.DeviceSecurity
-import app.finanzas.ui.components.SectionHeader
+import app.finanzas.ui.components.SectionCard
 import app.finanzas.ui.components.WarningBanner
 import app.finanzas.ui.theme.LocalSemanticColors
 import app.finanzas.ui.theme.LocalSpacing
@@ -76,54 +75,55 @@ fun BackupScreen(vm: BackupViewModel = viewModel(factory = BackupViewModel.Facto
         verticalArrangement = Arrangement.spacedBy(spacing.m)
     ) {
         Status(ui)
-        SectionHeader(stringResource(R.string.backup_create_title))
-        Text(stringResource(R.string.backup_create_body), style = MaterialTheme.typography.bodyMedium)
-        PassField(pass, { pass = it }, stringResource(R.string.backup_passphrase))
-        PassField(pass2, { pass2 = it }, stringResource(R.string.backup_passphrase_confirm))
-        if (pass.isNotEmpty() && pass.length < BackupService.MIN_PASSPHRASE) {
-            Text(stringResource(R.string.backup_passphrase_short), color = MaterialTheme.colorScheme.error)
-        } else if (pass2.isNotEmpty() && pass != pass2) {
-            Text(stringResource(R.string.backup_passphrase_mismatch), color = MaterialTheme.colorScheme.error)
-        }
-        Button(
-            enabled = passOk && !working,
-            onClick = { exportLauncher.launch("finanzas-" + LedgerTime.nowLocal().toLocalDate() + ".fzbk") },
-            modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
-        ) { Text(stringResource(R.string.backup_choose_file)) }
-
-        HorizontalDivider()
-        SectionHeader(stringResource(R.string.restore_title))
-        Text(stringResource(R.string.restore_body), style = MaterialTheme.typography.bodyMedium)
-        PassField(restorePass, { restorePass = it }, stringResource(R.string.backup_passphrase))
-        OutlinedButton(
-            enabled = restorePass.isNotEmpty() && !working && activity != null,
-            onClick = {
-                activity?.let { a ->
-                    DeviceSecurity.authenticate(a, authTitle) { ok -> if (ok) restoreLauncher.launch(arrayOf("*/*")) }
-                }
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
-        ) { Text(stringResource(R.string.restore_choose_file)) }
-        (ui as? BackupUi.Preview)?.let { preview ->
-            PreviewText(preview.summary)
+        SectionCard(stringResource(R.string.backup_create_title)) {
+            Text(stringResource(R.string.backup_create_body), style = MaterialTheme.typography.bodyMedium)
+            PassField(pass, { pass = it }, stringResource(R.string.backup_passphrase))
+            PassField(pass2, { pass2 = it }, stringResource(R.string.backup_passphrase_confirm))
+            if (pass.isNotEmpty() && pass.length < BackupService.MIN_PASSPHRASE) {
+                Text(stringResource(R.string.backup_passphrase_short), color = MaterialTheme.colorScheme.error)
+            } else if (pass2.isNotEmpty() && pass != pass2) {
+                Text(stringResource(R.string.backup_passphrase_mismatch), color = MaterialTheme.colorScheme.error)
+            }
             Button(
-                onClick = { confirmReplace = true },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                ),
+                enabled = passOk && !working,
+                onClick = { exportLauncher.launch("finanzas-" + LedgerTime.nowLocal().toLocalDate() + ".fzbk") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
-            ) { Text(stringResource(R.string.restore_replace)) }
+            ) { Text(stringResource(R.string.backup_choose_file)) }
         }
-
-        HorizontalDivider()
-        SectionHeader(stringResource(R.string.csv_title))
-        WarningBanner(stringResource(R.string.csv_body))
-        OutlinedButton(
-            enabled = !working,
-            onClick = { csvLauncher.launch("finanzas-" + LedgerTime.nowLocal().toLocalDate() + ".csv") },
-            modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
-        ) { Text(stringResource(R.string.csv_export)) }
+        SectionCard(stringResource(R.string.restore_title)) {
+            Text(stringResource(R.string.restore_body), style = MaterialTheme.typography.bodyMedium)
+            PassField(restorePass, { restorePass = it }, stringResource(R.string.backup_passphrase))
+            OutlinedButton(
+                enabled = restorePass.isNotEmpty() && !working && activity != null,
+                onClick = {
+                    activity?.let { a ->
+                        DeviceSecurity.authenticate(a, authTitle) { ok ->
+                            if (ok) restoreLauncher.launch(arrayOf("*/*"))
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
+            ) { Text(stringResource(R.string.restore_choose_file)) }
+            (ui as? BackupUi.Preview)?.let { preview ->
+                PreviewText(preview.summary)
+                Button(
+                    onClick = { confirmReplace = true },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
+                ) { Text(stringResource(R.string.restore_replace)) }
+            }
+        }
+        SectionCard(stringResource(R.string.csv_title)) {
+            WarningBanner(stringResource(R.string.csv_body))
+            OutlinedButton(
+                enabled = !working,
+                onClick = { csvLauncher.launch("finanzas-" + LedgerTime.nowLocal().toLocalDate() + ".csv") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
+            ) { Text(stringResource(R.string.csv_export)) }
+        }
     }
 
     val preview = ui as? BackupUi.Preview

@@ -1,12 +1,12 @@
 package app.finanzas.ui.ledger
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,11 +24,16 @@ import app.finanzas.data.db.TagEntity
 import app.finanzas.data.db.TransactionEntity
 import app.finanzas.data.db.TransactionSplitEntity
 import app.finanzas.parser.TxType
+import app.finanzas.ui.components.CheckRow
+import app.finanzas.ui.theme.LocalSpacing
 
 @Composable
 fun TagSelector(tags: List<TagEntity>, selected: Set<String>, onToggle: (String) -> Unit) {
     Text(stringResource(R.string.tags_title))
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.s)
+    ) {
         tags.filter { !it.archived || it.id in selected }.forEach { tag ->
             FilterChip(
                 selected = tag.id in selected,
@@ -54,11 +59,8 @@ fun DetailClassification(
 ) {
     var editing by remember { mutableStateOf(false) }
     Column {
-        Row {
-            Checkbox(checked = tx.excludeFromReports, onCheckedChange = onExclude)
-            Text(stringResource(R.string.exclude_reports))
-        }
-        TagSelector(tags, selected) { onTag(it, it !in selected) }
+        CheckRow(stringResource(R.string.exclude_reports), tx.excludeFromReports, onChange = onExclude)
+        if (tags.any { !it.archived || it.id in selected }) TagSelector(tags, selected) { onTag(it, it !in selected) }
         if (tx.transferGroupId == null && tx.type !in setOf(TxType.TRANSFER_IN, TxType.TRANSFER_OUT)) {
             TextButton(onClick = { editing = true }) { Text(stringResource(R.string.split_edit)) }
         }

@@ -2,29 +2,28 @@ package app.finanzas.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,16 +31,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.finanzas.R
 import app.finanzas.capture.PlatformCapture
 import app.finanzas.ui.components.AppTopBar
+import app.finanzas.ui.components.BarTab
+import app.finanzas.ui.components.FloatingBar
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.LocalBottomBarSpace
+import app.finanzas.ui.components.errorText
 import app.finanzas.ui.ledger.ActionResult
 import app.finanzas.ui.ledger.LedgerViewModel
+import app.finanzas.ui.ledger.UndoToken
 import app.finanzas.ui.onboarding.OnboardingScreen
+import kotlinx.coroutines.launch
 
 private data class Tab(val dest: Dest, val icon: ImageVector)
 
@@ -74,13 +80,47 @@ fun AppRoot(
     var stackText by rememberSaveable { mutableStateOf(RouteCodec.encode(listOf(Route(Dest.HOME)))) }
     var saving by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    // Messages outlive the effect that shows them: clearing the result must not dismiss them.
+    val messages = rememberCoroutineScope()
+    val showMessage: (String, UndoToken?) -> Unit = { text, undo ->
+        messages.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val answer = snackbar.showSnackbar(
+                message = text,
+                actionLabel = undo?.let { resources.getString(R.string.undo) },
+                duration = if (undo == null) SnackbarDuration.Short else SnackbarDuration.Long
+            )
+            if (undo != null && answer == SnackbarResult.ActionPerformed) ledgerVm.undo(undo)
+        }
+    }
+    val unsaved = remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val leave: (() -> Unit) -> Unit = { action -> if (unsaved.value) leaving = action else action() }
+    val billFailed by appVm.billSaveFailed.collectAsStateWithLifecycle()
+    LaunchedEffect(billFailed) {
+        if (billFailed) {
+            showMessage(resources.getString(R.string.bill_save_failed), null)
+            appVm.clearBillError()
+        }
+    }
     val stack = RouteCodec.decode(stackText)
     val current = stack.last()
     val nav = Navigator(stack) { stackText = RouteCodec.encode(it) }
     val sharedLast4 = stringResource(R.string.account_shared_last4)
 
-    // A result belongs to the screen that produced it; clear it when the route changes.
-    LaunchedEffect(current) { ledgerVm.clearResult() }
+    // A result belongs to the screen that produced it; clear it when the route changes. Coming back
+    // from the lock keeps it, so a form saved just before locking closes instead of saving twice.
+    val routeKey = RouteCodec.encode(listOf(current))
+    var resultRoute by rememberSaveable { mutableStateOf(routeKey) }
+    LaunchedEffect(routeKey) {
+        if (resultRoute != routeKey) {
+            resultRoute = routeKey
+            saving = false
+            ledgerVm.clearResult()
+            appVm.forms.clear()
+            if (current.dest != Dest.RULES) ledgerVm.automation.cancelEdit()
+        }
+    }
 
     LaunchedEffect(result) {
         when (val r = result) {
@@ -89,25 +129,27 @@ fun AppRoot(
                 ledgerVm.clearResult()
                 if (current.isPayrollForm()) appVm.completePayroll()
                 if (current.dest in POP_ON_SAVE) nav.pop()
-                if (r == ActionResult.SavedSharedLast4) snackbar.showSnackbar(sharedLast4)
+                if (r == ActionResult.SavedSharedLast4) showMessage(sharedLast4, null)
             }
             is ActionResult.Failed -> {
                 saving = false
-                if (current.dest !in
-                    POP_ON_SAVE
-                ) {
-                    snackbar.showSnackbar(resources.getString(R.string.error_save, r.code))
-                }
+                if (current.dest !in POP_ON_SAVE) showMessage(resources.errorText(r.code), null)
             }
             is ActionResult.Bulk -> {
                 ledgerVm.clearResult()
-                snackbar.showSnackbar(
-                    resources.getString(
-                        if (r.confirm) R.string.bulk_confirm_result else R.string.bulk_result,
-                        r.changed,
-                        r.total
-                    )
+                showMessage(
+                    resources.getString(r.text, r.changed, r.total),
+                    r.undo?.takeIf { it.confirmed.isNotEmpty() }
                 )
+            }
+            is ActionResult.Decided -> {
+                ledgerVm.clearResult()
+                if (r.leaves && current.dest == Dest.DETAIL) nav.pop()
+                showMessage(resources.getString(r.message), r.undo)
+            }
+            is ActionResult.Message -> {
+                ledgerVm.clearResult()
+                showMessage(resources.getString(r.text), null)
             }
             null -> Unit
         }
@@ -119,49 +161,50 @@ fun AppRoot(
         state == null -> LoadingContent()
         accountViews == null -> LoadingContent()
         !state.settings.onboardingDone || accountViews.orEmpty().none { it.account.owned && !it.account.archived } ->
-            OnboardingScreen(
-                accounts = accountViews?.map { it.account },
-                sources = state.sources.enrolled,
-                notificationAccess = state.platform.notificationAccess,
-                errorCode = (result as? ActionResult.Failed)?.code,
-                onSave = { ledgerVm.saveAccount(null, it) },
-                onContinue = appVm::completeOnboarding,
-                onOpenNotificationSettings = { PlatformCapture.openNotificationAccess(context) }
-            )
+            KeepInMemory("onboarding", appVm.forms) {
+                OnboardingScreen(
+                    accounts = accountViews?.map { it.account },
+                    sources = state.sources.enrolled,
+                    notificationAccess = state.platform.notificationAccess,
+                    errorCode = (result as? ActionResult.Failed)?.code,
+                    onSave = {
+                        ledgerVm.clearResult()
+                        ledgerVm.saveAccount(null, it)
+                    },
+                    onContinue = appVm::completeOnboarding,
+                    onOpenNotificationSettings = { PlatformCapture.openNotificationAccess(context) }
+                )
+            }
         else -> {
             PayrollPermission(state.settings.reminderPermissionAsked, appVm::onReminderPermissionAnswered)
             BackHandler(enabled = stack.size > 1 || current.dest != Dest.HOME) {
-                if (stack.size > 1) nav.pop() else nav.reset(Dest.HOME)
+                leave { if (stack.size > 1) nav.pop() else nav.reset(Dest.HOME) }
             }
             Scaffold(
                 topBar = {
                     AppTopBar(
-                        title = stringResource(titleFor(current)),
-                        onBack = if (stack.size > 1) nav::pop else null
+                        title = stringResource(if (current.dest == Dest.HOME) R.string.app_name else titleFor(current)),
+                        branded = current.dest == Dest.HOME,
+                        onBack = if (stack.size > 1) ({ leave(nav::pop) }) else null
                     )
                 },
                 bottomBar = {
-                    NavigationBar {
-                        tabs.forEach { tab ->
-                            NavigationBarItem(
+                    FloatingBar(
+                        tabs = tabs.map { tab ->
+                            BarTab(
+                                title = stringResource(tab.dest.title),
+                                icon = tab.icon,
+                                badge = if (tab.dest == Dest.PENDING) pending?.actionable ?: 0 else 0,
                                 selected = stack.first().dest == tab.dest,
-                                onClick = { nav.reset(tab.dest) },
-                                icon = { TabIcon(tab, pending?.count ?: 0) },
-                                label = { Text(stringResource(tab.dest.title)) }
+                                onClick = { leave { nav.reset(tab.dest) } }
                             )
-                        }
-                    }
-                },
-                floatingActionButton = {
-                    if (current.dest == Dest.MOVEMENTS || current.dest == Dest.HOME) {
-                        FloatingActionButton(onClick = { nav.push(Route(Dest.FORM)) }) {
-                            Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.cd_add_movement))
-                        }
-                    }
+                        },
+                        onAdd = if (current.dest in BEHIND_BAR) ({ nav.push(Route(Dest.FORM)) }) else null
+                    )
                 },
                 snackbarHost = { SnackbarHost(snackbar) }
             ) { padding ->
-                Box(Modifier.padding(padding)) {
+                val screen: @Composable () -> Unit = {
                     Destination(
                         route = current,
                         app = state,
@@ -177,17 +220,24 @@ fun AppRoot(
                         refresh = refresh
                     )
                 }
+                val behindBar = current.dest in BEHIND_BAR
+                val applied = if (behindBar) PaddingValues(top = padding.calculateTopPadding()) else padding
+                Box(Modifier.padding(applied).consumeWindowInsets(applied).imePadding()) {
+                    CompositionLocalProvider(
+                        LocalUnsavedChanges provides unsaved,
+                        LocalBottomBarSpace provides if (behindBar) padding.calculateBottomPadding() else 0.dp
+                    ) {
+                        if (current.dest in FORMS) KeepInMemory(routeKey, appVm.forms, screen) else screen()
+                    }
+                }
+                leaving?.let { action ->
+                    DiscardChangesDialog(onKeep = { leaving = null }) {
+                        leaving = null
+                        action()
+                    }
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun TabIcon(tab: Tab, pendingCount: Int) {
-    if (tab.dest == Dest.PENDING && pendingCount > 0) {
-        BadgedBox(badge = { Badge { Text(pendingCount.toString()) } }) { Icon(tab.icon, contentDescription = null) }
-    } else {
-        Icon(tab.icon, contentDescription = null)
     }
 }
 
@@ -208,4 +258,7 @@ class Navigator(private val stack: List<Route>, private val set: (List<Route>) -
 
 const val RAW_PREFIX = "raw:"
 
-private val POP_ON_SAVE = setOf(Dest.FORM, Dest.ACCOUNT_FORM, Dest.DETAIL)
+// Scrolling lists that pass behind the floating bar and offer the add button.
+private val BEHIND_BAR = setOf(Dest.HOME, Dest.MOVEMENTS)
+private val POP_ON_SAVE = setOf(Dest.FORM, Dest.ACCOUNT_FORM)
+private val FORMS = setOf(Dest.FORM, Dest.ACCOUNT_FORM, Dest.PREFERENCES, Dest.RULES)

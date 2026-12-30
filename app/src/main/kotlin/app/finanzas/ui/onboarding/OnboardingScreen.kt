@@ -39,6 +39,7 @@ import app.finanzas.domain.LedgerTime
 import app.finanzas.domain.Money
 import app.finanzas.parser.ManualAmount
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.errorText
 import app.finanzas.ui.theme.LocalSpacing
 
 /** The first-run gate stays in place until at least one current balance is saved. */
@@ -74,7 +75,9 @@ fun OnboardingScreen(
             verticalArrangement = Arrangement.spacedBy(spacing.l)
         ) {
             Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.onboarding_local), style = MaterialTheme.typography.bodyMedium)
+            listOf(R.string.onboarding_local, R.string.onboarding_network, R.string.onboarding_lock).forEach {
+                Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
+            }
             if (adding) {
                 Text(stringResource(R.string.onboarding_balance_explain), style = MaterialTheme.typography.bodyMedium)
                 FirstRunAccountForm(errorCode, savingCount != null, onSave = { input ->
@@ -127,7 +130,9 @@ private fun FirstRunAccountForm(errorCode: String?, saving: Boolean, onSave: (Ac
     var last4 by rememberSaveable { mutableStateOf("") }
     var debitCards by rememberSaveable { mutableStateOf("") }
     var balance by rememberSaveable { mutableStateOf("") }
-    val minor = ManualAmount.toMinorUnits(balance)
+    val minor = ManualAmount.toBalanceMinorUnits(balance)
+    val balanceError = balance.isNotBlank() && minor == null
+    val ready = label.isNotBlank() && minor != null && (bank != SupportedBanks.BANCOLOMBIA || last4.length == 4)
     Text(stringResource(R.string.onboarding_account), style = MaterialTheme.typography.titleMedium)
     OutlinedTextField(
         value = label,
@@ -177,17 +182,18 @@ private fun FirstRunAccountForm(errorCode: String?, saving: Boolean, onSave: (Ac
         value = balance,
         onValueChange = { balance = it.take(24) },
         label = { Text(stringResource(R.string.onboarding_current_balance)) },
-        supportingText = { Text(stringResource(R.string.onboarding_zero_allowed)) },
+        isError = balanceError,
+        supportingText = {
+            Text(stringResource(if (balanceError) R.string.error_opening else R.string.onboarding_zero_allowed))
+        },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
-    if (errorCode != null) Text(stringResource(R.string.error_save, errorCode), color = MaterialTheme.colorScheme.error)
+    if (errorCode != null) Text(errorText(errorCode), color = MaterialTheme.colorScheme.error)
+    if (!ready) Text(stringResource(R.string.onboarding_save_help), style = MaterialTheme.typography.bodySmall)
     Button(
-        enabled = !saving &&
-            label.isNotBlank() &&
-            minor != null &&
-            (bank != SupportedBanks.BANCOLOMBIA || last4.length == 4),
+        enabled = !saving && ready,
         onClick = {
             val now = LedgerTime.nowLocal()
             onSave(
