@@ -7,11 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -34,6 +33,7 @@ import app.finanzas.R
 import app.finanzas.data.db.AccountEntity
 import app.finanzas.data.db.CategoryEntity
 import app.finanzas.data.db.NuPositionEntity
+import app.finanzas.data.db.RecurringSeriesEntity
 import app.finanzas.data.db.TagEntity
 import app.finanzas.data.db.TransactionRow
 import app.finanzas.data.db.TransactionTagEntity
@@ -45,7 +45,9 @@ import app.finanzas.domain.MovementSearch
 import app.finanzas.domain.ServiceBill
 import app.finanzas.domain.SwipeReviewPolicy
 import app.finanzas.ui.components.EmptyState
+import app.finanzas.ui.components.GroupedRow
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.LocalBottomBarSpace
 import app.finanzas.ui.components.MonthHeader
 import app.finanzas.ui.components.TransactionRowItem
 import app.finanzas.ui.theme.LocalSpacing
@@ -65,6 +67,7 @@ fun MovementsScreen(
     onShiftMonth: (Long) -> Unit,
     onOpen: (String) -> Unit,
     categories: List<CategoryEntity>,
+    series: List<RecurringSeriesEntity>?,
     onSetCategory: (Set<String>, String?) -> Unit,
     onConfirmOne: (String) -> Unit,
     onIgnore: (String) -> Unit,
@@ -120,7 +123,7 @@ fun MovementsScreen(
                 return@Column
             }
             if (mode == 1) {
-                MovementCalendar(month, bills, positions, onBillDone, onShiftMonth, onOpen)
+                MovementCalendar(month, bills, positions, categories, series, onBillDone, onShiftMonth, onOpen)
                 return@Column
             }
         }
@@ -184,7 +187,7 @@ fun MovementsScreen(
             )
         }
         val days = remember(rows) { rows.groupBy { LedgerTime.fromStorage(it.tx.occurredAt).toLocalDate() } }
-        LazyColumn(contentPadding = PaddingValues(bottom = spacing.xxxl * 2)) {
+        LazyColumn(contentPadding = PaddingValues(bottom = LocalBottomBarSpace.current + spacing.l)) {
             days.forEach { (day, dayRows) ->
                 item(key = "day-$day") {
                     Text(
@@ -194,31 +197,32 @@ fun MovementsScreen(
                         modifier = Modifier.padding(top = spacing.m, bottom = spacing.xs).semantics { heading() }
                     )
                 }
-                items(dayRows, key = { it.tx.id }) { row ->
+                itemsIndexed(dayRows, key = { _, row -> row.tx.id }) { index, row ->
                     val id = row.tx.id
-                    SwipeGestureRow(
-                        canConfirm = selected.isEmpty() &&
-                            SwipeReviewPolicy.canConfirm(
-                                row.tx.status,
-                                row.tx.pendingReason,
-                                row.tx.type,
-                                row.tx.accountId,
-                                row.tx.transferGroupId
-                            ),
-                        canIgnore = selected.isEmpty() && SwipeReviewPolicy.canIgnore(row.tx.status, row.tx.origin),
-                        onConfirm = { onConfirmOne(id) },
-                        onIgnore = { onIgnore(id) }
-                    ) {
-                        TransactionRowItem(
-                            row = row,
-                            selected = if (selected.isEmpty()) null else id in selected,
-                            onLongClick = { chosen = selected.toggle(id) },
-                            showDate = false
+                    GroupedRow(index, dayRows.size) {
+                        SwipeGestureRow(
+                            canConfirm = selected.isEmpty() &&
+                                SwipeReviewPolicy.canConfirm(
+                                    row.tx.status,
+                                    row.tx.pendingReason,
+                                    row.tx.type,
+                                    row.tx.accountId,
+                                    row.tx.transferGroupId
+                                ),
+                            canIgnore = selected.isEmpty() && SwipeReviewPolicy.canIgnore(row.tx.status, row.tx.origin),
+                            onConfirm = { onConfirmOne(id) },
+                            onIgnore = { onIgnore(id) }
                         ) {
-                            if (selected.isEmpty()) onOpen(id) else chosen = selected.toggle(id)
+                            TransactionRowItem(
+                                row = row,
+                                selected = if (selected.isEmpty()) null else id in selected,
+                                onLongClick = { chosen = selected.toggle(id) },
+                                showDate = false
+                            ) {
+                                if (selected.isEmpty()) onOpen(id) else chosen = selected.toggle(id)
+                            }
                         }
                     }
-                    HorizontalDivider()
                 }
             }
         }

@@ -10,12 +10,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +21,8 @@ import app.finanzas.R
 import app.finanzas.domain.AccountBalance
 import app.finanzas.domain.Money
 import app.finanzas.domain.MonthSummary
+import app.finanzas.ui.components.FlowTotals
+import app.finanzas.ui.components.FlowValue
 import app.finanzas.ui.ledger.AccountView
 import app.finanzas.ui.theme.LocalSemanticColors
 import app.finanzas.ui.theme.LocalSpacing
@@ -65,7 +65,7 @@ fun BalanceHero(accounts: List<AccountView>, visible: Boolean, onToggle: () -> U
                 },
                 style = MaterialTheme.typography.displaySmall.copy(
                     fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 ),
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -73,10 +73,9 @@ fun BalanceHero(accounts: List<AccountView>, visible: Boolean, onToggle: () -> U
     }
 }
 
-/** Income and net expense of the selected month. Values reflow to one column when they do not fit. */
+/** Income and net expense of the selected month. Same tiles as Calendario. */
 @Composable
 fun MonthFlow(summary: MonthSummary.Ok, visible: Boolean) {
-    val spacing = LocalSpacing.current
     val semantic = LocalSemanticColors.current
     val hidden = stringResource(R.string.hero_hidden)
     val income = if (visible) "+" + Money.format(summary.incomeMinor) else hidden
@@ -85,42 +84,13 @@ fun MonthFlow(summary: MonthSummary.Ok, visible: Boolean) {
     } else {
         hidden
     }
-    val stacked = LocalDensity.current.fontScale > STACK_SCALE || maxOf(income.length, expense.length) > STACK_LENGTH
-
-    @Composable
-    fun Pills(modifier: Modifier) {
-        FlowPill(stringResource(R.string.hero_income), income, "↑", semantic.income, modifier)
-        FlowPill(stringResource(R.string.hero_expense), expense, "↓", semantic.expense, modifier)
-    }
-    if (stacked) {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.s)) { Pills(Modifier.fillMaxWidth()) }
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) { Pills(Modifier.weight(1f)) }
-    }
-}
-
-@Composable
-private fun FlowPill(
-    label: String,
-    value: String,
-    symbol: String,
-    color: androidx.compose.ui.graphics.Color,
-    modifier: Modifier
-) {
-    Surface(modifier = modifier, shape = MaterialTheme.shapes.small, color = color.copy(alpha = 0.10f)) {
-        Column(Modifier.padding(LocalSpacing.current.s)) {
-            Text("$symbol $label", style = MaterialTheme.typography.labelMedium, color = color)
-            Text(
-                value,
-                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
+    FlowTotals(
+        listOf(
+            FlowValue(R.string.hero_income, income, semantic.income),
+            FlowValue(R.string.hero_expense, expense, semantic.expense)
+        )
+    )
 }
 
 private fun formatBalance(minor: Long): String =
     if (minor < 0) "-" + Money.format(Math.negateExact(minor)) else Money.format(minor)
-
-private const val STACK_SCALE = 1.25f
-private const val STACK_LENGTH = 15

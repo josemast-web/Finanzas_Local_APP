@@ -1,6 +1,7 @@
 package app.finanzas.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +42,9 @@ private val brandImages = mapOf(
     PayeeBrand.TRIPLE_A to R.drawable.brand_triplea
 )
 
+/** Local brand mark, or null when the name matches none or several. */
+fun brandImage(name: String?): Int? = PayeeBrand.identify(name)?.let(brandImages::get)
+
 @Composable
 fun payeeTitle(tx: TransactionEntity): String? {
     val suffix = tx.counterpartyLast4
@@ -56,7 +60,11 @@ fun PayeeBadge(name: String?, type: TxType = TxType.EXPENSE) {
     val brand = remember(name) { PayeeBrand.identify(name) }
     val initials = remember(name) { name?.let(PayeeBrand::initials).orEmpty() }
     if (type != TxType.EXPENSE || name.isNullOrBlank() || initials.isEmpty()) {
-        TypeIcon(type)
+        Box(
+            Modifier.size(LocalSpacing.current.xxl + LocalSpacing.current.s)
+                .background(typeColor(type).copy(alpha = TILE_ALPHA), CircleShape),
+            contentAlignment = Alignment.Center
+        ) { TypeIcon(type) }
         return
     }
     val spacing = LocalSpacing.current

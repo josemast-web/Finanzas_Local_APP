@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.finanzas.R
 import app.finanzas.domain.LedgerTime
 import app.finanzas.domain.Money
+import app.finanzas.ui.components.GroupedRow
 import app.finanzas.ui.components.LoadingContent
 import app.finanzas.ui.components.WarningBanner
 import app.finanzas.ui.theme.LocalSpacing
@@ -99,29 +100,31 @@ internal fun EmailImportScreen(vm: EmailImportViewModel = viewModel(factory = Em
                 }
                 items(review.possible, key = { it.movement.row }) { entry ->
                     val movement = entry.movement
-                    ListItem(
-                        headlineContent = { Text(movement.kind.label) },
-                        supportingContent = {
-                            Text(
-                                stringResource(
-                                    R.string.email_import_possible_row,
-                                    movement.row,
-                                    LedgerTime.display(movement.time.occurredAt),
-                                    Money.format(movement.amountMinor)
+                    GroupedRow(0, 1) {
+                        ListItem(
+                            headlineContent = { Text(movement.kind.label) },
+                            supportingContent = {
+                                Text(
+                                    stringResource(
+                                        R.string.email_import_possible_row,
+                                        movement.row,
+                                        LedgerTime.display(movement.time.occurredAt),
+                                        Money.format(movement.amountMinor)
+                                    )
                                 )
-                            )
-                        },
-                        trailingContent = {
-                            Checkbox(movement.row in selected, onCheckedChange = null, enabled = !state.busy)
-                        },
-                        modifier = Modifier.toggleable(
-                            movement.row in selected,
-                            enabled = !state.busy,
-                            role = Role.Checkbox
-                        ) { checked ->
-                            selected = if (checked) selected + movement.row else selected - movement.row
-                        }
-                    )
+                            },
+                            trailingContent = {
+                                Checkbox(movement.row in selected, onCheckedChange = null, enabled = !state.busy)
+                            },
+                            modifier = Modifier.toggleable(
+                                movement.row in selected,
+                                enabled = !state.busy,
+                                role = Role.Checkbox
+                            ) { checked ->
+                                selected = if (checked) selected + movement.row else selected - movement.row
+                            }
+                        )
+                    }
                 }
             }
         }

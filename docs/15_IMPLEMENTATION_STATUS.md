@@ -1,3 +1,74 @@
+# Fin$Easy 0.0.17 (2026-12-30)
+
+Visual redesign, stage 5: Resumen and the remaining screens use the calendar style (docs/11
+section 9). All five stages have code. Room v8, backup v9 and the permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 144 app tests; palette tests now cover pending rows and icon tiles. |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. 0.0.17-probe updated in place; the process started without a crash behind the lock screen. |
+| Owner package updated | PASS. 0.0.11 to 0.0.17 in place (debug build, same signature and Room v8 schema). Original install date, permissions and notification access kept; launches without a crash. No backup had been recorded on the phone. |
+| Visual review by the owner | PASS on the probe ("Se ve bien"), without a per-screen checklist. |
+| Full UI-17 matrix: small width, 200% text and swipes on every screen | NOT RUN. |
+| Animations, calendar, planned card, floating bar and TalkBack (UI-16, CAL-03, PLN-01, UI-13, UI-15) | NOT RUN. |
+
+# Fin$Easy 0.0.16 (2026-12-30)
+
+Visual redesign, stage 4: sheet turn and rolling amounts (docs/11 section 16). Stage 5
+(Resumen and other screens) is not started. Room v8, backup v9 and the permission set are
+unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 144 app tests, including which sheet turns. |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. 0.0.16-probe updated in place, cold launch without a crash. The owner app stays at 0.0.11, untouched. |
+| Animations on a device, including turn direction, smoothness and animations off (UI-16) | NOT RUN. |
+| Calendar and planned card on a device, small width, TalkBack, 200% text (CAL-03, PLN-01, UI-13, UI-15) | NOT RUN. |
+
+# Fin$Easy 0.0.15 (2026-12-30)
+
+Visual redesign, stage 3: planned payments (docs/02, docs/11 section 16). Stages 4
+(animations) and 5 (Resumen and other screens) are not started. Room v8, backup v9 and
+the permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 142 app tests, including the planned-payment rules. |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. 0.0.15-probe updated in place, cold launch without a crash. The owner app stays at 0.0.11, untouched. |
+| Calendar and planned card on a device, small width, TalkBack, 200% text (CAL-03, PLN-01, UI-13, UI-15) | NOT RUN. |
+
+# Fin$Easy 0.0.14 (2026-12-30)
+
+Visual redesign, stage 2: calendar and category icons (docs/11 section 16). Room v8,
+backup v9 and the permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 137 app tests, including the main movement and total of a day. |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. 0.0.14-probe updated in place, cold launch without a crash. The owner app stays at 0.0.11, untouched. |
+| Calendar on a device, small width, TalkBack, 200% text (CAL-03, UI-13, UI-15) | NOT RUN. |
+
+# Fin$Easy 0.0.13 (2026-12-30)
+
+Visual redesign, stage 1 (docs/11 sections 3, 6 and 10). Room v8, backup v9 and the
+permission set are unchanged.
+
+| Gate | Result |
+|---|---|
+| JVM tests | PASS. 132 parser and 133 app tests, including palette contrast (UI-14). |
+| Format, detekt, Android Lint and build | PASS. Debug and probe build. Lint 0 errors, 27 warnings. |
+| APK network gate | PASS. No network permissions in debug or probe. |
+| Probe installed on the owner phone | PASS. `app.finanzas.probe` 0.0.13-probe updated in place, cold launch without a crash. The owner app stays at 0.0.11, untouched. |
+| Visual review on the phone, small width, TalkBack, 200% text (UI-13, UI-15) | NOT RUN. |
+
 # Fin$Easy 0.0.12 (2026-12-30)
 
 UX audit changes (CHANGELOG). Room v8, backup v9 and the permission set are unchanged.

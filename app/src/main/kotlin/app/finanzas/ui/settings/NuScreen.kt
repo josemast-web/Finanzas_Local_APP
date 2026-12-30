@@ -34,6 +34,7 @@ import app.finanzas.domain.LedgerTime
 import app.finanzas.domain.Money
 import app.finanzas.domain.NuSavings
 import app.finanzas.parser.ManualAmount
+import app.finanzas.ui.components.SectionCard
 import app.finanzas.ui.components.WarningBanner
 import app.finanzas.ui.components.bogotaToday
 import app.finanzas.ui.ledger.AccountView
@@ -151,20 +152,20 @@ fun NuScreen(
             }
         }
         view.positions.forEach { row ->
-            HorizontalDivider()
-            Text(row.name, style = MaterialTheme.typography.titleMedium)
-            val kind = row.maturity?.let { maturityLabel(it, today) } ?: stringResource(R.string.nu_position_pocket)
-            NuValue(
-                if (row.kind == NuKind.CDT) R.string.nu_position_cdt else R.string.nu_position_pocket,
-                Money.format(row.amountMinor)
-            )
-            if (row.maturity != null) Text(kind, style = MaterialTheme.typography.bodyMedium)
-            FlowRow {
-                TextButton(enabled = !busy, onClick = { editing = Editor(row.kind, row) }) {
-                    Text(stringResource(R.string.edit))
-                }
-                TextButton(enabled = !busy, onClick = { removing = row }) {
-                    Text(stringResource(R.string.nu_release))
+            SectionCard(row.name) {
+                val kind = row.maturity?.let { maturityLabel(it, today) } ?: stringResource(R.string.nu_position_pocket)
+                NuValue(
+                    if (row.kind == NuKind.CDT) R.string.nu_position_cdt else R.string.nu_position_pocket,
+                    Money.format(row.amountMinor)
+                )
+                if (row.maturity != null) Text(kind, style = MaterialTheme.typography.bodyMedium)
+                FlowRow {
+                    TextButton(enabled = !busy, onClick = { editing = Editor(row.kind, row) }) {
+                        Text(stringResource(R.string.edit))
+                    }
+                    TextButton(enabled = !busy, onClick = { removing = row }) {
+                        Text(stringResource(R.string.nu_release))
+                    }
                 }
             }
         }

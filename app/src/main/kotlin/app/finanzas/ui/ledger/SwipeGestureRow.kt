@@ -61,6 +61,8 @@ fun SwipeGestureRow(
         enableDismissFromStartToEnd = canConfirm,
         enableDismissFromEndToStart = canIgnore,
         backgroundContent = {
+            // At rest nothing is drawn, or the tint would show around rounded content.
+            if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             val confirming = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
             val tint = if (confirming) semantic.income else semantic.expense
             Row(

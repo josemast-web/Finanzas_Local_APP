@@ -2,15 +2,17 @@ package app.finanzas.ui.ledger
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,11 +29,12 @@ import app.finanzas.data.db.PendingReason
 import app.finanzas.data.db.RawMessageEntity
 import app.finanzas.domain.LedgerTime
 import app.finanzas.domain.SwipeReviewPolicy
+import app.finanzas.ui.components.GroupedRow
 import app.finanzas.ui.components.Labels
 import app.finanzas.ui.components.LoadingContent
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.components.TransactionRowItem
-import app.finanzas.ui.theme.LocalSemanticColors
+import app.finanzas.ui.components.pendingContainer
 import app.finanzas.ui.theme.LocalSpacing
 
 /** F06: candidates grouped by reason. Nothing here affects confirmed totals until confirmed. */
@@ -80,7 +83,7 @@ fun PendingScreen(
     val grouped = state.transactions.groupBy { it.tx.pendingReason ?: PendingReason.NEEDS_CLASSIFICATION }
     LazyColumn(
         modifier.fillMaxSize().padding(horizontal = spacing.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+        contentPadding = PaddingValues(vertical = spacing.s)
     ) {
         if (automationError) {
             item(key = "automation-error") {
@@ -90,7 +93,9 @@ fun PendingScreen(
         if (proposals.isNotEmpty()) {
             item(key = "transfer-title") { SectionHeader(stringResource(R.string.transfer_proposals)) }
             items(proposals, key = { "proposal-" + it.id }) { group ->
-                TransferProposalCard(group, onOpen, automationBusy, onDecideTransfer)
+                Box(Modifier.padding(vertical = spacing.xs)) {
+                    TransferProposalCard(group, onOpen, automationBusy, onDecideTransfer)
+                }
             }
         }
         if (state.transactions.isNotEmpty()) {
@@ -114,35 +119,38 @@ fun PendingScreen(
         PendingReason.entries.forEach { reason ->
             val rows = grouped[reason].orEmpty()
             if (rows.isNotEmpty()) {
-                item(key = "h-" + reason.name) { SectionHeader(stringResource(Labels.reason(reason))) }
-                items(rows, key = { it.tx.id }) { row ->
+                item(key = "h-" + reason.name) {
+                    SectionHeader(stringResource(Labels.reason(reason)), Modifier.padding(vertical = spacing.xs))
+                }
+                itemsIndexed(rows, key = { _, row -> row.tx.id }) { index, row ->
                     val id = row.tx.id
-                    SwipeGestureRow(
-                        canConfirm = selected.isEmpty() &&
-                            SwipeReviewPolicy.canConfirm(
-                                row.tx.status,
-                                row.tx.pendingReason,
-                                row.tx.type,
-                                row.tx.accountId,
-                                row.tx.transferGroupId
-                            ),
-                        canIgnore = selected.isEmpty() && SwipeReviewPolicy.canIgnore(row.tx.status, row.tx.origin),
-                        onConfirm = { onConfirmMany(setOf(id)) },
-                        onIgnore = { onIgnoreTransaction(id) }
-                    ) {
-                        TransactionRowItem(
-                            row = row,
-                            selected = if (selected.isEmpty()) null else id in selected,
-                            onLongClick = { chosen = selected.toggle(id) }
+                    GroupedRow(index, rows.size) {
+                        SwipeGestureRow(
+                            canConfirm = selected.isEmpty() &&
+                                SwipeReviewPolicy.canConfirm(
+                                    row.tx.status,
+                                    row.tx.pendingReason,
+                                    row.tx.type,
+                                    row.tx.accountId,
+                                    row.tx.transferGroupId
+                                ),
+                            canIgnore = selected.isEmpty() && SwipeReviewPolicy.canIgnore(row.tx.status, row.tx.origin),
+                            onConfirm = { onConfirmMany(setOf(id)) },
+                            onIgnore = { onIgnoreTransaction(id) }
                         ) {
-                            if (selected.isEmpty()) {
-                                onOpen(id)
-                            } else {
-                                chosen = selected.toggle(id)
+                            TransactionRowItem(
+                                row = row,
+                                selected = if (selected.isEmpty()) null else id in selected,
+                                onLongClick = { chosen = selected.toggle(id) }
+                            ) {
+                                if (selected.isEmpty()) {
+                                    onOpen(id)
+                                } else {
+                                    chosen = selected.toggle(id)
+                                }
                             }
                         }
                     }
-                    HorizontalDivider()
                 }
             }
         }
@@ -239,7 +247,7 @@ private fun RawItem(raw: RawMessageEntity, onCreate: () -> Unit, onIgnore: () ->
     var askIgnore by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.padding(vertical = spacing.xs),
-        colors = CardDefaults.cardColors(containerColor = LocalSemanticColors.current.pending.copy(alpha = 0.10f))
+        colors = CardDefaults.cardColors(containerColor = pendingContainer())
     ) {
         Column(Modifier.padding(spacing.m), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             raw.pendingReason?.let {

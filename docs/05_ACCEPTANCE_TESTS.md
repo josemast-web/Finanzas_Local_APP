@@ -109,7 +109,7 @@ All data in automated coverage is synthetic. JVM checks do not establish phone a
 | MER-04 | Backfill after edits/deletion/restore. | Non-null and explicit-null overrides survive; ignored/deleted decisions survive; missing aliases create nothing. |
 | EXC-01 | Exclude confirmed expense/income/refund. | Summary/charts omit it; balance and exported rows remain unchanged. |
 | EXC-02 | Detail/bulk/filter. | Toggle both ways; changed count exact; excluded filter works; state survives backup and reimport. |
-| CAT-01 | Category styles/hierarchy. | Fixed palette and core icons only; same-kind parent; no self/cycle/grandchild. |
+| CAT-01 | Category styles/hierarchy. | Fixed palette and listed icons only; suggested styles never change stored keys; same-kind parent; no self/cycle/grandchild. |
 | CAT-02 | Archive parent. | Explicitly archive children atomically or reassign first; no active child under archived parent. |
 | CAT-03 | Chart drill-down. | Parent aggregates children; tap legend shows child allocations; back returns to parents; totals equal. |
 | TAG-01 | Tag management. | Trimmed case-insensitive unique names; edits/archive preserve assignments; invalid/duplicate names rejected. |
@@ -194,3 +194,14 @@ Local gate results and outstanding phone checks are recorded in docs/15.
 | UI-12 | Monthly spending below, at and above a limit. | The bar shows money spent against the next limit, or the highest once all are crossed. |
 | UI-13 | Enlarged text, TalkBack and small width. | Checkbox rows read as one control, cards keep readable contrast, and the calendar shows seven days at 360 dp. |
 | RUL-07 | Write a rule with an amount in pesos. | Stored in minor units and shown again in pesos. Invalid text cannot be saved. |
+
+## Visual redesign 0.0.13
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| UI-14 | Light and dark palettes. | Text tokens reach 4.5:1 and borders 3:1 on their surfaces; transfer differs from primary. |
+| CAL-03 | Days with several movements, only Pending, only a service or CDT, and both. | The tile follows the main-movement order, marks are correct, and the day total matches the month policy, including overflow. |
+| PLN-01 | Services and active series, some paid, late or without amount, in the past, current, next and later months. | Only unpaid payments of the current and next month appear. A provider is counted once, missing amounts are reported, and confirmed totals do not change. |
+| UI-17 | Open every screen in light and dark, at 360 dp and 200% text; swipe rows in Movimientos and Pendientes. | Related rows form one rounded card, no text is clipped, swipe actions stay inside the card and never show through a row at rest. |
+| UI-16 | Change month forward, back, across years, quickly several times and with Hoy; repeat with Android animations off and with 200% text. | The earlier sheet turns around the rings, the final month and amounts are always correct, and nothing moves with animations off. |
+| UI-15 | Floating bar at 360 dp, with gesture and three-button navigation, enlarged text and a Pending badge. | No name is clipped, the last row can scroll clear of the bar, and TalkBack reads each tab with its selected state. |

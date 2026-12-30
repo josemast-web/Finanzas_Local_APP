@@ -33,6 +33,7 @@ import app.finanzas.domain.StatementFile
 import app.finanzas.domain.StatementMapping
 import app.finanzas.parser.AmountFormat
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.SectionCard
 import app.finanzas.ui.components.WarningBanner
 import app.finanzas.ui.theme.LocalSpacing
 
@@ -110,7 +111,7 @@ private fun StatementMappingForm(
     }.toMap()
     val mapping = fields.mapping()
 
-    Column(verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.s)) {
+    SectionCard {
         val delimiter = when (file.delimiter) {
             ';' -> R.string.statement_semicolon
             ',' -> R.string.statement_comma

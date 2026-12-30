@@ -119,7 +119,9 @@ fun Destination(
         )
         Dest.MOVEMENTS -> listState.SaveableStateProvider("movements") {
             val links by ledgerVm.tagLinks.collectAsStateWithLifecycle()
+            val series by planning.series.collectAsStateWithLifecycle()
             MovementsScreen(
+                series = series,
                 month = month,
                 payeeContent = {
                     val today = bogotaToday()

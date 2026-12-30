@@ -45,6 +45,7 @@ import app.finanzas.domain.RuleOperator
 import app.finanzas.ui.TrackUnsavedChanges
 import app.finanzas.ui.components.CheckRow
 import app.finanzas.ui.components.Labels
+import app.finanzas.ui.components.SectionCard
 import app.finanzas.ui.theme.LocalSpacing
 
 @Composable
@@ -65,49 +66,54 @@ fun RulesScreen(
         RuleEditor(current, categories, tags, accounts, busy, vm::save, vm::cancelEdit)
         return
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalSpacing.current.screenPadding)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalSpacing.current.screenPadding),
+        verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.s)
+    ) {
         if (error) Text(stringResource(R.string.automation_failed), color = MaterialTheme.colorScheme.error)
         Button(onClick = vm::create, enabled = !busy) { Text(stringResource(R.string.rule_add)) }
         TextButton(onClick = vm::preview, enabled = !busy) { Text(stringResource(R.string.rule_preview)) }
         if (rules.isEmpty()) Text(stringResource(R.string.rules_empty))
         rules.forEach { rule ->
-            Text(rule.name, style = MaterialTheme.typography.titleMedium)
-            Row {
-                val label = stringResource(R.string.rule_enabled, rule.name)
-                Switch(
-                    checked = rule.enabled,
-                    onCheckedChange = { vm.toggle(rule) },
-                    enabled = !busy,
-                    modifier = Modifier.semantics { contentDescription = label }
-                )
-                TextButton(onClick = { vm.edit(rule) }, enabled = !busy) { Text(stringResource(R.string.edit)) }
-                TextButton(onClick = { deleting = rule }, enabled = !busy) { Text(stringResource(R.string.delete)) }
+            SectionCard(rule.name) {
+                Row {
+                    val label = stringResource(R.string.rule_enabled, rule.name)
+                    Switch(
+                        checked = rule.enabled,
+                        onCheckedChange = { vm.toggle(rule) },
+                        enabled = !busy,
+                        modifier = Modifier.semantics { contentDescription = label }
+                    )
+                    TextButton(onClick = { vm.edit(rule) }, enabled = !busy) { Text(stringResource(R.string.edit)) }
+                    TextButton(onClick = { deleting = rule }, enabled = !busy) { Text(stringResource(R.string.delete)) }
+                }
+                Row {
+                    TextButton(onClick = {
+                        vm.move(rule.id, -1)
+                    }, enabled = !busy) { Text(stringResource(R.string.rule_up)) }
+                    TextButton(onClick = {
+                        vm.move(rule.id, 1)
+                    }, enabled = !busy) { Text(stringResource(R.string.rule_down)) }
+                }
             }
-            Row {
-                TextButton(onClick = {
-                    vm.move(rule.id, -1)
-                }, enabled = !busy) { Text(stringResource(R.string.rule_up)) }
-                TextButton(onClick = {
-                    vm.move(rule.id, 1)
-                }, enabled = !busy) { Text(stringResource(R.string.rule_down)) }
-            }
-            HorizontalDivider()
         }
         preview?.let { p ->
-            Text(stringResource(R.string.rule_preview_count, p.rows.size))
-            p.rows.forEach { tx ->
-                Text(
-                    listOf(
-                        tx.merchant ?: tx.description ?: stringResource(Labels.type(tx.type)),
-                        LedgerTime.display(LedgerTime.fromStorage(tx.occurredAt)),
-                        Money.signed(tx.type, tx.amountMinor)
-                    ).joinToString(" · ")
-                )
+            SectionCard {
+                Text(stringResource(R.string.rule_preview_count, p.rows.size))
+                p.rows.forEach { tx ->
+                    Text(
+                        listOf(
+                            tx.merchant ?: tx.description ?: stringResource(Labels.type(tx.type)),
+                            LedgerTime.display(LedgerTime.fromStorage(tx.occurredAt)),
+                            Money.signed(tx.type, tx.amountMinor)
+                        ).joinToString(" · ")
+                    )
+                }
+                Button(onClick = vm::apply, enabled = !busy && p.rows.isNotEmpty()) {
+                    Text(stringResource(R.string.rule_apply))
+                }
+                TextButton(onClick = vm::cancelPreview) { Text(stringResource(R.string.cancel)) }
             }
-            Button(onClick = vm::apply, enabled = !busy && p.rows.isNotEmpty()) {
-                Text(stringResource(R.string.rule_apply))
-            }
-            TextButton(onClick = vm::cancelPreview) { Text(stringResource(R.string.cancel)) }
         }
     }
     deleting?.let { rule ->

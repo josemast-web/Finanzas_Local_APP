@@ -15,9 +15,10 @@ import app.finanzas.domain.Appearance
 import app.finanzas.domain.UserOptions
 
 private val AppShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp)
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(28.dp)
 )
 
 val LocalSemanticColors = staticCompositionLocalOf { LightSemantic }

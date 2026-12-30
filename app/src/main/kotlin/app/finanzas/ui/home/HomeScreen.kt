@@ -21,8 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import app.finanzas.R
 import app.finanzas.data.db.CategoryEntity
@@ -33,9 +33,14 @@ import app.finanzas.domain.NuSavings
 import app.finanzas.ui.AppUiState
 import app.finanzas.ui.components.BillPayments
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.LocalBottomBarSpace
 import app.finanzas.ui.components.MonthHeader
+import app.finanzas.ui.components.RollingAmount
+import app.finanzas.ui.components.STACK_LENGTH
+import app.finanzas.ui.components.SectionCard
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.components.WarningBanner
+import app.finanzas.ui.components.pendingContainer
 import app.finanzas.ui.ledger.AccountView
 import app.finanzas.ui.ledger.MonthState
 import app.finanzas.ui.settings.NuCard
@@ -72,8 +77,8 @@ fun HomeScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(spacing.screenPadding)
-            // Keeps the last card clear of the add button.
-            .padding(bottom = spacing.xxxl * 2),
+            // Keeps the last card clear of the floating bar.
+            .padding(bottom = LocalBottomBarSpace.current + spacing.l),
         verticalArrangement = Arrangement.spacedBy(spacing.m)
     ) {
         PayrollNotice(app.settings.payrollDoneMonth, figuresVisible, onRegisterPayroll, onPayrollDone)
@@ -139,7 +144,7 @@ private fun PendingCard(s: MonthSummary.Ok, figuresVisible: Boolean, onReview: (
         onClick = onReview,
         modifier = Modifier.fillMaxWidth(),
         colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = semantic.pending.copy(alpha = PENDING_TINT)
+            containerColor = pendingContainer()
         )
     ) {
         androidx.compose.foundation.layout.Row(
@@ -175,31 +180,36 @@ private fun pendingAmounts(s: MonthSummary.Ok): String = listOfNotNull(
 @Composable
 private fun TotalLine(label: String, value: String, color: androidx.compose.ui.graphics.Color, big: Boolean = false) {
     val style: TextStyle = if (big) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium
-    Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "$label, $value" }) {
+    Column(Modifier.clearAndSetSemantics { contentDescription = "$label, $value" }) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = style.copy(fontFeatureSettings = "tnum"), color = color)
+        // A long amount must be able to wrap, so only the usual lengths roll.
+        if (value.length <= STACK_LENGTH) {
+            RollingAmount(value, style, color = color)
+        } else {
+            Text(value, style = style.copy(fontFeatureSettings = "tnum"), color = color)
+        }
     }
 }
 
 @Composable
 private fun EmptyMonth(onAddMovement: () -> Unit, onSetupCapture: () -> Unit) {
     val spacing = LocalSpacing.current
-    Text(
-        stringResource(R.string.home_empty_title),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onBackground
-    )
-    Text(
-        stringResource(R.string.empty_month),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    Button(onClick = onAddMovement, modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)) {
-        Text(stringResource(R.string.home_add_movement))
-    }
-    OutlinedButton(onClick = onSetupCapture, modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)) {
-        Text(stringResource(R.string.home_setup_capture))
+    SectionCard {
+        Text(
+            stringResource(R.string.home_empty_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Text(
+            stringResource(R.string.empty_month),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Button(onClick = onAddMovement, modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)) {
+            Text(stringResource(R.string.home_add_movement))
+        }
+        OutlinedButton(onClick = onSetupCapture, modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)) {
+            Text(stringResource(R.string.home_setup_capture))
+        }
     }
 }
-
-private const val PENDING_TINT = 0.12f

@@ -71,4 +71,17 @@ class ClassificationTest {
         )
         assertFalse(CategoryStyle.valid(child.copy(colorKey = "dynamic"), listOf(parent, child)))
     }
+
+    @Test
+    fun suggestedStyleOnlyAppliesToUntouchedBuiltInCategories() {
+        val food = CategoryEntity("cat-food", "Comida", CategoryKind.EXPENSE, 1, false, true)
+        assertEquals("Restaurant" to "orange", CategoryStyle.iconOf(food) to CategoryStyle.colorOf(food))
+        val chosen = food.copy(iconKey = "Star")
+        assertEquals("Star" to "blue", CategoryStyle.iconOf(chosen) to CategoryStyle.colorOf(chosen))
+        assertEquals("teal", CategoryStyle.colorOf(food.copy(colorKey = "teal")))
+        val own = food.copy(id = "own", system = false)
+        assertEquals("ShoppingCart" to "blue", CategoryStyle.iconOf(own) to CategoryStyle.colorOf(own))
+        CategoryStyle.icons.forEach { assertTrue(CategoryStyle.valid(own.copy(iconKey = it), emptyList())) }
+        assertFalse(CategoryStyle.valid(own.copy(iconKey = "Unknown"), emptyList()))
+    }
 }

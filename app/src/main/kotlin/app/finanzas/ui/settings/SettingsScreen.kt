@@ -9,15 +9,29 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import app.finanzas.R
 import app.finanzas.ui.Dest
+import app.finanzas.ui.components.IconTile
+import app.finanzas.ui.components.RowGroup
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.theme.LocalSpacing
 
@@ -50,13 +64,16 @@ private val groups = listOf(
 @Composable
 fun SettingsScreen(onOpen: (Dest) -> Unit) {
     val spacing = LocalSpacing.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = spacing.screenPadding).padding(bottom = spacing.l)
+    ) {
         groups.forEach { (title, entries) ->
             SectionHeader(
                 stringResource(title),
-                Modifier.padding(horizontal = spacing.screenPadding, vertical = spacing.s)
+                Modifier.padding(vertical = spacing.s)
             )
-            entries.forEach { entry -> SettingsRow(entry, onOpen) }
+            RowGroup(entries) { entry -> SettingsRow(entry, onOpen) }
         }
     }
 }
@@ -64,6 +81,7 @@ fun SettingsScreen(onOpen: (Dest) -> Unit) {
 @Composable
 private fun SettingsRow(entry: SettingsEntry, onOpen: (Dest) -> Unit) {
     ListItem(
+        leadingContent = { IconTile(entryIcon(entry.dest)) },
         headlineContent = { Text(stringResource(entry.title)) },
         supportingContent = { Text(stringResource(entry.description)) },
         trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
@@ -71,5 +89,25 @@ private fun SettingsRow(entry: SettingsEntry, onOpen: (Dest) -> Unit) {
             .heightIn(min = LocalSpacing.current.minRowHeight)
             .clickable { onOpen(entry.dest) }
     )
-    HorizontalDivider()
+}
+
+/** Every settings entry has its own mark; the title beside it carries the meaning. */
+@Composable
+private fun entryIcon(dest: Dest): ImageVector = when (dest) {
+    Dest.ACCOUNTS -> ImageVector.vectorResource(R.drawable.ic_cat_money)
+    Dest.PREFERENCES -> Icons.Outlined.Settings
+    Dest.BACKUP -> Icons.Outlined.Lock
+    Dest.CATEGORIES -> ImageVector.vectorResource(R.drawable.ic_cat_bag)
+    Dest.BUDGETS -> ImageVector.vectorResource(R.drawable.ic_cat_receipt)
+    Dest.RECURRING -> Icons.Outlined.DateRange
+    Dest.RULES -> Icons.Outlined.Build
+    Dest.TAGS -> Icons.Outlined.Star
+    Dest.IGNORED -> Icons.Outlined.Delete
+    Dest.PERMISSIONS -> Icons.Outlined.CheckCircle
+    Dest.CAPTURE -> Icons.Outlined.Notifications
+    Dest.SOURCES -> ImageVector.vectorResource(R.drawable.ic_cat_phone)
+    Dest.EMAIL_IMPORT -> Icons.Outlined.Email
+    Dest.STATEMENT -> Icons.AutoMirrored.Outlined.List
+    Dest.DIAGNOSTICS -> Icons.Outlined.Info
+    else -> Icons.Outlined.Settings
 }

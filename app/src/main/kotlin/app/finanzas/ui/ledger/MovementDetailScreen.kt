@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.finanzas.R
@@ -36,6 +37,7 @@ import app.finanzas.ui.components.InfoRow
 import app.finanzas.ui.components.Labels
 import app.finanzas.ui.components.LoadingContent
 import app.finanzas.ui.components.PayeeBadge
+import app.finanzas.ui.components.SectionCard
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.components.WarningBanner
 import app.finanzas.ui.components.payeeTitle
@@ -65,36 +67,53 @@ fun MovementDetailScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(spacing.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(spacing.s)
+        verticalArrangement = Arrangement.spacedBy(spacing.m)
     ) {
-        AmountText(tx.type, tx.amountMinor, tx.status == LedgerStatus.PENDING, MaterialTheme.typography.headlineMedium)
-        payeeTitle(tx)?.let { name ->
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.m)) {
+        SectionCard {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.m),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 PayeeBadge(tx.merchant, tx.type)
-                InfoRow(stringResource(R.string.field_merchant), name)
+                Column {
+                    Text(
+                        payeeTitle(tx) ?: stringResource(Labels.type(tx.type)),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    AmountText(
+                        tx.type,
+                        tx.amountMinor,
+                        tx.status == LedgerStatus.PENDING,
+                        MaterialTheme.typography.headlineMedium
+                    )
+                }
             }
         }
         tx.pendingReason?.let { WarningBanner(stringResource(Labels.reason(it))) }
-        InfoRow(stringResource(R.string.field_type), stringResource(Labels.type(tx.type)))
-        InfoRow(stringResource(R.string.field_status), stringResource(Labels.status(tx.status)))
-        InfoRow(stringResource(R.string.field_account), row.accountLabel ?: stringResource(R.string.no_account))
-        InfoRow(stringResource(R.string.field_category), row.categoryName ?: stringResource(R.string.no_category))
-        InfoRow(stringResource(R.string.field_date), LedgerTime.display(LedgerTime.fromStorage(tx.occurredAt)))
-        if (tx.status == LedgerStatus.PENDING || tx.status == LedgerStatus.CONFIRMED) classification()
-        if (tx.merchant != null || tx.type != app.finanzas.parser.TxType.EXPENSE) {
-            tx.counterpartyLast4?.let { InfoRow(stringResource(R.string.field_counterparty), "*$it") }
-        }
-        tx.note?.takeIf { it.isNotBlank() }?.let { InfoRow(stringResource(R.string.field_note), it) }
-        InfoRow(
-            stringResource(R.string.field_origin),
-            stringResource(
-                when (tx.origin) {
-                    Origin.MANUAL -> R.string.origin_manual
-                    Origin.CAPTURED -> R.string.origin_captured
-                    Origin.IMPORTED -> R.string.origin_imported
-                }
+        SectionCard(gap = spacing.xs) {
+            InfoRow(stringResource(R.string.field_type), stringResource(Labels.type(tx.type)))
+            InfoRow(stringResource(R.string.field_status), stringResource(Labels.status(tx.status)))
+            InfoRow(stringResource(R.string.field_account), row.accountLabel ?: stringResource(R.string.no_account))
+            InfoRow(stringResource(R.string.field_category), row.categoryName ?: stringResource(R.string.no_category))
+            InfoRow(stringResource(R.string.field_date), LedgerTime.display(LedgerTime.fromStorage(tx.occurredAt)))
+            if (tx.merchant != null || tx.type != app.finanzas.parser.TxType.EXPENSE) {
+                tx.counterpartyLast4?.let { InfoRow(stringResource(R.string.field_counterparty), "*$it") }
+            }
+            tx.note?.takeIf { it.isNotBlank() }?.let { InfoRow(stringResource(R.string.field_note), it) }
+            InfoRow(
+                stringResource(R.string.field_origin),
+                stringResource(
+                    when (tx.origin) {
+                        Origin.MANUAL -> R.string.origin_manual
+                        Origin.CAPTURED -> R.string.origin_captured
+                        Origin.IMPORTED -> R.string.origin_imported
+                    }
+                )
             )
-        )
+        }
+        if (tx.status == LedgerStatus.PENDING || tx.status == LedgerStatus.CONFIRMED) {
+            SectionCard { classification() }
+        }
         if (tx.origin != Origin.MANUAL) EvidenceCard(evidence)
         Actions(
             tx.status,

@@ -14,6 +14,8 @@ object LedgerTime {
     const val ZONE_ID = "America/Bogota"
     private val storage = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm", Locale.ROOT)
     private val months = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+    private val weekdays =
+        listOf("Lunes", "Martes", "Mi\u00e9rcoles", "Jueves", "Viernes", "S\u00e1bado", "Domingo")
     private val monthNames = listOf(
         "enero", "febrero", "marzo", "abril", "mayo", "junio",
         "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
@@ -51,6 +53,9 @@ object LedgerTime {
 
     fun displayDate(value: LocalDate): String =
         String.format(Locale.ROOT, "%d %s %d", value.dayOfMonth, months[value.monthValue - 1], value.year)
+
+    /** Day heading, for example "Lunes, 14 dic 2026". */
+    fun displayDay(value: LocalDate): String = weekdays[value.dayOfWeek.value - 1] + ", " + displayDate(value)
 
     fun displayMonth(month: YearMonth): String = "${monthNames[month.monthValue - 1]} ${month.year}"
 }

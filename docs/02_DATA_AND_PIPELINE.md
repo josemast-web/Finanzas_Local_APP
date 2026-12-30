@@ -247,7 +247,9 @@ RCS conversations and messages already removed from the SMS inbox are unavailabl
 - `excludeFromReports`: non-null false by default. Excluded movements remain in the
   account ledger and CSV, but never contribute to Summary, charts or budgets.
 - `category.colorKey`: blue, purple, teal, orange or gray (docs/11 chart palette).
-  `iconKey`: ShoppingCart, Home, Favorite, Star or Build from material-icons-core.
+  `iconKey`: ShoppingCart (default, shown as automatic), Home, Favorite, Star, Build,
+  Restaurant, Car, Bag, Receipt, Health, School, Phone, Movie, Flight, Gift, Pet or Money.
+  The last twelve exist since 0.0.14; older versions reject a backup that uses them.
   `parentId`: nullable self FK; a child cannot be a parent; kinds must match. Archiving
   a parent explicitly archives children atomically, or the owner reassigns them first.
 - `tag(id, name COLLATE NOCASE UNIQUE, archived)` and
@@ -404,3 +406,17 @@ timed cross-source matches use the standard 10-minute window. The owner can
 send selected cases to Pending for review or omit them. Account-resolved ordinary expenses with
 validated dates can post after preview confirmation. Incomes, refunds, possible
 internal transfers, unclassified or unresolved cases are created as Pending.
+
+## Planned payments (0.0.15)
+
+`PlannedPayments` derives the expected payments of the current and next month. Nothing is
+stored, and the result never enters the ledger, balances, budgets, reports or backups.
+- Services: unpaid ones, using the reminder rule and its three-day grace period.
+- Recurring: ACTIVE series at `nextDueDate`, or one cadence later for the next month. A
+  series more than three days late is no longer expected.
+- A series whose brand is Triple A, Tigo or Air-e is the same payment as that service. The
+  service date wins; its amount is the owner's, else the series estimate. A confirmed
+  payment to that provider in the month settles it. Other series are assumed distinct, so
+  an unidentified "Factura programada" can repeat a service: the card lists every item.
+- A payment without an amount is counted separately, never as zero. Overflow shows the
+  total as unavailable.

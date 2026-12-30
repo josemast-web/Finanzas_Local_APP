@@ -7,9 +7,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +26,9 @@ import app.finanzas.data.db.TransactionRow
 import app.finanzas.domain.Money
 import app.finanzas.domain.PayeeGroup
 import app.finanzas.domain.payeeGroups
+import app.finanzas.ui.components.GroupedRow
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.LocalBottomBarSpace
 import app.finanzas.ui.components.PayeeBadge
 import app.finanzas.ui.components.TransactionRowItem
 import app.finanzas.ui.theme.LocalSpacing
@@ -43,8 +44,7 @@ fun PayeesScreen(rows: List<TransactionRow>?, onOpen: (String) -> Unit) {
     val spacing = LocalSpacing.current
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     LazyColumn(
-        contentPadding = PaddingValues(top = spacing.m, bottom = spacing.xxxl * 2),
-        verticalArrangement = Arrangement.spacedBy(spacing.s)
+        contentPadding = PaddingValues(top = spacing.m, bottom = LocalBottomBarSpace.current + spacing.l)
     ) {
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -61,13 +61,17 @@ fun PayeesScreen(rows: List<TransactionRow>?, onOpen: (String) -> Unit) {
         }
         groups.forEach { group ->
             val showing = expanded == group.id
+            val count = if (showing) group.rows.size + 1 else 1
             item(key = "group-" + group.id) {
-                PayeeHeader(group, showing) { expanded = if (showing) null else group.id }
+                GroupedRow(0, count, Modifier.padding(top = spacing.s)) {
+                    PayeeHeader(group, showing) { expanded = if (showing) null else group.id }
+                }
             }
             if (showing) {
-                items(group.rows, key = { it.tx.id }) { row ->
-                    TransactionRowItem(row) { onOpen(row.tx.id) }
-                    HorizontalDivider()
+                itemsIndexed(group.rows, key = { _, row -> row.tx.id }) { index, row ->
+                    GroupedRow(index + 1, count) {
+                        TransactionRowItem(row) { onOpen(row.tx.id) }
+                    }
                 }
             }
         }

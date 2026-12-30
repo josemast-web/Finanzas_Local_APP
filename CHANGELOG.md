@@ -1,3 +1,46 @@
+# 0.0.17 - Nuevo estilo visual, etapa 5 (2026-12-30)
+
+- Resumen uses the calendar tiles, month selector and rolling month amounts.
+- Movimientos, Destinos, Pendientes and Ignorados group rows in rounded cards.
+- Ajustes, accounts, categories, budgets and services show an icon tile per row.
+- Detail, forms, backup, rules, statements, sources and diagnostics use section cards.
+- Pending rows are opaque, so the swipe action no longer shows through them.
+- No changes to data, permissions, backups or totals.
+
+# 0.0.16 - Nuevo estilo visual, etapa 4 (2026-12-30)
+
+- Changing month in Calendario turns the sheet around its rings, forward or back.
+- Income, expense and "Por pagar" amounts roll to their new value.
+- Both respect Android's "remove animations" setting, and TalkBack reads the final amount.
+- No changes to data, permissions, backups or totals.
+
+# 0.0.15 - Nuevo estilo visual, etapa 3 (2026-12-30)
+
+- Calendario shows "Por pagar (estimado)" for the current and next month: unpaid services
+  plus active recurring payments, with a list of what it adds. It never changes totals.
+- Expected recurring payments appear on their day, and days without movements are faded.
+- Tigo, Air-e and Triple A count once when they are both a service and a recurring payment.
+- Nothing new is stored. Room v8, backup v9 and permissions are unchanged.
+
+# 0.0.14 - Nuevo estilo visual, etapa 2 (2026-12-30)
+
+- Calendario is a ring-bound sheet with a brand mark or category icon per day, a movement
+  count, a mark for unconfirmed movements and a dot for services and CDT dates.
+- The selected day shows its confirmed total and its movements in one card.
+- Twelve new category icons. Built-in categories with the default style show a suggested
+  icon and color; stored data does not change. "Compras" is now "Automático" in the picker.
+- Room v8 and backup v9 are unchanged, but versions before 0.0.14 reject a backup that
+  uses one of the new icons.
+
+# 0.0.13 - Nuevo estilo visual, etapa 1 (2026-12-30)
+
+- Green palette for light and dark, rounder cards and a top bar that blends with the
+  background. Transfers keep blue through their own token; the daily chart line is blue.
+- Floating bottom bar with the add button beside it, and a rounded Lista, Calendario and
+  Destinos switch. Destinations and their order are unchanged.
+- A unit test checks text and border contrast in both palettes. No changes to data,
+  permissions, backups or totals.
+
 # 0.0.12 - Auditoría de experiencia (2026-12-30)
 
 - "Deshacer" after confirming, ignoring or deleting, plus Ajustes, Ignorados to restore.

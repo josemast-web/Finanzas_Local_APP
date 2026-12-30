@@ -14,7 +14,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -38,6 +38,7 @@ import app.finanzas.data.EnrollResult
 import app.finanzas.data.SourcesState
 import app.finanzas.parser.AmountFormat
 import app.finanzas.ui.SmsHistoryUiState
+import app.finanzas.ui.components.RowGroup
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.theme.LocalSpacing
 
@@ -79,7 +80,7 @@ fun SourcesScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(spacing.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(spacing.s)
+            verticalArrangement = Arrangement.spacedBy(spacing.m)
         ) {
             if (sources.enrolled.isEmpty()) {
                 Text(
@@ -88,7 +89,7 @@ fun SourcesScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            sources.enrolled.forEach { source ->
+            RowGroup(sources.enrolled) { source ->
                 EnrolledRow(source = source, onEdit = { editing = source }, onRemove = { pendingRemoval = source })
             }
             Button(
@@ -97,23 +98,23 @@ fun SourcesScreen(
                     .fillMaxWidth()
                     .heightIn(min = spacing.xxxl)
             ) { Text(stringResource(R.string.sources_add)) }
-            HorizontalDivider()
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.sources_discovery_title)) },
-                supportingContent = { Text(stringResource(R.string.sources_discovery_body)) },
-                trailingContent = { Switch(checked = sources.discoveryEnabled, onCheckedChange = onSetDiscovery) }
-            )
+            Card(Modifier.fillMaxWidth()) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.sources_discovery_title)) },
+                    supportingContent = { Text(stringResource(R.string.sources_discovery_body)) },
+                    trailingContent = { Switch(checked = sources.discoveryEnabled, onCheckedChange = onSetDiscovery) }
+                )
+            }
             if (sources.discoveryEnabled) {
                 Candidates(sources = sources, onPick = { route, key -> draft = EnrollDraft(route, key) })
             }
-            HorizontalDivider()
             Button(
                 onClick = onDiscoverSms,
                 enabled = !history.busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
             ) { Text(stringResource(R.string.sources_scan_inbox)) }
             history.errorCode?.let { Text(historyErrorText(it)) }
-            history.candidates.forEach { candidate ->
+            RowGroup(history.candidates) { candidate ->
                 ListItem(
                     headlineContent = { Text(candidate.key) },
                     supportingContent = { Text(stringResource(R.string.sources_inbox_count, candidate.count)) },
@@ -214,7 +215,7 @@ private fun Candidates(sources: SourcesState, onPick: (CaptureRoute, String) -> 
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-    candidates.forEach { (route, key) ->
+    RowGroup(candidates) { (route, key) ->
         ListItem(
             headlineContent = { Text(key) },
             supportingContent = { Text(routeName(route)) },

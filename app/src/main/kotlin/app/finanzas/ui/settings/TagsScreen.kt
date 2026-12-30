@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.finanzas.R
 import app.finanzas.data.db.TagEntity
+import app.finanzas.ui.components.RowGroup
 import app.finanzas.ui.theme.LocalSpacing
 
 @Composable
@@ -28,7 +29,7 @@ fun TagsScreen(tags: List<TagEntity>, onSave: (String?, String, Boolean) -> Unit
     var adding by remember { mutableStateOf(false) }
     var name by remember(editing, adding) { mutableStateOf(editing?.name.orEmpty()) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalSpacing.current.screenPadding)) {
-        tags.forEach { tag ->
+        RowGroup(tags) { tag ->
             ListItem(headlineContent = { Text(tag.name) }, supportingContent = {
                 if (tag.archived) Text(stringResource(R.string.account_archived))
             }, trailingContent = {
@@ -42,7 +43,9 @@ fun TagsScreen(tags: List<TagEntity>, onSave: (String?, String, Boolean) -> Unit
                 }
             })
         }
-        Button(onClick = { adding = true }) { Text(stringResource(R.string.tag_add)) }
+        Button(onClick = {
+            adding = true
+        }, modifier = Modifier.padding(top = LocalSpacing.current.m)) { Text(stringResource(R.string.tag_add)) }
     }
     if (adding || editing != null) {
         val valid =

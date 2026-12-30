@@ -4,8 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import app.finanzas.R
 import app.finanzas.domain.LedgerTime
 import app.finanzas.ui.components.EmptyState
+import app.finanzas.ui.components.GroupedRow
 import app.finanzas.ui.components.Labels
 import app.finanzas.ui.components.LoadingContent
 import app.finanzas.ui.components.SectionHeader
@@ -41,41 +41,47 @@ fun IgnoredScreen(
     val spacing = LocalSpacing.current
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = spacing.screenPadding)) {
         if (state.transactions.isNotEmpty()) {
-            item(key = "title-movements") { SectionHeader(stringResource(R.string.ignored_movements)) }
-            items(state.transactions, key = { it.tx.id }) { row ->
-                val target =
-                    if (row.tx.pendingReason == null) R.string.ignored_to_confirmed else R.string.ignored_to_pending
-                TransactionRowItem(row) { onOpen(row.tx.id) }
-                Text(
-                    stringResource(target),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = spacing.l)
-                )
-                TextButton(onClick = { onRestore(row.tx.id) }) { Text(stringResource(R.string.ignored_restore)) }
-                HorizontalDivider()
+            item(key = "title-movements") {
+                SectionHeader(stringResource(R.string.ignored_movements), Modifier.padding(vertical = spacing.xs))
+            }
+            itemsIndexed(state.transactions, key = { _, row -> row.tx.id }) { index, row ->
+                GroupedRow(index, state.transactions.size) {
+                    val target =
+                        if (row.tx.pendingReason == null) R.string.ignored_to_confirmed else R.string.ignored_to_pending
+                    TransactionRowItem(row) { onOpen(row.tx.id) }
+                    Text(
+                        stringResource(target),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = spacing.l)
+                    )
+                    TextButton(onClick = { onRestore(row.tx.id) }) { Text(stringResource(R.string.ignored_restore)) }
+                }
             }
         }
         if (state.rawMessages.isNotEmpty()) {
-            item(key = "title-messages") { SectionHeader(stringResource(R.string.ignored_messages)) }
-            items(state.rawMessages, key = { "raw-" + it.id }) { raw ->
-                ListItem(
-                    headlineContent = {
-                        Text(raw.sanitizedBody ?: stringResource(R.string.evidence_unavailable))
-                    },
-                    supportingContent = {
-                        Column {
-                            Text(
-                                stringResource(Labels.source(raw.sourceKind)) + " · " +
-                                    LedgerTime.display(LedgerTime.fromEpochMillis(raw.capturedAtMs))
-                            )
-                            TextButton(onClick = { onRestoreRaw(raw.id) }) {
-                                Text(stringResource(R.string.ignored_restore))
+            item(key = "title-messages") {
+                SectionHeader(stringResource(R.string.ignored_messages), Modifier.padding(vertical = spacing.xs))
+            }
+            itemsIndexed(state.rawMessages, key = { _, raw -> "raw-" + raw.id }) { index, raw ->
+                GroupedRow(index, state.rawMessages.size) {
+                    ListItem(
+                        headlineContent = {
+                            Text(raw.sanitizedBody ?: stringResource(R.string.evidence_unavailable))
+                        },
+                        supportingContent = {
+                            Column {
+                                Text(
+                                    stringResource(Labels.source(raw.sourceKind)) + " · " +
+                                        LedgerTime.display(LedgerTime.fromEpochMillis(raw.capturedAtMs))
+                                )
+                                TextButton(onClick = { onRestoreRaw(raw.id) }) {
+                                    Text(stringResource(R.string.ignored_restore))
+                                }
                             }
                         }
-                    }
-                )
-                HorizontalDivider()
+                    )
+                }
             }
         }
     }

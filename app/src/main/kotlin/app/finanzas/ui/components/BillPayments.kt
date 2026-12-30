@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,9 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.finanzas.R
 import app.finanzas.capture.PlatformCapture
@@ -122,10 +122,10 @@ fun BillRow(bill: BillDate, state: BillState, today: LocalDate, onDone: (BillDat
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = spacing.minRowHeight).padding(vertical = spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(spacing.s),
+        horizontalArrangement = Arrangement.spacedBy(spacing.m),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(painterResource(bill.service.icon()), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        IconTile(ImageVector.vectorResource(bill.service.icon()))
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleSmall)
             Text(

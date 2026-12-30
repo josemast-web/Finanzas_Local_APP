@@ -2,27 +2,20 @@ package app.finanzas.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -38,13 +31,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.finanzas.R
 import app.finanzas.capture.PlatformCapture
 import app.finanzas.ui.components.AppTopBar
+import app.finanzas.ui.components.BarTab
+import app.finanzas.ui.components.FloatingBar
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.LocalBottomBarSpace
 import app.finanzas.ui.components.errorText
 import app.finanzas.ui.ledger.ActionResult
 import app.finanzas.ui.ledger.LedgerViewModel
@@ -192,23 +189,18 @@ fun AppRoot(
                     )
                 },
                 bottomBar = {
-                    NavigationBar {
-                        tabs.forEach { tab ->
-                            NavigationBarItem(
+                    FloatingBar(
+                        tabs = tabs.map { tab ->
+                            BarTab(
+                                title = stringResource(tab.dest.title),
+                                icon = tab.icon,
+                                badge = if (tab.dest == Dest.PENDING) pending?.actionable ?: 0 else 0,
                                 selected = stack.first().dest == tab.dest,
-                                onClick = { leave { nav.reset(tab.dest) } },
-                                icon = { TabIcon(tab, pending?.actionable ?: 0) },
-                                label = { Text(stringResource(tab.dest.title)) }
+                                onClick = { leave { nav.reset(tab.dest) } }
                             )
-                        }
-                    }
-                },
-                floatingActionButton = {
-                    if (current.dest == Dest.MOVEMENTS || current.dest == Dest.HOME) {
-                        FloatingActionButton(onClick = { nav.push(Route(Dest.FORM)) }) {
-                            Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.cd_add_movement))
-                        }
-                    }
+                        },
+                        onAdd = if (current.dest in BEHIND_BAR) ({ nav.push(Route(Dest.FORM)) }) else null
+                    )
                 },
                 snackbarHost = { SnackbarHost(snackbar) }
             ) { padding ->
@@ -228,8 +220,13 @@ fun AppRoot(
                         refresh = refresh
                     )
                 }
-                Box(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
-                    CompositionLocalProvider(LocalUnsavedChanges provides unsaved) {
+                val behindBar = current.dest in BEHIND_BAR
+                val applied = if (behindBar) PaddingValues(top = padding.calculateTopPadding()) else padding
+                Box(Modifier.padding(applied).consumeWindowInsets(applied).imePadding()) {
+                    CompositionLocalProvider(
+                        LocalUnsavedChanges provides unsaved,
+                        LocalBottomBarSpace provides if (behindBar) padding.calculateBottomPadding() else 0.dp
+                    ) {
                         if (current.dest in FORMS) KeepInMemory(routeKey, appVm.forms, screen) else screen()
                     }
                 }
@@ -241,15 +238,6 @@ fun AppRoot(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TabIcon(tab: Tab, pendingCount: Int) {
-    if (tab.dest == Dest.PENDING && pendingCount > 0) {
-        BadgedBox(badge = { Badge { Text(pendingCount.toString()) } }) { Icon(tab.icon, contentDescription = null) }
-    } else {
-        Icon(tab.icon, contentDescription = null)
     }
 }
 
@@ -270,5 +258,7 @@ class Navigator(private val stack: List<Route>, private val set: (List<Route>) -
 
 const val RAW_PREFIX = "raw:"
 
+// Scrolling lists that pass behind the floating bar and offer the add button.
+private val BEHIND_BAR = setOf(Dest.HOME, Dest.MOVEMENTS)
 private val POP_ON_SAVE = setOf(Dest.FORM, Dest.ACCOUNT_FORM)
 private val FORMS = setOf(Dest.FORM, Dest.ACCOUNT_FORM, Dest.PREFERENCES, Dest.RULES)

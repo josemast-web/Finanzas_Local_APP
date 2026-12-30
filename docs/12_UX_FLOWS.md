@@ -90,7 +90,7 @@ Flows are listed in roadmap order. A flow is done only when its tests pass on th
 - Tests: LED-01 (opening balance excluded from income/expense).
 
 ## F05 - Manual entry (Phase 2/3)
-1. Movimientos > FAB "Agregar".
+1. Resumen or Movimientos > add button beside the bottom bar.
 2. User selects type (gasto, ingreso, transferencia, reembolso), account, amount,
    date/time, category and optional note.
 3. User confirms; the record is CONFIRMED with no evidence message.
@@ -330,10 +330,13 @@ Tests: BILL-01..03.
 ## F21 - Movement calendar
 
 Movimientos keeps Lista for filters, search and bulk actions. Calendario
-uses the unfiltered month, confirmed totals, separate service markers and
-CDT maturities. A day shows the original rows and opens their detail. Hoy
+uses the unfiltered month, confirmed totals, one tile per day with brand or category,
+separate service and CDT markers. A day shows its confirmed total and the original
+rows, and opens their detail. Hoy
 returns to the current Bogotá date. Empty days and months remain selectable.
-Tests: CAL-01..02.
+A separate card estimates what is left to pay this month or the next and opens to its
+list. Past and later months do not show it.
+Tests: CAL-01..03, PLN-01.
 
 ## F22 - Nu
 

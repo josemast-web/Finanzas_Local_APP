@@ -159,7 +159,7 @@ private fun BackgroundSteps(app: AppUiState) {
 @Composable
 private fun AccessStep(title: Int, body: Int, allowed: Boolean?, action: @Composable ColumnScope.() -> Unit) {
     val spacing = LocalSpacing.current
-    val color = if (allowed == true) LocalSemanticColors.current.income else MaterialTheme.colorScheme.primary
+    val color = if (allowed == true) LocalSemanticColors.current.income else LocalSemanticColors.current.transfer
     val status = when (allowed) {
         true -> R.string.perm_ready
         false -> R.string.perm_review

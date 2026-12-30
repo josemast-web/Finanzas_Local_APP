@@ -5,10 +5,40 @@ import app.finanzas.data.db.TransactionEntity
 import app.finanzas.data.db.TransactionSplitEntity
 import app.finanzas.parser.TxType
 
-/** Stable keys map to the fixed chart palette and material-icons-core only. */
+/** Stable keys map to the fixed chart palette, material-icons-core and local vectors. */
 object CategoryStyle {
     val colors = listOf("blue", "purple", "teal", "orange", "gray")
-    val icons = listOf("ShoppingCart", "Home", "Favorite", "Star", "Build")
+
+    /** The stored default. It means "automatic": built-in categories show a suggested style. */
+    const val AUTO_ICON = "ShoppingCart"
+    private const val AUTO_COLOR = "blue"
+    val icons = listOf(
+        AUTO_ICON, "Home", "Favorite", "Star", "Build", "Restaurant", "Car", "Bag", "Receipt",
+        "Health", "School", "Phone", "Movie", "Flight", "Gift", "Pet", "Money"
+    )
+    private val suggested = mapOf(
+        "cat-food" to ("Restaurant" to "orange"),
+        "cat-transport" to ("Car" to "purple"),
+        "cat-housing" to ("Home" to "teal"),
+        "cat-utilities" to ("Receipt" to "blue"),
+        "cat-health" to ("Health" to "teal"),
+        "cat-education" to ("School" to "purple"),
+        "cat-leisure" to ("Movie" to "orange"),
+        "cat-shopping" to ("Bag" to "purple"),
+        "cat-fees" to ("Money" to "gray"),
+        "cat-other-expense" to (AUTO_ICON to "gray"),
+        "cat-salary" to ("Money" to "teal"),
+        "cat-other-income" to ("Money" to "blue")
+    )
+
+    /** Display only: stored keys never change, and any style the owner picked wins. */
+    fun iconOf(category: CategoryEntity): String =
+        if (category.iconKey == AUTO_ICON) suggested[category.id]?.first ?: AUTO_ICON else category.iconKey
+
+    fun colorOf(category: CategoryEntity): String {
+        val untouched = category.iconKey == AUTO_ICON && category.colorKey == AUTO_COLOR
+        return suggested[category.id]?.second?.takeIf { untouched } ?: category.colorKey
+    }
 
     fun valid(category: CategoryEntity, all: List<CategoryEntity>): Boolean {
         if (category.colorKey !in colors || category.iconKey !in icons) return false

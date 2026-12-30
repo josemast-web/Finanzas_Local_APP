@@ -132,7 +132,8 @@ fun ExpenseChartsSection(
 @Composable
 private fun DailyChart(month: YearMonth, data: ExpenseChartData) {
     val spacing = LocalSpacing.current
-    val lineColor = MaterialTheme.colorScheme.primary
+    // Not primary: a green line would read as income.
+    val lineColor = LocalSemanticColors.current.chart.first()
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val today = bogotaToday()
     // Days that have not happened are not zero-expense days.
@@ -190,7 +191,12 @@ private fun CategoryChart(
     val separator = MaterialTheme.colorScheme.surface
     val byId = categories.associateBy { it.id }
     val preferred = data.slices.map { slice ->
-        byId[slice.categoryId]?.let { CategoryStyle.colors.indexOf(it.colorKey).takeIf { index -> index >= 0 } }
+        byId[slice.categoryId]?.let {
+            CategoryStyle.colors.indexOf(CategoryStyle.colorOf(it)).takeIf { index ->
+                index >=
+                    0
+            }
+        }
     }
     val palette = ExpenseCharts.distinctColors(preferred, colors.size).map(colors::get)
     val noCategory = stringResource(R.string.no_category)
