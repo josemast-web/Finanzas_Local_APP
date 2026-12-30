@@ -19,6 +19,7 @@ import app.finanzas.data.db.UserOverrideEntity
 import app.finanzas.parser.CaptureSource
 import app.finanzas.parser.TxType
 import java.time.LocalDateTime
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import org.junit.Assert.assertEquals
@@ -139,6 +140,12 @@ class ClassificationDatabaseTest {
             )
             assertEquals(app.finanzas.capture.IngestOutcome.STORED_CONFIRMED, pipeline.ingest(input, source))
             val captured = db.backup().transactions().single()
+            val rows = db.transactions().observePayees(0, Long.MAX_VALUE, listOf("SYNTHBANK")).first()
+            assertEquals(captured.id, rows.single().tx.id)
+            val groups = app.finanzas.domain.payeeGroups(rows)
+            assertEquals(captured.amountMinor, groups.single().total)
+            assertTrue(db.transactions().observePayees(0, 1, listOf("SYNTHBANK")).first().isEmpty())
+            assertTrue(db.transactions().observePayees(0, Long.MAX_VALUE, listOf("OTHER")).first().isEmpty())
             assertEquals("TIENDA PRUEBA", captured.merchant)
             db.transactions().update(captured.copy(merchant = null))
             val backup = BackupService(db, lock, "test", clock = { 1 })

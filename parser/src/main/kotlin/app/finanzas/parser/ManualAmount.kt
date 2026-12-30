@@ -7,10 +7,15 @@ package app.finanzas.parser
 object ManualAmount {
     private const val MAX_INPUT_LENGTH = 32
 
-    fun toMinorUnits(input: String): Long? {
+    /** Movement amount: strictly positive. */
+    fun toMinorUnits(input: String): Long? = parse(input)?.takeIf { it > 0 }
+
+    /** Account balance: same rules, but zero is a valid balance. */
+    fun toBalanceMinorUnits(input: String): Long? = parse(input)?.takeIf { it >= 0 }
+
+    private fun parse(input: String): Long? {
         val text = input.trim()
         if (text.isEmpty() || text.length > MAX_INPUT_LENGTH) return null
-        val value = AmountNormalizer.toMinorUnits("$$text", AmountFormat.CO) ?: return null
-        return value.takeIf { it > 0 }
+        return AmountNormalizer.toMinorUnits("$$text", AmountFormat.CO)
     }
 }

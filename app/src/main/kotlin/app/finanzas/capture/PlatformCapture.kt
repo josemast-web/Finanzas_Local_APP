@@ -53,6 +53,19 @@ object PlatformCapture {
         }
     }
 
+    fun openSpendingSound(context: Context) {
+        val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, app.finanzas.reminder.SpendingAlerts.CHANNEL)
+        if (!start(context, intent)) openReminderSettings(context)
+    }
+
+    fun openReminderSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        if (!start(context, intent)) openAppDetails(context)
+    }
+
     fun openAppDetails(context: Context) {
         start(
             context,

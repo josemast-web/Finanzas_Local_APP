@@ -13,13 +13,14 @@ import app.finanzas.data.db.MIGRATION_4_5
 import app.finanzas.data.db.MIGRATION_4_6
 import app.finanzas.data.db.MIGRATION_5_6
 import app.finanzas.data.db.MIGRATION_6_7
+import app.finanzas.data.db.MIGRATION_7_8
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Creates exported old schemas, then opens them with Room v7 and real migration SQL. */
+/** Creates exported old schemas, then opens them with Room v8 and real migration SQL. */
 @RunWith(AndroidJUnit4::class)
 class RoomMigrationTest {
     @Test
@@ -61,7 +62,8 @@ class RoomMigrationTest {
                 MIGRATION_4_5,
                 MIGRATION_5_6,
                 MIGRATION_4_6,
-                MIGRATION_6_7
+                MIGRATION_6_7,
+                MIGRATION_7_8
             ).build()
         try {
             val account = migrated.accounts().get("a1")
@@ -108,7 +110,7 @@ class RoomMigrationTest {
             sqlite.close()
         }
         val migrated = Room.databaseBuilder(context, FinanzasDatabase::class.java, name)
-            .addMigrations(MIGRATION_3_5, MIGRATION_5_6, MIGRATION_6_7).build()
+            .addMigrations(MIGRATION_3_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).build()
         try {
             assertEquals(5_000_000L, migrated.accounts().get("a1")?.openingBalanceMinor)
             assertEquals(null, migrated.accounts().get("a1")?.debitCardLast4)
@@ -130,6 +132,9 @@ class RoomMigrationTest {
 
     @Test
     fun versionSixPreservesEveryMovementCategoryAndBalance() = verifyFoundationMigration(6)
+
+    @Test
+    fun versionSevenPreservesEveryMovementCategoryAndBalance() = verifyFoundationMigration(7)
 
     private fun verifyFoundationMigration(version: Int) = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -185,7 +190,8 @@ class RoomMigrationTest {
             sqlite.close()
         }
         val migrated = Room.databaseBuilder(context, FinanzasDatabase::class.java, name)
-            .addMigrations(MIGRATION_3_5, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_4_6, MIGRATION_6_7).build()
+            .addMigrations(MIGRATION_3_5, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_4_6, MIGRATION_6_7, MIGRATION_7_8)
+            .build()
         try {
             val database = migrated.openHelper.writableDatabase
             before.forEach { (table, rows) ->
@@ -223,6 +229,7 @@ class RoomMigrationTest {
             assertEquals(emptyList<Any>(), migrated.planning().series())
             assertEquals(emptyList<Any>(), migrated.planning().statements())
             assertEquals(emptyList<Any>(), migrated.planning().profiles())
+            assertEquals(emptyList<Any>(), migrated.nuPositions().all())
         } finally {
             migrated.close()
             context.deleteDatabase(name)

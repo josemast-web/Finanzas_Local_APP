@@ -24,18 +24,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.finanzas.R
 import app.finanzas.ui.theme.LocalSemanticColors
 import app.finanzas.ui.theme.LocalSpacing
 
-/** Swipe confirmation is immediate; ignoring requires a second, explicit tap. */
+/** Swipe confirmation is immediate and offers undo; ignoring requires a second, explicit tap. */
 @Composable
 fun SwipeGestureRow(
     canConfirm: Boolean,
     canIgnore: Boolean,
     onConfirm: () -> Unit,
     onIgnore: () -> Unit,
+    message: Boolean = false,
     content: @Composable () -> Unit
 ) {
     if (!canConfirm && !canIgnore) {
@@ -82,19 +84,30 @@ fun SwipeGestureRow(
         }
     ) { content() }
     if (askIgnore) {
-        IgnoreConfirmDialog(onDismiss = { askIgnore = false }) {
+        IgnoreConfirmDialog(onDismiss = { askIgnore = false }, messages = if (message) 1 else 0) {
             askIgnore = false
             onIgnore()
         }
     }
 }
 
+/** [messages]: 0 for a movement, otherwise how many unrecognized messages are ignored. */
 @Composable
-fun IgnoreConfirmDialog(onDismiss: () -> Unit, onIgnore: () -> Unit) {
+fun IgnoreConfirmDialog(onDismiss: () -> Unit, messages: Int = 0, onIgnore: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.discard_ignore_title)) },
-        text = { Text(stringResource(R.string.discard_ignore_body)) },
+        title = {
+            Text(
+                when (messages) {
+                    0 -> stringResource(R.string.discard_ignore_title)
+                    1 -> stringResource(R.string.discard_raw_title)
+                    else -> pluralStringResource(R.plurals.discard_raw_many, messages, messages)
+                }
+            )
+        },
+        text = {
+            Text(stringResource(if (messages == 0) R.string.discard_ignore_body else R.string.discard_raw_body))
+        },
         confirmButton = {
             TextButton(onClick = onIgnore) { Text(stringResource(R.string.ignore)) }
         },

@@ -1,4 +1,15 @@
 # Failure scenarios and expected behavior
+
+If Android blocks spending notifications, keep the active-cycle card available.
+Recheck on return and after ledger changes. Do not create an alert when net
+expense cannot be computed safely. A disabled or silenced channel, Do Not Disturb
+and OEM restrictions can prevent sound. Do not change the system volume.
+
+Unclear or unavailable SMS destinations remain unnamed. Ambiguous brand matches
+use initials. Denied permissions leave manual entry available. Guide actions
+offer app details if a manufacturer-specific settings page is unavailable.
+A disabled channel still requires review even if the notification permission
+was granted. Autostart is never reported as enabled by inference.
 Revision 1.5 | 2026-11-09 | Status: behavior contract; local checks and an
 in-memory restore rollback phone test are in docs/10. Other device failure
 scenarios remain untested.
@@ -45,6 +56,11 @@ General rules:
 | FS-25 | HyperOS blocks listener autostart | Show disconnected on a new app process even if prior stored status was connected; on each resume request a rebind, then refresh the app's own listener component; guide owner to autostart and battery settings. The PC install scripts restore and verify autostart after an update. | Banner on Resumen with last connection time, leading to the rebind action in Captura. SMS autostart blocking is not detectable and is not claimed. | CAP-03 |
 | FS-29 | No backup recorded, or the last one is 30 or more days old | Remind only; never block use or create a backup without the passphrase. | Banner on Resumen that opens Respaldo. | BAK-06 |
 | FS-30 | Payroll notification blocked: permission denied, OEM autostart block, force stop or phone off on day 30 | Do not mark the month as notified; retry on the next app start within the window. | Notice on Resumen for up to 10 days after the due date. | NOM-02 |
+| FS-31 | Service notifications disabled or permission changes during delivery | Keep the month unmarked and retry on resume within three days. | Resumen keeps service dates and links to Android settings. | BILL-02 |
+| FS-32 | Nu allocation exceeds the current estimate, or an edited row changed | Reject invalid or stale saves and keep existing entries. Allow reducing or removing an allocation. | Review message, no invented available amount. | NU-02 |
+| FS-33 | Invalid plan or arithmetic overflow | Never book or display a wrapped projection. | Prompt to check dates and amounts. | NU-03 |
+| FS-34 | Undo or restore after the row changed again | Leave the newer state untouched. | Message that it could not be undone. | UND-02 |
+| FS-35 | Lock, rotation or process death with an unsaved form | Lock and rotation keep it in process memory; process death drops it. Never write it to saved state. | Form reappears after unlocking, or opens empty. | UI-08 |
 | FS-26 | Chart data has an invalid date or checked total overflows | Do not draw a plausible graph or change totals; show chart unavailable. | "No se pueden calcular las gráficas". | UI-05 |
 | FS-27 | Swipe attempts to confirm an unresolved, duplicate or unpaired transfer | Disable the shortcut; keep the row for detail review. Ignore requires a second tap. | Row remains in Pendientes. | UI-06 |
 

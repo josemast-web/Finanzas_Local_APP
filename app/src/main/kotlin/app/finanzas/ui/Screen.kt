@@ -12,10 +12,13 @@ enum class Dest(@StringRes val title: Int, val tab: Boolean = false) {
     DETAIL(R.string.movement_detail),
     FORM(R.string.new_movement),
     ACCOUNTS(R.string.settings_accounts),
+    NU(R.string.nu_title),
     ACCOUNT_FORM(R.string.account_form_title),
     CATEGORIES(R.string.settings_categories),
     TAGS(R.string.tags_title),
     RULES(R.string.rules_title),
+    PREFERENCES(R.string.pref_title),
+    PERMISSIONS(R.string.permissions_title),
     CAPTURE(R.string.capture_title),
     SOURCES(R.string.sources_title),
     DIAGNOSTICS(R.string.diagnostics_title),
@@ -23,6 +26,7 @@ enum class Dest(@StringRes val title: Int, val tab: Boolean = false) {
     STATEMENT(R.string.statement_title),
     EMAIL_IMPORT(R.string.email_import_title),
     RECURRING(R.string.recurring_title),
+    IGNORED(R.string.ignored_title),
     BACKUP(R.string.settings_backup)
 }
 

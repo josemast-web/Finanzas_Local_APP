@@ -38,11 +38,12 @@ internal object BancolombiaVariants {
                 " el $DATE (?:a las )?$TIME$FOOTER$"
         ),
         rx(
-            "$BANK(?:$FIRST )?transferiste (?<amount>$AMT_US) a la llave $KEY desde tu cuenta $SRC a $NAME" +
+            "$BANK(?:$FIRST )?transferiste (?<amount>$AMT_US) a la llave $KEY desde tu cuenta $SRC a (?<payee>$NAME)" +
                 " el $DATE (?:a las )?$TIME$FOOTER$"
         ),
         rx(
-            "$BANK(?:$FIRST )?transferiste (?<amount>$AMT_US) de tu producto $SRC a la llave $KEY(?: de $NAME)?" +
+            "$BANK(?:$FIRST )?transferiste (?<amount>$AMT_US) de tu producto $SRC a la llave $KEY" +
+                "(?: de (?<payee>$NAME))?" +
                 " el $DATE (?:a las )?$TIME$FOOTER$"
         ),
         rx(
@@ -134,7 +135,8 @@ internal object BancolombiaVariants {
         val target = dst?.let { "la cuenta *${mask(it)}" } ?: "una llave"
         return sanitized(
             "Bancolombia: Transferiste ${match.text("amount").replace(" ", "")} desde tu cuenta *${mask(src)} " +
-                "a $target el ${dmy(match.text("date"))} a las ${match.text("time")}"
+                "a $target el ${dmy(match.text("date"))} a las ${match.text("time")}",
+            merchant = TransferPayee.abbreviate(match.opt("payee"))
         )
     }
 

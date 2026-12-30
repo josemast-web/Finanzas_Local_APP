@@ -110,6 +110,33 @@ interface TransactionDao {
     )
     fun observePending(): Flow<List<TransactionRow>>
 
+    /** Ignored by the owner; shown only in the Ignored list, never in totals. */
+    @Query(
+        "SELECT t.*, a.label AS accountLabel, c.name AS categoryName FROM ledger_transaction t " +
+            "LEFT JOIN account a ON a.id = t.accountId LEFT JOIN category c ON c.id = t.categoryId " +
+            "WHERE t.status = 'IGNORED' ORDER BY t.updatedAtMs DESC, t.id"
+    )
+    fun observeIgnored(): Flow<List<TransactionRow>>
+
+    /** Confirmed and pending rows of every month, newest first, for a search without month limit. */
+    @Query(
+        "SELECT t.*, a.label AS accountLabel, c.name AS categoryName FROM ledger_transaction t " +
+            "LEFT JOIN account a ON a.id = t.accountId LEFT JOIN category c ON c.id = t.categoryId " +
+            "WHERE t.status IN ('CONFIRMED', 'PENDING') ORDER BY t.occurredAt DESC, t.createdAtMs DESC"
+    )
+    fun observeActive(): Flow<List<TransactionRow>>
+
+    @Query(
+        "SELECT t.*, a.label AS accountLabel, c.name AS categoryName FROM ledger_transaction t " +
+            "LEFT JOIN account a ON a.id = t.accountId LEFT JOIN category c ON c.id = t.categoryId " +
+            "WHERE t.status = 'CONFIRMED' AND t.type = 'EXPENSE' AND EXISTS (" +
+            "SELECT 1 FROM transaction_evidence e JOIN raw_message r ON r.id = e.rawMessageId " +
+            "WHERE e.transactionId = t.id AND r.sourceKind = 'SMS' AND r.sourceKey IN (:senders) " +
+            "AND r.sourceTimestampMs >= :start AND r.sourceTimestampMs < :end) " +
+            "ORDER BY t.occurredAt DESC, t.id"
+    )
+    fun observePayees(start: Long, end: Long, senders: List<String>): Flow<List<TransactionRow>>
+
     /** Pending captured movements the owner has not touched (no edit, no transfer group). */
     @Query(
         "SELECT * FROM ledger_transaction WHERE status = 'PENDING' AND revision = 1 " +
@@ -127,6 +154,10 @@ interface TransactionDao {
 
     @Query("SELECT * FROM ledger_transaction WHERE status = 'CONFIRMED' AND accountId IS NOT NULL")
     fun observeConfirmedWithAccount(): Flow<List<TransactionEntity>>
+
+    /** Room emits on every ledger invalidation, including edits that leave the count unchanged. */
+    @Query("SELECT COUNT(*) FROM ledger_transaction")
+    fun watchLedger(): Flow<Int>
 
     @Query(
         "SELECT t.* FROM ledger_transaction t WHERE " +
@@ -185,14 +216,30 @@ interface EvidenceDao {
     )
     fun observeEvidenceFor(transactionId: String): Flow<List<RawMessageEntity>>
 
-    /** Metadata-only or failed captures with no movement and no user decision. */
+    /**
+     * Metadata-only or failed captures with no movement whose latest owner decision, if any,
+     * reopened them. Decisions are append-only; the highest revision is the current one.
+     */
     @Query(
         "SELECT * FROM raw_message r WHERE r.pendingReason IS NOT NULL " +
             "AND NOT EXISTS (SELECT 1 FROM transaction_evidence e WHERE e.rawMessageId = r.id) " +
-            "AND NOT EXISTS (SELECT 1 FROM decision d WHERE d.targetKind = 'RAW_MESSAGE' AND d.targetId = r.id) " +
+            "AND NOT EXISTS (SELECT 1 FROM decision d WHERE d.targetKind = 'RAW_MESSAGE' AND d.targetId = r.id " +
+            "AND d.choice != 'EDIT' AND NOT EXISTS (SELECT 1 FROM decision n " +
+            "WHERE n.targetKind = 'RAW_MESSAGE' AND n.targetId = r.id AND n.revision > d.revision)) " +
             "ORDER BY r.capturedAtMs DESC"
     )
     fun observePendingRaw(): Flow<List<RawMessageEntity>>
+
+    /** Messages without a movement whose latest owner decision is to ignore them. */
+    @Query(
+        "SELECT * FROM raw_message r WHERE r.pendingReason IS NOT NULL " +
+            "AND NOT EXISTS (SELECT 1 FROM transaction_evidence e WHERE e.rawMessageId = r.id) " +
+            "AND EXISTS (SELECT 1 FROM decision d WHERE d.targetKind = 'RAW_MESSAGE' AND d.targetId = r.id " +
+            "AND d.choice = 'IGNORE' AND NOT EXISTS (SELECT 1 FROM decision n " +
+            "WHERE n.targetKind = 'RAW_MESSAGE' AND n.targetId = r.id AND n.revision > d.revision)) " +
+            "ORDER BY r.capturedAtMs DESC"
+    )
+    fun observeIgnoredRaw(): Flow<List<RawMessageEntity>>
 
     @Query("SELECT COUNT(*) FROM raw_message")
     fun observeCount(): Flow<Int>
@@ -214,6 +261,15 @@ interface EvidenceDao {
 interface DecisionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(decision: DecisionEntity)
+
+    @Query("SELECT COALESCE(MAX(revision), 0) FROM decision WHERE targetKind = 'RAW_MESSAGE' AND targetId = :rawId")
+    suspend fun lastRawRevision(rawId: String): Int
+
+    @Query(
+        "SELECT choice FROM decision WHERE targetKind = 'RAW_MESSAGE' AND targetId = :rawId " +
+            "ORDER BY revision DESC LIMIT 1"
+    )
+    suspend fun lastRawChoice(rawId: String): DecisionChoice?
 
     @Upsert
     suspend fun upsertOverride(override: UserOverrideEntity)

@@ -20,6 +20,8 @@ import app.finanzas.data.AppSettings
 import app.finanzas.data.Diagnostics
 import app.finanzas.data.EnrollResult
 import app.finanzas.data.SourcesState
+import app.finanzas.domain.BillDate
+import app.finanzas.domain.UserOptions
 import app.finanzas.parser.AmountFormat
 import app.finanzas.parser.ParserInfo
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -53,11 +56,25 @@ data class SmsHistoryUiState(
 // Screen intents share lifecycle and action state.
 @Suppress("TooManyFunctions")
 class AppViewModel(private val container: AppContainer) : ViewModel() {
+    /** Unsaved forms survive the lock screen here, never on disk. */
+    val forms = FormMemory()
+
     private val platform = MutableStateFlow<PlatformState?>(null)
     private val _enrollResult = MutableStateFlow<EnrollResult?>(null)
     val enrollResult: StateFlow<EnrollResult?> = _enrollResult.asStateFlow()
     private val _history = MutableStateFlow(SmsHistoryUiState())
     val history: StateFlow<SmsHistoryUiState> = _history.asStateFlow()
+    private val _billSaveFailed = MutableStateFlow(false)
+    val billSaveFailed = _billSaveFailed.asStateFlow()
+    val spending = container.spending.snapshot
+
+    suspend fun saveOptions(options: UserOptions): Boolean {
+        if (!container.settings.saveOptions(options)) return false
+        setHistoryMonths(options.historyMonths)
+        container.payroll.sync()
+        container.spending.sync()
+        return true
+    }
 
     /** Null while loading; screens show a progress indicator, never fake zeros. */
     val uiState: StateFlow<AppUiState?> = combine(
@@ -71,6 +88,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         container.appScope.launch {
+            setHistoryMonths(container.settings.settings.first().options.historyMonths)
             if (!container.settings.defaultRulesSeeded()) {
                 container.automation.seedDefaultRules()
                 // Once: older imports lack the merchant that the starter rules match on.
@@ -83,6 +101,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun refreshPlatform(state: PlatformState) {
         platform.value = state
+        container.appScope.launch {
+            container.payroll.sync()
+            container.spending.sync()
+        }
         viewModelScope.launch {
             if (state.smsReceiveGranted) container.settings.markSmsGranted()
             if (state.notificationAccess) container.settings.markNotificationEnabled()
@@ -110,6 +132,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** Uses the app scope: saving the form or leaving Resumen must not cancel it. */
     fun completePayroll() {
         container.appScope.launch { container.payroll.complete() }
+    }
+
+    fun completeBill(bill: BillDate) {
+        container.appScope.launch { _billSaveFailed.value = !container.payroll.completeBill(bill) }
+    }
+
+    fun clearBillError() {
+        _billSaveFailed.value = false
     }
 
     fun onReminderPermissionAnswered() {

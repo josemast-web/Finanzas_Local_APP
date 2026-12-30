@@ -34,23 +34,24 @@ class PayrollReminderTest {
     }
 
     @Test
-    fun notifiesOncePerMonthFromNine() {
-        val nine = payDay.atTime(9, 0)
-        assertNull(PayrollReminder.toNotify(nine.minusMinutes(1), null, null))
-        assertEquals(december, PayrollReminder.toNotify(nine, null, november))
-        assertNull(PayrollReminder.toNotify(nine, null, december))
-        assertNull(PayrollReminder.toNotify(nine, december, null))
+    fun notifiesOncePerMonthFromFourPm() {
+        val fourPm = payDay.atTime(16, 0)
+        assertNull(PayrollReminder.toNotify(payDay.atTime(9, 0), null, null))
+        assertNull(PayrollReminder.toNotify(fourPm.minusMinutes(1), null, null))
+        assertEquals(december, PayrollReminder.toNotify(fourPm, null, november))
+        assertNull(PayrollReminder.toNotify(fourPm, null, december))
+        assertNull(PayrollReminder.toNotify(fourPm, december, null))
         // The phone was off on day 30.
         assertEquals(december, PayrollReminder.toNotify(LocalDateTime.of(2027, 1, 2, 7, 0), null, null))
     }
 
     @Test
     fun nextAlarmIsStrictlyInTheFuture() {
-        val nine = payDay.atTime(9, 0)
-        assertEquals(nine, PayrollReminder.nextAlarm(LocalDateTime.of(2026, 12, 25, 12, 0)))
-        assertEquals(LocalDateTime.of(2027, 1, 30, 9, 0), PayrollReminder.nextAlarm(nine))
+        val fourPm = payDay.atTime(16, 0)
+        assertEquals(fourPm, PayrollReminder.nextAlarm(LocalDateTime.of(2026, 12, 30, 12, 0)))
+        assertEquals(LocalDateTime.of(2027, 1, 30, 16, 0), PayrollReminder.nextAlarm(fourPm))
         assertEquals(
-            LocalDateTime.of(2027, 2, 28, 9, 0),
+            LocalDateTime.of(2027, 2, 28, 16, 0),
             PayrollReminder.nextAlarm(LocalDateTime.of(2027, 1, 31, 8, 0))
         )
     }

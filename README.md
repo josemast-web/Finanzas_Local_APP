@@ -1,10 +1,33 @@
-# Finanzas Local
+# Fin$Easy
 
 Aplicación Android personal para registrar movimientos en COP sin permiso de
 Internet. El código tiene dos módulos: `:app` (captura, base local e interfaz) y
 `:parser` (sanitización y análisis de mensajes, sin Android).
 
 ## Estado actual
+
+En **Ajustes → Personalización** elige el modo claro, oscuro o del sistema.
+Configura la vista inicial, la privacidad del resumen, el periodo de importación,
+los límites de gasto, la nómina, los servicios y el margen de reinversión.
+Guarda los cambios para aplicarlos. La primera lectura del gasto es silenciosa.
+Los avisos usan un canal propio cuyo sonido puedes elegir en Android.
+
+En **Ajustes → Guía de permisos** puedes habilitar por separado cada función.
+En **Ajustes → Captura → Completar destinatarios** revisas hasta seis meses de
+SMS bancarios registrados. **Movimientos → Destinos** agrupa gastos confirmados
+por el nombre que aparece en cada movimiento. Toca un grupo para revisarlo.
+Puedes editar el destinatario de un gasto desde el detalle. Los nombres
+abreviados también se incluyen en las copias y las exportaciones CSV.
+
+En **Movimientos → Calendario** puedes consultar qué pasó cada día, los pagos de
+servicios y los vencimientos de CDT. En **Resumen**, el botón **Ya pagué**
+cierra el aviso mensual sin crear un gasto. Android puede entregar los avisos
+después de la hora prevista.
+
+En **Resumen → Ver CDT y Cajitas**, distribuye el saldo total de cada cuenta
+Nu. La app resta los montos apartados para estimar lo que queda libre. La
+meta de ahorro muestra aportes futuros y ejemplos de reinversión con una
+semana de margen por defecto. Verifica el plazo y la fecha de pago en Nu antes de invertir.
 
 La importación de SMS históricos reconoce los formatos documentados de
 Bancolombia: `Transferiste`, `Pagaste`, `Compraste` con tarjeta débito y

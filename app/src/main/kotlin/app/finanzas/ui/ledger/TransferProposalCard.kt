@@ -1,21 +1,30 @@
 package app.finanzas.ui.ledger
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.finanzas.R
 import app.finanzas.data.db.TransferGroupEntity
 import app.finanzas.domain.LedgerTime
-import app.finanzas.ui.components.AmountText
+import app.finanzas.ui.components.TransactionRowItem
+import app.finanzas.ui.theme.LocalSpacing
 import java.time.Duration
 
+/** A proposed pair: both legs, why they match, and one primary answer. */
 @Composable
 fun TransferProposalCard(
     group: TransferGroupEntity,
@@ -26,27 +35,25 @@ fun TransferProposalCard(
 ) {
     val out by remember(group.id) { vm.row(group.outTransactionId) }.collectAsStateWithLifecycle(null)
     val inn by remember(group.id) { vm.row(group.inTransactionId) }.collectAsStateWithLifecycle(null)
-    Card {
-        Column {
-            listOfNotNull(out, inn).forEach { row ->
-                TextButton(onClick = {
-                    onOpen(row.tx.id)
-                }) { Text("${row.accountLabel.orEmpty()} - ${row.tx.occurredAt}") }
-                AmountText(row.tx.type, row.tx.amountMinor, true)
+    val spacing = LocalSpacing.current
+    val legs = listOfNotNull(out, inn)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(spacing.m), verticalArrangement = Arrangement.spacedBy(spacing.s)) {
+            legs.forEach { row -> TransactionRowItem(row) { onOpen(row.tx.id) } }
+            if (legs.size == 2) {
+                val (first, second) = legs.map { LedgerTime.fromStorage(it.tx.occurredAt) }
+                Text(
+                    stringResource(R.string.transfer_difference, Duration.between(first, second).abs().toMinutes()),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
-            if (out != null && inn != null) {
-                val minutes = Duration.between(
-                    LedgerTime.fromStorage(checkNotNull(out).tx.occurredAt),
-                    LedgerTime.fromStorage(checkNotNull(inn).tx.occurredAt)
-                ).abs().toMinutes()
-                Text(stringResource(R.string.transfer_difference, minutes))
+            val full = Modifier.fillMaxWidth().heightIn(min = spacing.xxxl)
+            Button(onClick = { onDecide(group.id, true) }, enabled = !busy, modifier = full) {
+                Text(stringResource(R.string.transfer_confirm))
             }
-            TextButton(onClick = {
-                onDecide(group.id, true)
-            }, enabled = !busy) { Text(stringResource(R.string.transfer_confirm)) }
-            TextButton(onClick = {
-                onDecide(group.id, false)
-            }, enabled = !busy) { Text(stringResource(R.string.transfer_reject)) }
+            OutlinedButton(onClick = { onDecide(group.id, false) }, enabled = !busy, modifier = full) {
+                Text(stringResource(R.string.transfer_reject))
+            }
         }
     }
 }

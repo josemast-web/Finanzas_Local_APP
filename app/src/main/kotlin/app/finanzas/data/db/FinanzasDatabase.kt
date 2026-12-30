@@ -10,6 +10,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         AccountEntity::class,
+        NuPositionEntity::class,
+        NuGoalEntity::class,
         AccountDebitCardEntity::class,
         CategoryEntity::class,
         RawMessageEntity::class,
@@ -25,11 +27,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RuleEntity::class, RejectedTransferPairEntity::class,
         BudgetEntity::class, RecurringSeriesEntity::class, StatementImportEntity::class, StatementProfileEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class FinanzasDatabase : RoomDatabase() {
     abstract fun accounts(): AccountDao
+    abstract fun nuPositions(): NuPositionDao
     abstract fun categories(): CategoryDao
     abstract fun transactions(): TransactionDao
     abstract fun evidence(): EvidenceDao
@@ -54,7 +57,8 @@ abstract class FinanzasDatabase : RoomDatabase() {
                     MIGRATION_3_5,
                     MIGRATION_5_6,
                     MIGRATION_4_6,
-                    MIGRATION_6_7
+                    MIGRATION_6_7,
+                    MIGRATION_7_8
                 )
                 .addCallback(SeedCallback)
                 .build()

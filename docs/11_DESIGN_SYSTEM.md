@@ -16,7 +16,9 @@ Principles:
   category rows remain visible alongside them; Pending never enters a chart.
 
 ## 2. Brand and voice
-Working name: Finanzas (PROPOSED). No logo work in the MVP; use a plain launcher icon.
+Owner-selected brand (2026-12-30): Fin$Easy. The adaptive launcher icon pairs a white F
+with an aqua check on navy. The same silhouette supports themed icons and notifications.
+The home header and app lock use the brand. The application ID stays app.finanzas.
 UI language: Spanish (Colombia) strings in `res/values/strings.xml` (CONFIRMED, D14).
 Code, comments, logs and these documents stay in English.
 Voice: short, neutral, factual. State what happened and what the user can do.
@@ -26,7 +28,7 @@ Never claim a capture, backup or restore succeeded without a verified result.
 Use a fixed app color scheme. Do not use Android dynamic color: semantic colors for
 income, expense and Pending must stay stable across devices and wallpapers.
 Contrast ratios were computed against the listed surface (WCAG 2.x formula).
-Light or dark scheme follows the system dark-theme setting; no in-app theme switch (CONFIRMED, D16).
+The owner can choose system, light or dark in Personalización. Apply D16 across the lock screen, navigation and content. The default follows Android.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -34,7 +36,9 @@ Light or dark scheme follows the system dark-theme setting; no in-app theme swit
 | surface | #FFFFFF | #1C1D21 | Cards, sheets, dialogs. |
 | onSurface (text) | #1B1B1F (17.2:1) | #E4E2E6 (13.1:1) | Primary text. |
 | onSurfaceVariant (muted) | #5E5E66 (6.4:1) | #B9B8C0 (8.6:1) | Secondary text, labels. |
-| outline (border) | #C7C6CE | #46464F | Dividers, input borders (non-text). |
+| outline (control border) | #85848C (3.7:1) | #77767F (3.8:1) | Input, chip and switch borders. At least 3:1 on surface and background. |
+| outlineVariant (divider) | #C7C6CE | #46464F | Dividers only; never the sole edge of a control. |
+| container (selected) | #D3E3F4 | #2C435B | Selected chips and rows, add button, active tab, badges. Must differ from background and surface. Text on it: onSurface 13.1:1 / 7.9:1, primary 5.2:1 / 5.9:1. |
 | primary | #345D8A (6.8:1) | #A3C8F5 (9.7:1) | Primary actions, focus. |
 | onPrimary | #FFFFFF | #0B2A4A | Text on primary. |
 | income | #2E6B30 (6.4:1) | #8ED18F (9.4:1) | Income sign and icon. |
@@ -49,6 +53,8 @@ Rules:
 - Every color carries a second signal: sign, icon or label (section 15).
 - Transfers use primary blue plus a transfer icon; they are neither income nor expense.
 - Do not hardcode hex values in composables. Read tokens from the app theme only.
+- Map every Material container role to a token here. An unmapped role shows a baseline
+  color; a role equal to the background hides the control or its selected state.
 
 ## 4. Typography
 Font: system default (Roboto on most devices). Do not bundle or download fonts.
@@ -102,20 +108,38 @@ Minimum touch target 48x48dp.
 - Required fields are marked in the label, not only by color.
 
 ## 9. Cards and rows
-Transaction row: leading type icon, merchant/description, caption (date, account
-label, source), trailing signed amount. A Pending row adds a pending badge.
-Total card: confirmed total first; Pending count and Pending sum on a separate
-line in muted/pending style, labeled as not included.
-Resumen begins with a balance card: estimated total over active owned accounts,
-an eye control for temporarily hiding all financial figures on that screen, and
-two compact monthly income/expense pills. A line chart shows daily gross confirmed
-expenses; a pie chart shows their category shares, including uncategorized expenses.
-Refunds are excluded from these gross charts and remain reflected in net summary
-and category rows. If arithmetic overflows, show a chart-unavailable state.
+Transaction rows show the signed amount, merchant or description and the account
+and date. Named expenses use a local brand mark or initials. Other rows retain
+the type icon. The amount still has a spoken type and status. Selection uses a
+checkbox. A Pending row adds a pending badge.
+
+Brand marks come from the public site icons of [Aportes en Línea](https://www.aportesenlinea.com/),
+[Gases del Caribe](https://gascaribe.com/), [Fiduciaria Bancolombia](https://fiduciaria.bancolombia.com/),
+[D1](https://d1.com.co/), [Dollarcity](https://dollarcity.com/), [IMUSA](https://www.imusa.com.co/),
+[Mercado Pago](https://www.mercadopago.com.co/), [Movistar](https://www.movistar.co/),
+[Rappi](https://www.rappi.com.co/), [Bold](https://bold.co/), [Uber](https://www.uber.com/co/es/),
+[Temu](https://www.temu.com/co/), [Tigo](https://www.tigo.com.co/),
+[Air-e](https://www.air-e.com/) and [Triple A](https://www.aaa.com.co/).
+The Dollarcity, Uber, Temu and Tigo site icons were obtained via the Google
+favicon cache during development. Keep the merchant label visible. A processor
+name does not establish the final seller's identity.
+A list row shows category, time, account and any "Sin confirmar" or "Fuera de
+informes" mark. Movimientos groups rows under day headings, so rows omit the date.
+Resumen has two sections. "Hoy" holds the balance card with the eye control, the
+spending limit, services, budgets, recurring payments and Nu. "Por mes" holds the
+month selector, Pending, income and net expense pills, net and charts. Pending shows
+money in and money out separately, labeled as not included; never add them together.
+Expense figures outside the charts are net of refunds ("Gastos menos reembolsos").
+A line chart shows daily gross confirmed expenses without future days; a pie chart
+shows their category shares, including uncategorized expenses. When the month has
+refunds, a note gives the difference. The pie legend is the only category list: a
+parent opens its subcategories, "Otras" expands and any other row opens its movements. If arithmetic overflows, show a chart-unavailable state.
 Pending rows use a subtle amber container, always with a text status and icon.
 Swiping right confirms only eligible Pending rows with a resolved account and no
 duplicate/transfer review; swiping left requests an explicit Ignore confirmation.
 Manual movements have no ignore swipe. Detail buttons remain available.
+Confirm, ignore and delete offer "Deshacer". Gesture help sits behind a button.
+A checkbox and its label form one 48 dp control.
 
 ## 10. Navigation (aligned with the `ui/` packages in the design document)
 Bottom navigation, four destinations:
@@ -163,8 +187,21 @@ clipping. Tablets and foldables are not MVP targets; layouts must not break ther
 - Visible focus for keyboard and switch access; logical focus order.
 - Respect font scale and system animation settings.
 
-## 16. Open design questions
-- Final app name and launcher icon.
+## 16. Monthly calendar and bills
+Movimientos offers Lista and Calendario. The Monday-first grid uses a selected
+day, movement counts and a separate service indicator. Each day has a spoken
+date and status. Opening a day shows scheduled services separately from the
+actual movements. A reminder is never a monetary estimate.
+Resumen shows service dates in chronological order behind the eye control.
+The lock screen and notification shade never show providers or amounts.
+
+## 17. Nu breakdown
+The total of a Nu account already includes all its deposits and pockets. Show a
+per-account breakdown behind the Resumen eye, with a link to individual entries.
+Show the next maturity separately. Never assume an unconfigured balance is
+available to spend. Flag inconsistent allocations and keep their edit controls.
+Use "Cajitas" in Spanish. Show the liquidity goal and hypothetical reinvestment
+dates separately from the ledger. Never present projected contributions as received.
 
 ## Data foundation v5 classification controls
 Stable category color keys map in order to the existing chart palette: blue,

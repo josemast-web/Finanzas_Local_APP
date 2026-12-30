@@ -20,7 +20,9 @@ sealed interface MonthSummary {
         val expenseMinor: Long,
         val netMinor: Long,
         val pendingCount: Int,
-        val pendingAmountMinor: Long,
+        /** Unconfirmed money in and out, never added together: a sum of both means nothing. */
+        val pendingInMinor: Long,
+        val pendingOutMinor: Long,
         val byCategory: List<CategoryTotal>
     ) : MonthSummary
 
@@ -42,7 +44,8 @@ object SummaryCalculator {
             expenseMinor = acc.expense,
             netMinor = Math.subtractExact(acc.income, acc.expense),
             pendingCount = acc.pendingCount,
-            pendingAmountMinor = acc.pendingAmount,
+            pendingInMinor = acc.pendingIn,
+            pendingOutMinor = acc.pendingOut,
             byCategory = acc.byCategory.map { CategoryTotal(it.key, it.value) }.sortedByDescending { it.expenseMinor }
         )
     } catch (e: ArithmeticException) {
@@ -52,7 +55,8 @@ object SummaryCalculator {
     private class Accumulator {
         var income = 0L
         var expense = 0L
-        var pendingAmount = 0L
+        var pendingIn = 0L
+        var pendingOut = 0L
         var pendingCount = 0
         val byCategory = linkedMapOf<String?, Long>()
 
@@ -62,7 +66,12 @@ object SummaryCalculator {
                 LedgerStatus.CONFIRMED -> addConfirmed(m)
                 LedgerStatus.PENDING -> {
                     pendingCount++
-                    pendingAmount = Math.addExact(pendingAmount, m.amountMinor)
+                    when (m.type) {
+                        TxType.INCOME, TxType.REFUND, TxType.TRANSFER_IN ->
+                            pendingIn = Math.addExact(pendingIn, m.amountMinor)
+                        TxType.EXPENSE, TxType.TRANSFER_OUT -> pendingOut = Math.addExact(pendingOut, m.amountMinor)
+                        TxType.ADJUSTMENT -> Unit
+                    }
                 }
                 LedgerStatus.IGNORED, LedgerStatus.DELETED -> Unit
             }

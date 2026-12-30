@@ -73,7 +73,7 @@ class LedgerRepository(
                 db.transactions().insert(manual(id, input, input.type, input.accountId, null, now))
                 applyMovementTags(db, id, input.tagIds)
             }
-            fromRawId?.let { decide(DecisionTarget.RAW_MESSAGE, it, DecisionChoice.CONFIRM, 1) }
+            fromRawId?.let { decideRaw(it, DecisionChoice.CONFIRM) }
             LedgerResult.Ok
         }
     }
@@ -177,16 +177,14 @@ class LedgerRepository(
         ids.distinct().count { confirmPending(db, it, clock, newId) == LedgerResult.Ok }
     }
 
-    suspend fun ignoreRawMessage(rawId: String): LedgerResult = write {
-        decide(DecisionTarget.RAW_MESSAGE, rawId, DecisionChoice.IGNORE, 1)
-        LedgerResult.Ok
-    }
-
     private suspend fun <T> write(block: suspend () -> T): T = restoreLock.withLock { db.withTransaction { block() } }
 
     private suspend fun decide(target: DecisionTarget, id: String, choice: DecisionChoice, revision: Int) {
         db.decisions().insert(DecisionEntity(newId(), target, id, choice, null, revision, clock()))
     }
+
+    private suspend fun decideRaw(rawId: String, choice: DecisionChoice) =
+        decide(DecisionTarget.RAW_MESSAGE, rawId, choice, db.decisions().lastRawRevision(rawId) + 1)
 
     /** Creating or classifying an own transfer requires a distinct counter-account. */
     private fun validate(input: MovementInput, creating: Boolean): LedgerResult.Invalid? = when {

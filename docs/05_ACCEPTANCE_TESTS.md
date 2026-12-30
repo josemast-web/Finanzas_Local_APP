@@ -1,4 +1,13 @@
 # Acceptance tests and release gate
+
+- OPT-01. Round-trip the local configuration, validate bounds, reject malformed
+  records, check light/dark/system palettes, confirm an optional amount never
+  writes to the ledger and confirm disabling one alarm leaves the others active.
+- OPT-02. Check collision dates, February clamping, separately selected times
+  and the adjustable goal margin. NOM and BILL use the original defaults.
+- ALERT-01. Start silently. Check strict crossings, skipped levels, refunds,
+  monthly reset, preferences changes and notifications disabled. Verify only
+  the highest newly crossed level sounds and that the notification is private.
 Status labels: SPECIFIED, JVM_TESTED, ANDROID_TESTED, DEVICE_TESTED. Never replace a
 missing test with a claim that a feature is complete. Actual results are in document 10.
 
@@ -67,8 +76,17 @@ missing test with a claim that a feature is complete. Actual results are in docu
 | BAK-06 | Backup reminder on Resumen. | Shown when no backup is recorded or it is 30+ days old; hidden after a verified backup; opens Respaldo. |
 | MIG-01 | Install update over previous signed version. | Migration preserves all data; no destructive fallback. |
 | NOM-01 | Payroll due date, window and next alarm. | Day 30 or last day of February; notice ends after 10 days; next alarm is always in the future. |
-| NOM-02 | Payroll notification on the phone. | One notification per month from 09:00, also after a reboot; no amount or account shown; permission denial leaves the Resumen notice. |
+| NOM-02 | Payroll notification on the phone. | One notification per month from 16:00, also after a reboot; no amount or account shown; permission denial leaves the Resumen notice. |
 | NOM-03 | Answer the payroll notice. | Saving its income form or "Ya lo registré" closes it for that month only; no income is created automatically. |
+| BILL-01 | Water on 5, Wi-Fi on 19, electricity on 25 at 10:00 Bogotá. | Future alarms roll across month/year boundaries, including leap years. Each service has independent notified and answered state. |
+| BILL-02 | Miss a due date, revoke notifications or mark a bill paid. | Retry through three days after the date. No duplicate notice after delivery, no provider in notifications, no ledger writes. |
+| BILL-03 | Update or reboot the phone. | Brand and package match, three service alarms and payroll are scheduled, with no new permissions. |
+| CAL-01 | Switch between list and calendar, select dates, change month and return from detail. | Monday-first grid, correct day counts, separate service dates and original movements, including empty days. |
+| CAL-02 | Check summary and accessibility. | Totals match Resumen, service reminders are hidden by the eye, large text and spoken labels remain usable. |
+| NU-01 | Add, edit and remove individual CDT and pocket allocations. | Available is the existing account estimate minus both groups. No changes to account, movements or totals. Maturity never auto-releases funds. |
+| NU-02 | Invalid fields, overflow, stale updates or insufficient balance. | Invalid edits fail, mismatches remain visible without guessing available funds. |
+| NU-03 | Review liquidity goal and contributions. | Calendar months keep the start day, cutoff leaves seven days and no suggested term crosses it. Projected contributions are never booked. |
+| MIG-04 | Open older Room databases through v8 and logical backups through v9. | Existing rows preserved, old versions have no allocations. New allocations restore only for an owned Nu account. |
 | SEC-01 | Final release APK permission inspection. | No INTERNET or ACCESS_NETWORK_STATE; inspector errors fail. |
 | SEC-02 | Merged exported-component review. | Only justified entries; system permissions configured. |
 | SEC-03 | Cloud/D2D backup behavior. | Financial data excluded on tested platform; limitations documented. |
@@ -83,6 +101,9 @@ All data in automated coverage is synthetic. JVM checks do not establish phone a
 | ID | Test | Pass condition |
 |---|---|---|
 | MER-01 | Normalize merchant. | Trim/collapse/uppercase; remove digit runs >=4 before truncation; max 60; empty null; idempotent. |
+| MER-05 | Named key-transfer SMS and absent destinations. | Two synthetic cases retain only first name and initials, never keys or numbers. No change to evidence, type, amount or timestamp. |
+| MER-06 | Destinos and offline brand images. | Only confirmed SMS expenses for enrolled senders in the selected six-month period, ordered by group total. Ambiguous brands fall back to initials. |
+| PER-01 | Guía de permisos. | Review receipt, history, alerts and listener independently. Return from OS settings to refresh. Denials leave manual entry available. Verify HyperOS autostart manually. |
 | MER-02 | Pagaste/Compraste extraction. | Structured merchant returned; evidence body and help-phone masking unchanged; parser/sanitizer versions advanced. |
 | MER-03 | Backfill known inbox events. | Six months/enrolled sources only; fills null only by existing alias; other fields/counts/totals unchanged; repeated run changes zero. |
 | MER-04 | Backfill after edits/deletion/restore. | Non-null and explicit-null overrides survive; ignored/deleted decisions survive; missing aliases create nothing. |
@@ -158,3 +179,18 @@ Local gate results and outstanding phone checks are recorded in docs/15.
 | EML-01 | Import synthetic structured email records. | Exact COP amounts and Bogotá times, excluded/invalid counters, only approved metadata retained. |
 | EML-02 | Preview with existing manual/captured entries, edit or retry, and restore. | Similar rows default to omission, no existing edit is overwritten, concurrent commits create one copy, repeated native IDs remain recognized after restore. |
 | EML-03 | Choose an email file on device, confirm, then choose it again. | SAF import reports actual counts; a repeat offers no previously added movements. |
+
+## UX audit 0.0.12
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| LED-08 | Pending income and expense in the same month. | Two separate amounts, never one sum. Totals unchanged. |
+| UND-01 | Confirm, ignore or delete, then tap "Deshacer"; also restore from Ajustes, Ignorados. | The movement returns to its previous status, both transfer legs together. History keeps every decision. |
+| UND-02 | Undo a confirmation after editing one of the rows. | The edited row stays as edited and the app reports it. |
+| UND-03 | Ignore a message, import it again, then restore it. | Import never restores it; only the owner does. |
+| UI-08 | Lock, rotate or press back with an unsaved form. | Locking and rotating keep the input in memory only. Leaving asks first. Process death drops it. |
+| UI-09 | Search and filter movements, then change month with a selection. | Accents, case and separators do not matter. Actions apply only to visible rows. |
+| UI-10 | Create a Nu account with balance 0. | Accepted. An empty or malformed balance is rejected. |
+| UI-12 | Monthly spending below, at and above a limit. | The bar shows money spent against the next limit, or the highest once all are crossed. |
+| UI-13 | Enlarged text, TalkBack and small width. | Checkbox rows read as one control, cards keep readable contrast, and the calendar shows seven days at 360 dp. |
+| RUL-07 | Write a rule with an amount in pesos. | Stored in minor units and shown again in pesos. Invalid text cannot be saved. |

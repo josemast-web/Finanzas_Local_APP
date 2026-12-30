@@ -1,4 +1,17 @@
 # Security, privacy and capture
+
+The spending channel uses the Android notification tone with high importance.
+Only the level and a prompt to open the app appear outside the lock. The guide
+links to the channel settings. No exact alarm, volume override or additional
+permission. Expected amounts and thresholds remain in private preferences.
+
+For the owner's six-month SMS review, the only new retained value is an
+abbreviated payee in the existing merchant field for validated key transfers.
+It is absent from evidence, logs and notifications. Brand selection compares
+whole tokens locally. The app never calls a logo service. The permissions
+guide requests SMS receipt, history and reminders one at a time, and opens
+Android settings for notification listening. It grants nothing automatically.
+HyperOS autostart requires manual verification in the manufacturer's UI.
 Status: the debug APK permission/component manifest was inspected on 2026-11-09.
 A synthetic big-text and inbox-style shell notification reached the isolated probe app's listener and
 sanitizer on the owner's Android 16 phone. Real bank capture, SMS history and reboot
@@ -26,10 +39,16 @@ The final debug APK manifest has only the launcher and protected SMS receiver
 exported; Compose PreviewActivity and the profile installer receiver were removed.
 Runtime component and capture behavior still need testing on the intended route.
 
-The payroll reminder receiver (docs/12 F19) is exported=false. It handles the app's own
-alarm and system boot, update and clock broadcasts. POST_NOTIFICATIONS and
-RECEIVE_BOOT_COMPLETED are used only for this reminder; its notification has no financial data.
-Settings store only the last answered and notified months, outside the backup.
+The reminder receiver (docs/12 F19 and F20) is exported=false. It handles the app's own
+alarms and system boot, update and clock broadcasts. POST_NOTIFICATIONS and
+RECEIVE_BOOT_COMPLETED are shared by payroll and services. Private notifications
+name the service type only, without provider, amount or account. The last answered
+and notified months per reminder are outside the backup.
+
+Nu breakdowns and goals are private Room records included in encrypted backups.
+Avoid personal identifiers in names. Names reject controls and more than four
+digits. No source documents, credentials, account identifiers or certificates
+are needed for the breakdown. The account link is the existing local UUID.
 
 ## Phone capture trial
 Record device/model/build, target SDK, APK hash, signature, installation route,

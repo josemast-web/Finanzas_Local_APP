@@ -27,7 +27,7 @@ facts established by the original snippets or by a live bank integration.
 | D13 | Fixed semantic color scheme; no dynamic color (docs/11). | Income, expense and Pending must look the same on every device. |
 | D14 | UI strings in Spanish (Colombia); code, logs and docs in English. | Owner audience; consistent engineering artifacts. |
 | D15 | Show minor COP digits only when nonzero. | Most COP amounts are whole pesos; storage still keeps two minor digits. |
-| D16 | Light/dark scheme follows the system setting. | No extra setting to maintain. |
+| D16 | Follow the system appearance by default. Owner amendment 2026-12-30 adds explicit light and dark choices under Personalización. | Use the existing fixed palettes. |
 | D17 | Without a device secure lock, allow use after an explicit warning. | Owner choice; risk is stated, not hidden. |
 | D18 | Quality tools: ktlint, detekt, Android Lint. | Free, open source, run locally at build time; no service or account. |
 | D19 | Historical SMS import requires a source and preview. Valid outgoing expenses enter history; those before the current-balance snapshot do not change that balance. | Preserve the owner's first-import rule and the recorded current balance. |

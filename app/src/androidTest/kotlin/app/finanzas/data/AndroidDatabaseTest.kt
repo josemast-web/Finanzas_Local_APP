@@ -58,6 +58,7 @@ import org.junit.runner.RunWith
 class AndroidDatabaseTest {
     private lateinit var db: FinanzasDatabase
     private lateinit var ledger: LedgerRepository
+    private lateinit var undo: UndoRepository
     private lateinit var backup: BackupService
     private lateinit var restoreLock: Mutex
 
@@ -67,6 +68,7 @@ class AndroidDatabaseTest {
         db = Room.inMemoryDatabaseBuilder(context, FinanzasDatabase::class.java).build()
         restoreLock = Mutex()
         ledger = LedgerRepository(db, restoreLock)
+        undo = UndoRepository(db, restoreLock)
         backup = BackupService(db, restoreLock, "android-test")
     }
 
@@ -119,6 +121,83 @@ class AndroidDatabaseTest {
         val discarded = backup.snapshot()
         assertTrue(discarded.transactions.all { it.status == LedgerStatus.DELETED })
         assertEquals(2, discarded.decisions.size)
+    }
+
+    @Test
+    fun discardedMovementsReturnToTheirOwnStatus() = runBlocking {
+        db.accounts().insert(account("a1"))
+        db.accounts().insert(account("a2"))
+        val pending = transaction("pending", "a1", TxType.INCOME)
+            .copy(status = LedgerStatus.PENDING, pendingReason = PendingReason.INCOME_REVIEW)
+        db.transactions().insert(pending)
+        db.transactions().insert(transaction("booked", "a1", TxType.EXPENSE))
+        listOf("pending", "booked").forEach { id ->
+            assertEquals(LedgerResult.Ok, ledger.discard(id, delete = false))
+            assertEquals(LedgerResult.Ok, undo.restore(id))
+            assertEquals(LedgerResult.Invalid("UNDO_STALE"), undo.restore(id))
+        }
+        assertEquals(LedgerStatus.PENDING, db.transactions().get("pending")?.status)
+        assertEquals(PendingReason.INCOME_REVIEW, db.transactions().get("pending")?.pendingReason)
+        assertEquals(LedgerStatus.CONFIRMED, db.transactions().get("booked")?.status)
+        // The history keeps the ignore and the later restore.
+        assertEquals(4, backup.snapshot().decisions.size)
+
+        val transfer = MovementInput(
+            TxType.TRANSFER_OUT,
+            "a1",
+            "a2",
+            150_000,
+            LocalDateTime.of(2026, 11, 9, 10, 0),
+            null,
+            null
+        )
+        assertEquals(LedgerResult.Ok, ledger.createManual(transfer))
+        val legs = backup.snapshot().transferGroups.single().let { listOf(it.outTransactionId, it.inTransactionId) }
+        assertEquals(LedgerResult.Ok, ledger.discard(legs.first(), delete = true))
+        assertEquals(LedgerResult.Ok, undo.restore(legs.last()))
+        assertTrue(legs.all { db.transactions().get(it)?.status == LedgerStatus.CONFIRMED })
+    }
+
+    @Test
+    fun undoConfirmReturnsOnlyUntouchedMovements() = runBlocking {
+        db.accounts().insert(account("a1"))
+        val before = listOf("one", "two").map { id ->
+            transaction(id, "a1", TxType.INCOME)
+                .copy(status = LedgerStatus.PENDING, pendingReason = PendingReason.INCOME_REVIEW)
+        }
+        before.forEach { db.transactions().insert(it) }
+        assertEquals(2, ledger.confirmMany(before.map { it.id }))
+        assertEquals(1, ledger.setCategory(listOf("two"), incomeCategory()))
+        assertEquals(LedgerResult.Invalid("UNDO_STALE"), undo.undoConfirm(before))
+        assertEquals(LedgerStatus.PENDING, db.transactions().get("one")?.status)
+        assertEquals(PendingReason.INCOME_REVIEW, db.transactions().get("one")?.pendingReason)
+        assertEquals(LedgerStatus.CONFIRMED, db.transactions().get("two")?.status)
+    }
+
+    @Test
+    fun ignoredMessageCanBeRestoredAndReimportNeverRestoresIt() = runBlocking {
+        val pipeline =
+            IngestionPipeline(db, FingerprintKeys(db.keyEpochs(), aliasPrefix = TEST_KEY_PREFIX), restoreLock)
+        val source =
+            EnrolledSource(CaptureRoute.SMS, "SYNTHBANK", "Synthetic", SupportedBanks.BANCOLOMBIA, AmountFormat.US)
+        val at = Instant.parse("2026-09-27T01:08:00Z").toEpochMilli()
+        val input = CaptureInput(
+            CaptureRoute.SMS,
+            source.key,
+            "Bancolombia: texto sintetico sin plantilla",
+            at,
+            at,
+            CaptureNative("", "", imported = true)
+        )
+        pipeline.ingest(input, source)
+        val raw = db.evidence().observePendingRaw().first().single()
+        assertEquals(LedgerResult.Ok, undo.ignoreRawMessages(listOf(raw.id)))
+        assertEquals(IngestOutcome.DUPLICATE, pipeline.ingest(input, source))
+        assertTrue(db.evidence().observePendingRaw().first().isEmpty())
+        assertEquals(listOf(raw.id), db.evidence().observeIgnoredRaw().first().map { it.id })
+        assertEquals(LedgerResult.Ok, undo.restoreRawMessages(listOf(raw.id)))
+        assertEquals(listOf(raw.id), db.evidence().observePendingRaw().first().map { it.id })
+        assertEquals(LedgerResult.Invalid("NOT_FOUND"), undo.restoreRawMessages(listOf(raw.id)))
     }
 
     @Test
@@ -297,7 +376,7 @@ class AndroidDatabaseTest {
         assertTrue(raw.sanitizedBody?.contains("COMERCIO") == false)
         assertTrue(raw.sanitizedBody?.contains("6000000000") == false)
         assertEquals(TxType.EXPENSE, tx.type)
-        assertEquals(6, raw.parserVersion)
+        assertEquals(8, raw.parserVersion)
         assertEquals(123_400L, tx.amountMinor)
         assertEquals("payment-account", tx.accountId)
         assertEquals("2026-10-28T07:33:11", tx.occurredAt)
@@ -565,6 +644,13 @@ class AndroidDatabaseTest {
         assertEquals(LedgerStatus.CONFIRMED, confirmed.status)
         assertEquals("a1", confirmed.accountId)
         assertEquals(ExpenseCategoryNote.TEXT, confirmed.note)
+    }
+
+    private suspend fun incomeCategory(): String {
+        db.categories().insert(
+            CategoryEntity("income", "Ingreso", CategoryKind.INCOME, 1, archived = false, system = false)
+        )
+        return "income"
     }
 
     private fun account(id: String) = AccountEntity(

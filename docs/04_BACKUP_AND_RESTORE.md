@@ -1,4 +1,12 @@
 # Backup and restore contract
+
+Theme, default views, reminder schedules, expected amounts, thresholds,
+alert state and the Nu time margin are device-local preferences outside
+the logical backup. The Nu goal and allocations remain in the encrypted backup.
+
+Destinations reuse the existing normalized merchant field, including abbreviated
+names. Backups and CSV therefore include these labels. Logos are app resources
+and permission states come from the OS. No format or Room version change.
 Status: encrypted logical export and validated Room restore are implemented;
 in-memory Room rollback/replacement tests passed on the owner phone. SAF provider,
 process interruption and full recovery tests remain open (docs/15).
@@ -127,3 +135,12 @@ Original statement files, header text and external provider URIs are excluded.
 Logical schemaVersion 8 recognizes metadata-only EMAIL evidence and preserves
 its native Message-ID digests in the existing alias array. The v8 reader accepts
 v1–v7 backups. It uses encryption envelope v1 and Room schema v7.
+
+## Nu allocations and savings plan
+
+Logical schema v9 requires nuPositions and nuGoals. Logical v1–v8 read as
+empty lists for both. Validate owned Nu account references, position UUIDs,
+names, positive amounts, maturity by kind, checked sums and one valid plan
+per account. Preserve a later balance shortfall for review. Replace both tables
+in the existing atomic transaction. The encrypted envelope remains v1. Service
+reminder status is device-local. Allocations and forecasts are absent from CSV.

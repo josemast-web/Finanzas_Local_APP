@@ -6,6 +6,8 @@ import app.finanzas.data.db.CategoryEntity
 import app.finanzas.data.db.DecisionEntity
 import app.finanzas.data.db.EventAliasEntity
 import app.finanzas.data.db.KeyEpochEntity
+import app.finanzas.data.db.NuGoalEntity
+import app.finanzas.data.db.NuPositionEntity
 import app.finanzas.data.db.ParseAttemptEntity
 import app.finanzas.data.db.RawMessageEntity
 import app.finanzas.data.db.TransactionEntity
@@ -43,10 +45,12 @@ data class BackupSnapshot(
     val budgets: List<app.finanzas.data.db.BudgetEntity> = emptyList(),
     val recurringSeries: List<app.finanzas.data.db.RecurringSeriesEntity> = emptyList(),
     val statementImports: List<app.finanzas.data.db.StatementImportEntity> = emptyList(),
-    val statementProfiles: List<app.finanzas.data.db.StatementProfileEntity> = emptyList()
+    val statementProfiles: List<app.finanzas.data.db.StatementProfileEntity> = emptyList(),
+    val nuPositions: List<NuPositionEntity> = emptyList(),
+    val nuGoals: List<NuGoalEntity> = emptyList()
 ) {
     companion object {
-        const val SCHEMA_VERSION = 8
+        const val SCHEMA_VERSION = 9
     }
 }
 

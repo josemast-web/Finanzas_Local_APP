@@ -21,7 +21,7 @@ data class ExpenseChartData(val dailyMinor: List<Long>, val slices: List<Expense
 
 /** Gross confirmed expenses only; refunds and Pending stay outside both charts. */
 object ExpenseCharts {
-    fun build(month: YearMonth, movements: List<ChartMovement>): ExpenseChartData? = try {
+    fun build(month: YearMonth, movements: List<ChartMovement>, maxSlices: Int = MAX_SLICES): ExpenseChartData? = try {
         val daily = LongArray(month.lengthOfMonth())
         val byCategory = linkedMapOf<String?, Long>()
         var total = 0L
@@ -41,8 +41,9 @@ object ExpenseCharts {
             total = Math.addExact(total, movement.amountMinor)
         }
         val ordered = byCategory.map { ExpenseSlice(it.key, it.value) }.sortedByDescending { it.amountMinor }
-        val top = ordered.take(MAX_SLICES - 1)
-        val rest = ordered.drop(MAX_SLICES - 1)
+        val shown = if (ordered.size <= maxSlices) ordered.size else maxSlices - 1
+        val top = ordered.take(shown)
+        val rest = ordered.drop(shown)
         val slices = if (rest.isEmpty()) {
             top
         } else {
@@ -67,6 +68,19 @@ object ExpenseCharts {
             .multiply(BigInteger.valueOf(BASIS_POINTS.toLong()))
             .divide(BigInteger.valueOf(whole))
             .toInt().coerceIn(0, BASIS_POINTS)
+    }
+
+    /** Keeps each slice's own color when free and gives repeats an unused one, so neighbors differ. */
+    fun distinctColors(preferred: List<Int?>, paletteSize: Int): List<Int> {
+        val used = mutableSetOf<Int>()
+        return preferred.mapIndexed { index, wanted ->
+            val color = wanted?.takeIf { it !in used }
+                ?: (0 until paletteSize).firstOrNull { it !in used && it !in preferred }
+                ?: (0 until paletteSize).firstOrNull { it !in used }
+                ?: (index % paletteSize)
+            used += color
+            color
+        }
     }
 
     private const val MAX_SLICES = 5

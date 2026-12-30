@@ -1,3 +1,49 @@
+# 0.0.12 - Auditoría de experiencia (2026-12-30)
+
+- "Deshacer" after confirming, ignoring or deleting, plus Ajustes, Ignorados to restore.
+  Decisions stay append-only. Room v8 and backup v9 are unchanged.
+- Zero is accepted as an account balance. Locking no longer loses screen state or an
+  unsaved form; leaving a changed form asks first. Drafts stay in process memory.
+- Movimientos: day headings, category on each row, accent-insensitive and amount search,
+  filters by account, type, status and tag, all-months search. Selection covers visible rows.
+- Resumen: "Hoy" and "Por mes" sections, a spending bar based on money, separate pending
+  in/out amounts, consistent net expense wording and one category list.
+- Restores UI hidden in 0.0.4: report exclusion, tags, splits, statement reconciliation
+  and budgets/recurring payments on Resumen, as docs 11 and 12 already described.
+- Rule amounts are typed in pesos. Rules saved before keep their stored value.
+- Accessible container colors, single-control checkbox rows, plainer Spanish texts and
+  grouped Ajustes. Battery and autostart help lives only in the permission guide.
+
+# 0.0.11 - Personalización y avisos de gasto (2026-12-30)
+
+- Three editable spending thresholds with a dedicated sound channel, a silent
+  initial baseline, and one warning per crossed level per monthly cycle.
+- Personalización adds system/light/dark themes, initial visibility and
+  movement view, preferred SMS import window and investment planning margin.
+- Edit each service and payroll day, time, optional expected amount and enabled
+  state. Multiple services can share a date. No new Android permissions.
+- Includes the 0.0.10 changes below in a single upgrade from 0.0.9.
+
+# 0.0.10 - Destinos y permisos (2026-12-30)
+
+- Destinos groups confirmed SMS expenses from the last six months by display
+  text. Local brand marks and fallback initials accompany the original labels.
+- Bancolombia v8 preserves just the first name and remaining initials for two
+  explicit key-transfer templates. Existing merchant overrides remain protected.
+- Ajustes now opens a permission guide with individual requests, Android
+  settings links and a HyperOS checklist. No new permissions or schema changes.
+
+# 0.0.9 - Fin$Easy (2026-12-30)
+
+- New launcher, lock and home branding with the existing package identity.
+- Movimientos offers a daily calendar with service and CDT dates. List search
+  and bulk actions remain available.
+- Monthly local reminders for water, Wi-Fi and electricity at 10:00 Bogotá.
+  Payroll moves to 16:00. No additional permissions.
+- Nu account breakdown for CDT and Cajitas, plus liquidity planning with
+  hypothetical monthly contributions. Room v8, logical backup v9. No automatic
+  financial transactions, interest or changes to the backup encryption.
+
 # 0.0.8 - Payroll reminder (2026-12-25)
 
 - On day 30 (last day of February) at 09:00 Bogota time a notification asks the owner to

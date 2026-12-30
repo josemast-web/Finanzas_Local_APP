@@ -30,6 +30,21 @@ class ExpenseChartsTest {
     }
 
     @Test
+    fun allCategoriesCanBeListedAndOnlyRealLeftoversAreGrouped() {
+        val five = (1..5).map { entry(1, TxType.EXPENSE, LedgerStatus.CONFIRMED, "c$it", it * 100L) }
+        assertEquals(false, ExpenseCharts.build(month, five)?.slices?.any { it.other })
+        val six = five + entry(1, TxType.EXPENSE, LedgerStatus.CONFIRMED, "c6", 600)
+        assertEquals(ExpenseSlice(null, 300, other = true), ExpenseCharts.build(month, six)?.slices?.last())
+        assertEquals(6, ExpenseCharts.build(month, six, Int.MAX_VALUE)?.slices?.size)
+    }
+
+    @Test
+    fun repeatedColorsMoveToFreeOnes() {
+        assertEquals(listOf(2, 0, 1), ExpenseCharts.distinctColors(listOf(2, 2, null), 5))
+        assertEquals(7, ExpenseCharts.distinctColors(List(7) { 0 }, 5).size)
+    }
+
+    @Test
     fun overflowHidesChartsAndLargeRatioIsBounded() {
         assertNull(
             ExpenseCharts.build(

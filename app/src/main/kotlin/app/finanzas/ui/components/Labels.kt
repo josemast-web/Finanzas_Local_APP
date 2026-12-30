@@ -6,6 +6,7 @@ import app.finanzas.data.db.AccountType
 import app.finanzas.data.db.CategoryKind
 import app.finanzas.data.db.LedgerStatus
 import app.finanzas.data.db.PendingReason
+import app.finanzas.parser.CaptureSource
 import app.finanzas.parser.TxType
 
 /** Maps stored codes to Spanish labels (D14). Codes themselves never appear in the UI alone. */
@@ -18,6 +19,13 @@ object Labels {
         TxType.TRANSFER_IN -> R.string.type_transfer_in
         TxType.REFUND -> R.string.type_refund
         TxType.ADJUSTMENT -> R.string.type_adjustment
+    }
+
+    @StringRes
+    fun source(source: CaptureSource): Int = when (source) {
+        CaptureSource.SMS -> R.string.sources_route_sms
+        CaptureSource.NOTIFICATION -> R.string.sources_route_notification
+        CaptureSource.EMAIL -> R.string.source_email
     }
 
     @StringRes

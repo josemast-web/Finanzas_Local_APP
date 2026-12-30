@@ -2,6 +2,7 @@
 <!-- Window and launcher colors only. Compose reads colors from ui/theme (docs/11). -->
 <resources>
     <color name="window_background">#F7F7F9</color>
-    <color name="launcher_background">#345D8A</color>
+    <color name="launcher_background">#092E59</color>
     <color name="launcher_foreground">#FFFFFF</color>
+    <color name="launcher_check">#48E1D2</color>
 </resources>

@@ -26,6 +26,7 @@ class SmsReceiver : BroadcastReceiver() {
         container.appScope.launch {
             try {
                 container.captureRecorder.onSms(sender, body, sourceTimeMs, captureTimeMs, scope)
+                container.spending.sync()
             } finally {
                 pending.finish()
             }

@@ -1,4 +1,31 @@
 # UX flows
+
+## F25 - Preferences and spending warnings
+
+Ajustes → Personalización provides system, light and dark palettes, initial
+balance visibility, the initial movement view, the SMS import default, monthly
+spending settings, service and payroll dates, times, optional amount estimates
+and the Nu planning margin. Saving applies the validated set. Resetting defaults
+edits a draft until saved. Manage category budgets, recurring items and tags
+in Ajustes. Edit Nu goals and allocations on their original account screen.
+
+The Resumen card follows the active cycle whenever figures are visible. Start
+on day 1 by default and alert only after strictly crossing an enabled threshold.
+The sound link opens Android settings for the spending channel.
+
+## F23 - Destinations
+
+Movimientos → Destinos shows approved sender SMS expenses over six months.
+Expand a label to view the underlying movements, then open a row for review.
+Suffixes and abbreviated names can coincide. Never infer a person from them.
+Ajustes → Captura → Completar destinatarios fills missing labels by event alias.
+
+## F24 - Permissions
+
+Ajustes → Guía de permisos shows the four independent access states. Request
+missing permissions on tap. If Android stops offering a prompt, open app
+settings. Check listener connectivity separately under Captura. Show battery
+exemption and HyperOS autostart as separate background settings.
 Revision 1.5 | 2026-11-09 | Status: F01-F06 and F08-F13 have local code;
 synthetic F04/F05/F08 phone smoke passed, full device acceptance remains open.
 F07 candidate pairing has v6 local code; phone validation remains open.
@@ -28,8 +55,8 @@ Flows are listed in roadmap order. A flow is done only when its tests pass on th
 4. On return, the app re-reads the actual permission/listener state.
 - RECEIVE_SMS and READ_SMS are shown separately. Import is unavailable until
   READ_SMS is granted. A disconnected listener shows the last known disconnect
-  time or says the time is unavailable, plus a rebind action. Xiaomi autostart and
-  battery settings have explicit links and guidance.
+  time or says the time is unavailable, plus a rebind action. Captura links to the
+  permission guide, the only place with Xiaomi autostart and battery settings.
 - Success: route state "Activa, sin capturas probadas" until a real capture is observed.
   Do not show "Funcionando" before a device observation (docs/03 diagnostics).
 - Denied: route state "Sin permiso"; a banner explains that manual entry still works.
@@ -85,6 +112,9 @@ Flows are listed in roadmap order. A flow is done only when its tests pass on th
 - Eligible Pending movements can also be confirmed by a right swipe. Unresolved
   accounts, duplicate candidates and transfer classification still open in detail.
   A left swipe asks for confirmation before ignoring a captured movement or SMS.
+- Confirm, ignore and delete show "Deshacer". Ajustes, Ignorados restores later.
+- The badge counts movements and proposed transfers, not unrecognized messages.
+- "Ignorar todos" states how many messages it affects.
 - Empty: "Nada pendiente."
 - Metadata-only item: shows source, time and reason only; the user may create a manual
   entry from it. The original body is never shown because it was never stored.
@@ -96,7 +126,7 @@ The manual counter-leg path from F06 remains available. V6 also searches capture
 pairs on new captures or via "Buscar transferencias" in Pendientes.
 1. Mutually unique candidates appear under "Transferencias propuestas".
 2. Each card links both details and shows accounts, amounts and time difference.
-3. "Confirmar par" converts both legs atomically; "No es transferencia" retains a
+3. "Sí, es una transferencia" converts both legs atomically; "No son la misma operación" retains a
    permanent pair rejection. An individual proposed leg cannot confirm separately.
 - Multiple candidates: no proposal; candidates remain Pending/NEEDS_CLASSIFICATION.
 - Fee/refund: never part of the pair. Existing income/expense booking remains until
@@ -105,11 +135,12 @@ pairs on new captures or via "Buscar transferencias" in Pendientes.
 
 ## F08 - Monthly summary (Phase 3)
 1. Resumen shows the selected month: confirmed income, expense and net.
-2. A separate line shows Pending count and sum, labeled "no incluido".
-3. Tapping a category opens the filtered list.
-4. The top card shows the sum of active account balance estimates and monthly
-   income/expense pills; its eye button hides all figures on Resumen for this UI
-   session. A line chart shows daily gross confirmed expenses and a pie chart
+2. A separate line shows the Pending count with money in and out apart, labeled
+   "no incluido".
+3. Tapping a chart category opens its subcategories or the filtered list.
+4. "Hoy" comes first: the sum of active account balance estimates, spending limit,
+   services, budgets and Nu. The month selector affects only "Por mes". The eye
+   button hides all figures on Resumen for this UI session. A line chart shows daily gross confirmed expenses and a pie chart
    shows their category distribution, excluding Pending and refunds.
 5. Banner "captura detenida" (last connection time, opens Captura) when notification
    access is granted and a notification source is enrolled but no listener is bound in
@@ -195,18 +226,19 @@ pairs on new captures or via "Buscar transferencias" in Pendientes.
 ## F15 - Data foundation v5
 - Movement forms edit merchant and tags; detail toggles report exclusion and edits split lines.
   Invalid sums disable saving and show the exact-total requirement. Empty lines clear splits.
-- Movement chips filter excluded rows and one tag; bulk actions include/exclude or add/remove
+- Movement chips filter by account, type, status, tag and excluded rows, for one
+  month or all. Search ignores accents, case and separators. Bulk actions include/exclude or add/remove
   a tag while preserving other assignments. Detail always retains the balance movement.
 - Categories pick fixed color/icon and one parent. Archiving a parent with children asks
   explicitly to archive those children; cancel permits reassigning them first.
-- Capture > Completar comercios desde SMS reports only the number filled, or the existing
+- Capture > Completar destinatarios reports only the number filled, or the existing
   permission/provider/limit error. It never runs ingestion or creates movements.
 - Ajustes > Etiquetas creates/renames/archives labels; duplicates cannot be saved.
 
 ## F16 - User rules (v6)
 Ajustes > Reglas lists rules in priority order, with enable, edit, delete (second
 step) and move-up/down actions. Add/edit offers ALL/ANY, literal conditions and
-classification actions. Invalid/empty conditions or actions disable saving.
+classification actions. Amounts are typed in pesos. Invalid/empty conditions or actions disable saving.
 The movement detail shortcut and the offer after bulk category assignment prefill
 the merchant and category. A missing merchant needs completing before save.
 "Vista previa en movimientos anteriores" lists affected movements and count;
@@ -217,19 +249,19 @@ Tests: RUL-01..06.
 F07 v6 update: Pendientes offers "Buscar transferencias" even when empty and shows
 "Transferencias propuestas" above the regular queue. Each proposal links both
 movement details, shows account/date/amount and time difference, and offers
-"Confirmar par" / "No es transferencia". Search also runs for each new capture.
+"Sí, es una transferencia" / "No son la misma operación". Search also runs for each new capture.
 Ambiguity produces no pair and leaves candidates for classification. Confirmation
 is atomic; rejection is retained across restart/restore. Phone touch/accessibility
 acceptance remains required. Tests: TRP-01..05.
 
 ## F17 - Export an unrecognized SMS fixture (D30)
-1. Captura > unrecognized SMS review > "Exportar como fixture" on one item.
+1. Captura > unrecognized SMS review > "Exportar como ejemplo" on one item.
 2. A preview shows only the export mask, an editable body and the exact JSON draft.
    It warns that names/references can remain and that the file is not encrypted.
 3. Remove personal references and mark "Revisé el contenido". Every edit remasks
    digits/emails/links and clears the checkbox. Blank/unsafe input disables proceeding.
 4. "Elegir destino" opens SAF for application/json. Only approved masked text is
-   written; "Fixture guardado" appears after the stream closes successfully.
+   written; "Ejemplo guardado" appears after the stream closes successfully.
 - Expected fields, ID and amount format require manual completion before corpus use.
 - Busy/picker state blocks duplicate exports. Cancellation writes nothing and makes
   no success claim. A missing stream, denied provider, write/close failure or lost
@@ -270,7 +302,7 @@ import reports committed counts.
 
 ## F19 - Payroll reminder
 
-1. On day 30 at 09:00 America/Bogota (last day of a shorter month) a high-importance
+1. By default, on day 30 at 16:00 America/Bogota (last day of a shorter month) a high-importance
    notification says "Registra tu pago de nómina". It shows no amount, account or bank.
    Tapping it opens the app behind the normal lock.
 2. From that day Resumen shows a notice at the top until the owner answers, for at most
@@ -283,3 +315,44 @@ import reports committed counts.
 - The alarm is inexact and may arrive late. A phone that was off on day 30 notifies when
   the app process next starts within the window.
 - Tests: NOM-01..03.
+
+## F20 - Service reminders
+
+The next dates for water (5), Wi-Fi (19) and electricity (25) are visible in
+Resumen when figures are visible. By default, from 10:00 Bogotá on the due day, each has
+one private, inexact notification per month. A disabled channel or permission
+shows a warning. Reopening can recover missed notifications through the third
+day after the due date. Each current-month row supports “Ya pagué” with a
+confirmation, including early payment. This closes the reminder only. Old
+months in the calendar are schedule dates, not a historical payment record.
+Tests: BILL-01..03.
+
+## F21 - Movement calendar
+
+Movimientos keeps Lista for filters, search and bulk actions. Calendario
+uses the unfiltered month, confirmed totals, separate service markers and
+CDT maturities. A day shows the original rows and opens their detail. Hoy
+returns to the current Bogotá date. Empty days and months remain selectable.
+Tests: CAL-01..02.
+
+## F22 - Nu
+
+Open a Nu account from Resumen or Ajustes → Cuentas → Ver CDT y Cajitas.
+Enter the principal and maturity of each CDT and the name and balance of
+each Cajita. Edit, renew manually or remove with confirmation. Maturity
+alone does not change an allocation. Reconcile the real deposit and interest
+in Nu before editing. The optional goal panel shows hypothetical future
+contributions and example terms by date. Adjust its amount and dates or
+remove the goal independently. Check Nu's actual terms before reinvesting.
+There is no automatic transfer, renewal, bank access or interest booking.
+Tests: NU-01..03, MIG-04.
+
+## F26 - Undo, ignored items and unsaved forms (0.0.12)
+
+1. After confirming, ignoring or deleting, a message offers "Deshacer" for a few seconds.
+2. Ajustes, Ignorados lists ignored movements and messages; each can be restored.
+   Deleted movements are recoverable only with "Deshacer".
+3. Leaving a changed form by back or a tab asks "¿Descartar cambios?". Locking and
+   rotation keep the draft in process memory; it is never written to disk.
+- Failure: the row changed after the action -> nothing is overwritten; the app says so.
+- Tests: UND-01..03, UI-08.

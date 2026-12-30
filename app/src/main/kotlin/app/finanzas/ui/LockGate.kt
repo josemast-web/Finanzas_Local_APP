@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -28,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +41,7 @@ import app.finanzas.R
 import app.finanzas.security.AppLock
 import app.finanzas.security.AppLog
 import app.finanzas.security.DiagnosticCode
+import app.finanzas.ui.components.BrandMark
 import app.finanzas.ui.components.WarningBanner
 import app.finanzas.ui.theme.LocalSpacing
 
@@ -46,7 +49,13 @@ import app.finanzas.ui.theme.LocalSpacing
 @Composable
 fun LockGate(lock: AppLock) {
     val locked by lock.locked.collectAsStateWithLifecycle()
-    if (locked) LockScreen(onUnlocked = lock::unlock) else AppRoot()
+    // Keeps the route and scroll positions while locked. No data stays composed behind the lock.
+    val session = rememberSaveableStateHolder()
+    if (locked) {
+        LockScreen(onUnlocked = lock::unlock)
+    } else {
+        session.SaveableStateProvider("session") { AppRoot() }
+    }
 }
 
 object DeviceSecurity {
@@ -121,11 +130,11 @@ private fun LockScreen(onUnlocked: () -> Unit) {
             Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(spacing.screenPadding),
             verticalArrangement = Arrangement.spacedBy(spacing.l)
         ) {
+            BrandMark(Modifier.padding(top = spacing.xl).size(spacing.xxxl))
             if (canAuth) {
                 Text(
                     stringResource(R.string.lock_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(top = spacing.xl)
+                    style = MaterialTheme.typography.titleLarge
                 )
                 Text(stringResource(R.string.lock_body), style = MaterialTheme.typography.bodyLarge)
                 if (failed) Text(stringResource(R.string.lock_failed), color = MaterialTheme.colorScheme.error)

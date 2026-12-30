@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -26,9 +27,9 @@ import app.finanzas.ui.ledger.AccountView
 import app.finanzas.ui.theme.LocalSemanticColors
 import app.finanzas.ui.theme.LocalSpacing
 
-/** Current account estimates and selected-month flow are deliberately labeled separately. */
+/** Today's estimate across accounts. The selected month never changes this card. */
 @Composable
-fun BalanceHero(accounts: List<AccountView>, summary: MonthSummary.Ok, visible: Boolean, onToggle: () -> Unit) {
+fun BalanceHero(accounts: List<AccountView>, visible: Boolean, onToggle: () -> Unit) {
     val spacing = LocalSpacing.current
     val semantic = LocalSemanticColors.current
     val surface = MaterialTheme.colorScheme.surface
@@ -68,33 +69,33 @@ fun BalanceHero(accounts: List<AccountView>, summary: MonthSummary.Ok, visible: 
                 ),
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
-                FlowPill(
-                    label = stringResource(R.string.hero_income),
-                    value = if (visible) {
-                        "+" + Money.format(
-                            summary.incomeMinor
-                        )
-                    } else {
-                        stringResource(R.string.hero_hidden)
-                    },
-                    symbol = "↑",
-                    color = semantic.income,
-                    modifier = Modifier.weight(1f)
-                )
-                FlowPill(
-                    label = stringResource(R.string.hero_expense),
-                    value = if (visible) {
-                        "-" + Money.format(summary.expenseMinor.coerceAtLeast(0))
-                    } else {
-                        stringResource(R.string.hero_hidden)
-                    },
-                    symbol = "↓",
-                    color = semantic.expense,
-                    modifier = Modifier.weight(1f)
-                )
-            }
         }
+    }
+}
+
+/** Income and net expense of the selected month. Values reflow to one column when they do not fit. */
+@Composable
+fun MonthFlow(summary: MonthSummary.Ok, visible: Boolean) {
+    val spacing = LocalSpacing.current
+    val semantic = LocalSemanticColors.current
+    val hidden = stringResource(R.string.hero_hidden)
+    val income = if (visible) "+" + Money.format(summary.incomeMinor) else hidden
+    val expense = if (visible) {
+        Money.netExpense(summary.expenseMinor) ?: stringResource(R.string.hero_balance_unavailable)
+    } else {
+        hidden
+    }
+    val stacked = LocalDensity.current.fontScale > STACK_SCALE || maxOf(income.length, expense.length) > STACK_LENGTH
+
+    @Composable
+    fun Pills(modifier: Modifier) {
+        FlowPill(stringResource(R.string.hero_income), income, "↑", semantic.income, modifier)
+        FlowPill(stringResource(R.string.hero_expense), expense, "↓", semantic.expense, modifier)
+    }
+    if (stacked) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.s)) { Pills(Modifier.fillMaxWidth()) }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) { Pills(Modifier.weight(1f)) }
     }
 }
 
@@ -120,3 +121,6 @@ private fun FlowPill(
 
 private fun formatBalance(minor: Long): String =
     if (minor < 0) "-" + Money.format(Math.negateExact(minor)) else Money.format(minor)
+
+private const val STACK_SCALE = 1.25f
+private const val STACK_LENGTH = 15

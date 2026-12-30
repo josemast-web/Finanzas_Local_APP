@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ListItem
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.finanzas.R
@@ -110,13 +112,14 @@ internal fun EmailImportScreen(vm: EmailImportViewModel = viewModel(factory = Em
                             )
                         },
                         trailingContent = {
-                            Checkbox(
-                                checked = movement.row in selected,
-                                enabled = !state.busy,
-                                onCheckedChange = { checked ->
-                                    selected = if (checked) selected + movement.row else selected - movement.row
-                                }
-                            )
+                            Checkbox(movement.row in selected, onCheckedChange = null, enabled = !state.busy)
+                        },
+                        modifier = Modifier.toggleable(
+                            movement.row in selected,
+                            enabled = !state.busy,
+                            role = Role.Checkbox
+                        ) { checked ->
+                            selected = if (checked) selected + movement.row else selected - movement.row
                         }
                     )
                 }

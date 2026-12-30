@@ -47,6 +47,8 @@ object LedgerTime {
         value.minute
     )
 
+    fun displayTime(value: LocalDateTime): String = display(value).substringAfterLast(", ")
+
     fun displayDate(value: LocalDate): String =
         String.format(Locale.ROOT, "%d %s %d", value.dayOfMonth, months[value.monthValue - 1], value.year)
 

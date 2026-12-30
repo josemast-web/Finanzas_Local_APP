@@ -2,6 +2,7 @@ package app.finanzas.ui.ledger
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -34,8 +35,10 @@ import app.finanzas.ui.components.AmountText
 import app.finanzas.ui.components.InfoRow
 import app.finanzas.ui.components.Labels
 import app.finanzas.ui.components.LoadingContent
+import app.finanzas.ui.components.PayeeBadge
 import app.finanzas.ui.components.SectionHeader
 import app.finanzas.ui.components.WarningBanner
+import app.finanzas.ui.components.payeeTitle
 import app.finanzas.ui.theme.LocalSpacing
 
 /** Movement detail with review actions (docs/12 F06 step 2-3). */
@@ -46,6 +49,7 @@ fun MovementDetailScreen(
     onEdit: (confirm: Boolean) -> Unit,
     onConfirm: () -> Unit,
     onDiscard: (delete: Boolean) -> Unit,
+    onRestore: () -> Unit,
     modifier: Modifier = Modifier,
     classification: @Composable () -> Unit = {}
 ) {
@@ -64,15 +68,22 @@ fun MovementDetailScreen(
         verticalArrangement = Arrangement.spacedBy(spacing.s)
     ) {
         AmountText(tx.type, tx.amountMinor, tx.status == LedgerStatus.PENDING, MaterialTheme.typography.headlineMedium)
+        payeeTitle(tx)?.let { name ->
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.m)) {
+                PayeeBadge(tx.merchant, tx.type)
+                InfoRow(stringResource(R.string.field_merchant), name)
+            }
+        }
         tx.pendingReason?.let { WarningBanner(stringResource(Labels.reason(it))) }
         InfoRow(stringResource(R.string.field_type), stringResource(Labels.type(tx.type)))
         InfoRow(stringResource(R.string.field_status), stringResource(Labels.status(tx.status)))
         InfoRow(stringResource(R.string.field_account), row.accountLabel ?: stringResource(R.string.no_account))
         InfoRow(stringResource(R.string.field_category), row.categoryName ?: stringResource(R.string.no_category))
         InfoRow(stringResource(R.string.field_date), LedgerTime.display(LedgerTime.fromStorage(tx.occurredAt)))
-        tx.merchant?.let { InfoRow(stringResource(R.string.field_merchant), it) }
-        classification()
-        tx.counterpartyLast4?.let { InfoRow(stringResource(R.string.field_counterparty), "*$it") }
+        if (tx.status == LedgerStatus.PENDING || tx.status == LedgerStatus.CONFIRMED) classification()
+        if (tx.merchant != null || tx.type != app.finanzas.parser.TxType.EXPENSE) {
+            tx.counterpartyLast4?.let { InfoRow(stringResource(R.string.field_counterparty), "*$it") }
+        }
         tx.note?.takeIf { it.isNotBlank() }?.let { InfoRow(stringResource(R.string.field_note), it) }
         InfoRow(
             stringResource(R.string.field_origin),
@@ -91,7 +102,8 @@ fun MovementDetailScreen(
             tx.accountId == null,
             TransferPairing.requiresPair(tx.type, tx.transferGroupId) || tx.transferGroupId != null,
             onEdit,
-            onConfirm
+            onConfirm,
+            onRestore
         ) { discard = it }
     }
     discard?.let { delete ->
@@ -125,6 +137,7 @@ private fun Actions(
     transferNeedsPair: Boolean,
     onEdit: (Boolean) -> Unit,
     onConfirm: () -> Unit,
+    onRestore: () -> Unit,
     onDiscard: (Boolean) -> Unit
 ) {
     val spacing = LocalSpacing.current
@@ -150,6 +163,8 @@ private fun Actions(
             OutlinedButton(onClick = { onEdit(false) }, modifier = full) { Text(stringResource(R.string.edit)) }
         }
         OutlinedButton(onClick = { onDiscard(true) }, modifier = full) { Text(stringResource(R.string.delete)) }
+    } else if (status == LedgerStatus.IGNORED) {
+        Button(onClick = onRestore, modifier = full) { Text(stringResource(R.string.ignored_restore)) }
     }
 }
 

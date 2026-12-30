@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.finanzas.FinanzasApp
+import app.finanzas.data.db.NuGoalEntity
+import app.finanzas.data.db.NuPositionEntity
 import app.finanzas.data.db.RecurringStatus
 import app.finanzas.parser.ManualAmount
 import app.finanzas.util.BogotaTime
@@ -25,6 +27,7 @@ import kotlinx.coroutines.launch
 
 class PlanningViewModel(application: FinanzasApp) : ViewModel() {
     private val repository = application.container.planning
+    private val nu = application.container.nu
     private val days = flow {
         while (true) {
             val now = ZonedDateTime.now(BogotaTime.ZONE)
@@ -50,6 +53,10 @@ class PlanningViewModel(application: FinanzasApp) : ViewModel() {
     }
 
     fun series(id: String, status: RecurringStatus) = perform { repository.decideSeries(id, status) }
+
+    fun changePosition(before: NuPositionEntity?, after: NuPositionEntity?) = perform { nu.change(before, after) }
+
+    fun goal(id: String, plan: NuGoalEntity?) = perform { nu.goal(id, plan) }
 
     fun clearResult() {
         if (_action.value != PlanningAction.BUSY) _action.value = null

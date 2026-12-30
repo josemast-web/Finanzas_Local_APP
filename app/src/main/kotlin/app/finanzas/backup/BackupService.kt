@@ -45,6 +45,8 @@ class BackupService(
             zoneId = LedgerTime.ZONE_ID,
             currency = "COP",
             accounts = b.accounts(),
+            nuPositions = db.nuPositions().all(),
+            nuGoals = db.nuPositions().goals(),
             debitCards = b.debitCards(),
             categories = b.categories(),
             rawMessages = b.rawMessages(),
@@ -141,6 +143,8 @@ class BackupService(
                 val classification = db.classifications()
                 val planning = db.planning()
                 planning.clearBudgets()
+                db.nuPositions().clear()
+                db.nuPositions().clearGoals()
                 planning.clearSeries()
                 planning.clearStatements()
                 planning.clearProfiles()
@@ -165,10 +169,7 @@ class BackupService(
                 b.insertDebitCards(snapshot.debitCards)
                 b.insertCategories(snapshot.categories.filter { it.parentId == null })
                 b.insertCategories(snapshot.categories.filter { it.parentId != null })
-                snapshot.budgets.forEach { planning.saveBudget(it) }
-                snapshot.recurringSeries.forEach { planning.saveSeries(it) }
-                snapshot.statementImports.forEach { check(planning.insertStatement(it) != -1L) }
-                snapshot.statementProfiles.forEach { planning.saveProfile(it) }
+                restorePlanning(snapshot)
                 b.insertRawMessages(snapshot.rawMessages)
                 b.insertAliases(snapshot.aliases)
                 b.insertParseAttempts(snapshot.parseAttempts)
@@ -185,6 +186,7 @@ class BackupService(
                 b.insertKeyEpochs(snapshot.keyEpochs.map { it.copy(active = false) })
                 // Post-restore check inside the transaction: counts must match (docs/04 step 8).
                 check(b.transactions().size == snapshot.transactions.size) { "COUNT_MISMATCH" }
+                check(db.nuPositions().all().size == snapshot.nuPositions.size) { "COUNT_MISMATCH" }
             }
             BackupResult.Ok(snapshot.summary())
         } catch (e: android.database.SQLException) {
@@ -192,6 +194,16 @@ class BackupService(
         } catch (e: IllegalStateException) {
             BackupResult.Failed(BackupError.RESTORE_FAILED)
         }
+    }
+
+    private suspend fun restorePlanning(snapshot: BackupSnapshot) {
+        val planning = db.planning()
+        db.nuPositions().insert(snapshot.nuPositions)
+        db.nuPositions().saveGoals(snapshot.nuGoals)
+        snapshot.budgets.forEach { planning.saveBudget(it) }
+        snapshot.recurringSeries.forEach { planning.saveSeries(it) }
+        snapshot.statementImports.forEach { check(planning.insertStatement(it) != -1L) }
+        snapshot.statementProfiles.forEach { planning.saveProfile(it) }
     }
 
     companion object {

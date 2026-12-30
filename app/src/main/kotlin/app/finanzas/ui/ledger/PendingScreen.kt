@@ -40,37 +40,48 @@ fun PendingScreen(
     state: PendingState?,
     onOpen: (String) -> Unit,
     onCreateFromRaw: (RawMessageEntity) -> Unit,
-    onIgnoreRaw: (RawMessageEntity) -> Unit,
+    onIgnoreRaw: (List<RawMessageEntity>) -> Unit,
     categories: List<CategoryEntity>,
     onSetCategory: (Set<String>, String?) -> Unit,
     onConfirmMany: (Set<String>) -> Unit,
     onIgnoreTransaction: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onIgnoreAllRaw: (List<RawMessageEntity>) -> Unit = { list -> list.forEach(onIgnoreRaw) },
     proposals: List<app.finanzas.data.db.TransferGroupEntity> = emptyList(),
     automationBusy: Boolean = false,
     automationError: Boolean = false,
-    onDecideTransfer: (String, Boolean) -> Unit = { _, _ -> }
+    onDecideTransfer: (String, Boolean) -> Unit = { _, _ -> },
+    onSearchTransfers: () -> Unit = {},
+    onIgnored: () -> Unit = {}
 ) {
     val spacing = LocalSpacing.current
-    var selected by remember { mutableStateOf(emptySet<String>()) }
+    var chosen by remember { mutableStateOf(emptySet<String>()) }
+    // Rows can leave Pending while selected; act only on what is still listed.
+    val selected = chosen.intersect(state?.transactions.orEmpty().map { it.tx.id }.toSet())
     var showRaw by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
-    BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
+    BackHandler(enabled = selected.isNotEmpty()) { chosen = emptySet() }
     if (state == null) {
         LoadingContent(modifier)
         return
     }
-    if (state.count == 0 && proposals.isEmpty()) {
+    if (state.isEmpty && proposals.isEmpty()) {
         app.finanzas.ui.components.EmptyState(
             title = stringResource(R.string.pending_empty_title),
             body = stringResource(R.string.pending_empty),
             modifier = modifier
-        )
+        ) {
+            if (automationError) {
+                Text(stringResource(R.string.automation_failed), color = MaterialTheme.colorScheme.error)
+            }
+            PendingTools(automationBusy, onSearchTransfers, onIgnored)
+        }
         return
     }
     val grouped = state.transactions.groupBy { it.tx.pendingReason ?: PendingReason.NEEDS_CLASSIFICATION }
-    LazyColumn(modifier.fillMaxSize().padding(horizontal = spacing.screenPadding)) {
+    LazyColumn(
+        modifier.fillMaxSize().padding(horizontal = spacing.screenPadding),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+    ) {
         if (automationError) {
             item(key = "automation-error") {
                 Text(stringResource(R.string.automation_failed), color = MaterialTheme.colorScheme.error)
@@ -87,27 +98,16 @@ fun PendingScreen(
                 if (selected.isNotEmpty()) {
                     SelectionBar(
                         count = selected.size,
-                        onSelectAll = { selected = state.transactions.map { it.tx.id }.toSet() },
+                        onSelectAll = { chosen = state.transactions.map { it.tx.id }.toSet() },
                         onCategory = { picking = true },
                         onConfirm = {
                             onConfirmMany(selected)
-                            selected = emptySet()
+                            chosen = emptySet()
                         },
-                        onClear = { selected = emptySet() }
+                        onClear = { chosen = emptySet() }
                     )
                 } else {
-                    Column {
-                        Text(
-                            stringResource(R.string.bulk_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            stringResource(R.string.swipe_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    GestureHelp()
                 }
             }
         }
@@ -133,12 +133,12 @@ fun PendingScreen(
                         TransactionRowItem(
                             row = row,
                             selected = if (selected.isEmpty()) null else id in selected,
-                            onLongClick = { selected = selected.toggle(id) }
+                            onLongClick = { chosen = selected.toggle(id) }
                         ) {
                             if (selected.isEmpty()) {
                                 onOpen(id)
                             } else {
-                                selected = selected.toggle(id)
+                                chosen = selected.toggle(id)
                             }
                         }
                     }
@@ -152,7 +152,7 @@ fun PendingScreen(
                     count = state.rawMessages.size,
                     expanded = showRaw,
                     onToggle = { showRaw = !showRaw },
-                    onIgnoreAll = { onIgnoreAllRaw(state.rawMessages) }
+                    onIgnoreAll = { onIgnoreRaw(state.rawMessages) }
                 )
             }
         }
@@ -162,23 +162,34 @@ fun PendingScreen(
                     canConfirm = false,
                     canIgnore = selected.isEmpty(),
                     onConfirm = {},
-                    onIgnore = { onIgnoreRaw(raw) }
+                    onIgnore = { onIgnoreRaw(listOf(raw)) },
+                    message = true
                 ) {
-                    RawItem(raw, { onCreateFromRaw(raw) }, { onIgnoreRaw(raw) })
+                    RawItem(raw, { onCreateFromRaw(raw) }, { onIgnoreRaw(listOf(raw)) })
                 }
             }
         }
+        item(key = "tools") { PendingTools(automationBusy, onSearchTransfers, onIgnored) }
     }
     if (picking) {
         CategoryPickerDialog(
             categories = categories,
             onPick = { categoryId ->
                 onSetCategory(selected, categoryId)
-                selected = emptySet()
+                chosen = emptySet()
                 picking = false
             },
             onDismiss = { picking = false }
         )
+    }
+}
+
+/** Occasional actions, kept after the list so they do not compete with the review. */
+@Composable
+private fun PendingTools(busy: Boolean, onSearchTransfers: () -> Unit, onIgnored: () -> Unit) {
+    Column {
+        TextButton(onClick = onSearchTransfers, enabled = !busy) { Text(stringResource(R.string.transfer_search)) }
+        TextButton(onClick = onIgnored) { Text(stringResource(R.string.ignored_open)) }
     }
 }
 
@@ -214,7 +225,7 @@ private fun UnrecognizedHeader(count: Int, expanded: Boolean, onToggle: () -> Un
         }
     }
     if (askIgnore) {
-        IgnoreConfirmDialog(onDismiss = { askIgnore = false }) {
+        IgnoreConfirmDialog(onDismiss = { askIgnore = false }, messages = count) {
             askIgnore = false
             onIgnoreAll()
         }
@@ -235,8 +246,8 @@ private fun RawItem(raw: RawMessageEntity, onCreate: () -> Unit, onIgnore: () ->
                 Text(stringResource(Labels.reason(it)), style = MaterialTheme.typography.titleSmall)
             }
             Text(
-                LedgerTime.display(LedgerTime.fromEpochMillis(raw.capturedAtMs)) + " - " + raw.sourceKind.name +
-                    (raw.sourceKey?.let { " - $it" } ?: ""),
+                LedgerTime.display(LedgerTime.fromEpochMillis(raw.capturedAtMs)) + " · " +
+                    stringResource(Labels.source(raw.sourceKind)) + (raw.sourceKey?.let { " · $it" } ?: ""),
                 style = MaterialTheme.typography.bodySmall
             )
             Text(
@@ -250,7 +261,7 @@ private fun RawItem(raw: RawMessageEntity, onCreate: () -> Unit, onIgnore: () ->
         }
     }
     if (askIgnore) {
-        IgnoreConfirmDialog(onDismiss = { askIgnore = false }) {
+        IgnoreConfirmDialog(onDismiss = { askIgnore = false }, messages = 1) {
             askIgnore = false
             onIgnore()
         }

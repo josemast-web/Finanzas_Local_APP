@@ -47,6 +47,9 @@ class AccountRepository(
         return restoreLock.withLock {
             val shared = last4 != null && db.accounts().findOwnedByLast4(last4).any { it.id != existingId }
             val current = existingId?.let { db.accounts().get(it) }
+            if (current != null && current.bankId != input.bankId && hasNuData(current.id)) {
+                return@withLock AccountSaveResult.Invalid("NU_POSITIONS")
+            }
             val entity = AccountEntity(
                 id = current?.id ?: newId(),
                 label = label,
@@ -71,6 +74,9 @@ class AccountRepository(
             AccountSaveResult.Saved(shared || sharedCard)
         }
     }
+
+    private suspend fun hasNuData(id: String): Boolean =
+        db.nuPositions().forAccount(id).isNotEmpty() || db.nuPositions().goals().any { it.accountId == id }
 
     private fun openingAt(input: AccountInput, current: AccountEntity?): LocalDateTime {
         val now = app.finanzas.domain.LedgerTime.fromEpochMillis(clock())
